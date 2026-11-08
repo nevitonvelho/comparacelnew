@@ -15,7 +15,6 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "react-jsx",
     "incremental": true,
     "paths": {
       "@/*": [
@@ -25,9 +24,7 @@
   },
   "include": [
     "lib/**/*.ts",
-    "server/**/*.ts",
-    "ui/**/*.ts",
-    "ui/**/*.tsx"
+    "server/**/*.ts"
   ],
   "exclude": [
     "node_modules",
