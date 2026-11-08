@@ -20,15 +20,27 @@ Não há produtos fictícios quando o banco está vazio ou indisponível.
 
 ## Serviços atuais e compatibilidade
 
-- Site público: Next.js; login Google e sessão pelo Laravel.
-- Administração: Laravel MVC em `https://gerencia.comparacel.com.br/painel`.
+- Site público: Astro SSR com interface Svelte; login Google e sessão pelo backend Go.
+- Administração: painel servido pelo backend Go em `https://gerencia.comparacel.com.br/painel`.
 - Persistência e arquivos: adaptadores `lib/laravel-database.ts` e `lib/laravel-storage.ts`.
+- APIs do site: `server/api`, executando no próprio processo Astro.
+- Hospedagem: servidor Hetzner, conforme [docs/hetzner-frontend.md](docs/hetzner-frontend.md)
+  e [docs/astro-production.md](docs/astro-production.md). A Vercel não é mais usada;
+  `vercel.json` e `next.config.ts` foram removidos na migração.
+
 - Analytics do site: Google Tag Manager. A inicialização antiga do Firebase Analytics foi removida.
 - Aplicativo móvel existente: Firebase Authentication ainda é necessário. Os SDKs
   `firebase` e `firebase-admin` e suas credenciais permanecem para esse fluxo.
 
+Os nomes `laravel-*` e as variáveis `LARAVEL_BACKEND_URL` e `LARAVEL_API_TOKEN` são
+legado da migração e hoje endereçam o backend Go. Onde este documento menciona
+Laravel, trata-se desse serviço, não de uma aplicação PHP. O Laravel foi retirado
+da produção em 01/11/2026; o registro está em
+`reports/migration/laravel-removal-20261101.json`. O overlay `deploy/laravel-admin`
+permanece apenas como implementação de referência dos testes de contrato do Go.
+
 O módulo `lib/firebase/admin.ts` mantém os nomes usados pelos serviços existentes,
-mas `getAdminDatabase()` e `getAdminBucket()` delegam ao Laravel. Tipos, timestamps,
+mas `getAdminDatabase()` e `getAdminBucket()` delegam ao backend Go. Tipos, timestamps,
 IDs e URLs históricos ainda são reconhecidos para preservar os registros migrados.
 
 As configurações de deploy de regras Firestore/Storage, emuladores e scripts de
@@ -41,12 +53,13 @@ foram preservados; eles não participam do build ou do atendimento do site.
 ```sh
 npm test
 npm run lint
-npm run build -- --webpack
+npm run typecheck
+npm run build
 ```
 
 ## Imagens
 
-As imagens cadastradas são servidas pela API Laravel ou pelas URLs HTTPS das lojas.
+As imagens cadastradas são servidas pela API Go ou pelas URLs HTTPS das lojas.
 URLs antigas do Storage continuam reconhecidas pelos adaptadores que localizam as
 cópias migradas. Não há upload do site para Firebase Storage.
 
@@ -69,11 +82,11 @@ A logo original é usada em `public/brand/comparacel.png`, sem alterar o arquivo
 
 ```sh
 npm test
-# Com o servidor em localhost:3000 e o backend Laravel configurado:
+# Com o servidor em 127.0.0.1:4321 e o backend Go configurado:
 npm run test:e2e
 ```
 
-Os testes de navegador consultam o catálogo pelo backend Laravel.
+Os testes de navegador consultam o catálogo pelo backend Go.
 Verificam troca de seleção, comparação, navegação, persistência na sessão,
 filtros por categoria e largura da página em uma tela de 390px.
 
@@ -93,7 +106,7 @@ As notas e preços exibidos são os existentes no cadastro; não são importados
 
 ## Login, favoritos e comparações salvas
 
-O login do site usa Google OAuth e sessão Laravel. O cabeçalho
+O login do site usa Google OAuth e sessão do backend Go. O cabeçalho
 mostra “Entrar com Google” ou “Minha conta”. O login é solicitado também ao clicar
 em um botão de gostar ou salvar sem sessão. Cancelamento, popup bloqueado e falhas
 de rede são tratados com mensagens na interface.
@@ -103,13 +116,13 @@ de rede são tratados com mensagens na interface.
 - Comparações: gostar e salvar são independentes, com remoção pelo mesmo botão.
 
 Os itens ficam em `users/{uid}/likedProducts`, `likedComparisons` e `savedComparisons`,
-com atualização pela API Laravel. A interface não mostra o cache de outro UID ao
+com atualização pela API Go. A interface não mostra o cache de outro UID ao
 trocar de conta ou sair. As políticas da API restringem acesso ao dono da conta, validam
 produtos ativos e exigem dois produtos diferentes da mesma categoria nas comparações.
 Os documentos armazenam referências aos produtos e data de criação; não guardam
 cópias de tokens, senhas ou dados do perfil Google.
 
-Os domínios e retornos OAuth do site são configurados no Laravel e no projeto
+Os domínios e retornos OAuth do site são configurados no backend Go e no projeto
 Google OAuth. A compatibilidade Firebase do app móvel permanece separada.
 
 ### Comparações automáticas e conta privada
@@ -122,8 +135,9 @@ Páginas de produto e pares de comparação exibem visitas e o total agregado de
 
 `POST /api/engagement` valida produtos ativos e compatibilidade do par, conta por transação e devolve apenas totais. Um cookie assinado, HttpOnly e SameSite=Lax identifica o navegador; a mesma página só registra outra visita após 30 minutos. Pares invertidos compartilham o contador. Sem cookie (ou após apagá-lo), o navegador será considerado novo; este contador não pretende identificar pessoas únicas nem bloquear automação sofisticada.
 
-A API usa o token privado do backend Laravel e um `VIEWS_COOKIE_SECRET` aleatório
-e estável. Os favoritos e recibos de deduplicação são persistidos no MySQL, com
+A API usa o token privado do backend Go e um `VIEWS_COOKIE_SECRET` aleatório
+e estável. Os favoritos e recibos de deduplicação são persistidos no PostgreSQL do
+backend Go (o MySQL permanece apenas nas ferramentas de restauração de snapshot), com
 validação e contagem transacional no servidor. Os totais não expiram. Uma falha no
 backend aparece como indisponibilidade, sem apresentar números inventados.
 
@@ -165,7 +179,7 @@ verificação HTML do Google quando `GOOGLE_SITE_VERIFICATION` estiver configura
 Prévias não carregam scripts de marketing. O `ads.txt` mantém o mesmo publisher.
 Validação e auditoria da migração em `docs/svelte-interface.md`.
 
-Produtos, categorias e comparações recebem conteúdo inicial pelo servidor, além de título, descrição, canonical, Open Graph e Twitter. O catálogo público usa cache em memória de 60 segundos; somente campos públicos normalizados são enviados ao navegador. Produtos inativos e pares inválidos retornam 404. Pares invertidos redirecionam permanentemente para a ordem canônica. O servidor da hospedagem usa as credenciais privadas da API Laravel.
+Produtos, categorias e comparações recebem conteúdo inicial pelo servidor, além de título, descrição, canonical, Open Graph e Twitter. O catálogo público usa cache em memória de 60 segundos; somente campos públicos normalizados são enviados ao navegador. Produtos inativos e pares inválidos retornam 404. Pares invertidos redirecionam permanentemente para a ordem canônica. O servidor da hospedagem usa as credenciais privadas da API Go.
 
 `/sitemap.xml` lista produtos ativos, categorias, marcas e até 5.000 pares válidos já importados/acessados, sem criar todas as combinações possíveis. `/robots.txt` informa o sitemap e bloqueia APIs, administração e conta privada. As fichas possuem JSON-LD de produto, ofertas cadastradas e breadcrumbs, sem apresentar o índice de popularidade como avaliação de compradores. O blog não foi migrado.
 
@@ -178,9 +192,9 @@ Se a propriedade do Search Console usar verificação por HTML, configure `GOOGL
 
 `/admin` oferece métricas agregadas, busca e filtros do catálogo, cadastro/edição de produtos, ativação/desativação, upload de imagens, ofertas por loja, ficha técnica por grupo, pontos positivos/de atenção, nota editorial e campos SEO. Marcas e lojas podem ser cadastradas para uso nas fichas. As categorias existentes são as 11 categorias do catálogo atual. Novos produtos começam como rascunhos e a URL de produtos existentes permanece fixa.
 
-O acesso exige uma conta Google com e-mail verificado e autorização no servidor: configure `ADMIN_EMAILS` com os e-mails autorizados, separados por vírgula, ou use as permissões administrativas preservadas na base Laravel. Sem uma dessas autorizações, o acesso é negado. `ADMIN_EMAILS` nunca deve receber o prefixo `NEXT_PUBLIC_`. O link para administração aparece na conta após a verificação do servidor. Na hospedagem, configure a mesma lista nos segredos do ambiente.
+O acesso exige uma conta Google com e-mail verificado e autorização no servidor: configure `ADMIN_EMAILS` com os e-mails autorizados, separados por vírgula, ou use as permissões administrativas preservadas na base do backend Go. Sem uma dessas autorizações, o acesso é negado. `ADMIN_EMAILS` nunca deve receber o prefixo `NEXT_PUBLIC_`. O link para administração aparece na conta após a verificação do servidor. Na hospedagem, configure a mesma lista nos segredos do ambiente.
 
-Todas as APIs `/api/admin/*` verificam token, revogação e permissão em cada pedido. Escritas também validam origem, campos, referências e limites. As regras do Firestore e Storage continuam bloqueando escritas diretas; somente o servidor autorizado usa o Firebase Admin. Rascunhos, histórico do painel e auditoria não são disponibilizados nas APIs públicas nem no catálogo enviado ao navegador.
+Todas as APIs `/api/admin/*` verificam token, revogação e permissão em cada pedido. Escritas também validam origem, campos, referências e limites. Não há caminho de escrita direta do navegador: o token privado do backend Go fica somente no servidor, e as regras Firestore/Storage que cumpriam esse papel foram removidas junto com a migração. Rascunhos, histórico do painel e auditoria não são disponibilizados nas APIs públicas nem no catálogo enviado ao navegador.
 
 Cada alteração de produto tem uma versão: se outra edição salvou a ficha antes, o servidor responde 409 e pede para reabri-la. A gravação do produto e do registro privado `adminAudit` ocorre na mesma transação. O menor preço disponível é recalculado ao salvar; mudanças de preços conhecidos registram pontos reais em `priceHistory`. Não há exclusão definitiva de produtos no painel.
 
@@ -208,7 +222,7 @@ Em **Admin → Categorias**, cadastre nome e URL da nova categoria. Ela fica dis
 
 O painel mostra o total de contas cadastradas no Firebase Authentication (incluindo contas desativadas), e **Usuários e acessos** permite buscar por nome/e-mail e atribuir os perfis Usuário, Funcionário ou Administrador. O funcionário precisa entrar com uma conta Google verificada antes de ser listado. Administradores podem atribuir acessos; funcionários recebem somente as permissões selecionadas para visualizar/cadastrar/editar produtos, importar, gerenciar categorias, cadastrar marcas/lojas ou ver o histórico. Todos os funcionários autorizados podem consultar a visão geral e os dados de referência necessários ao painel. A contagem e a lista de usuários ficam restritas a administradores.
 
-As permissões são armazenadas em `adminUserAccess/{uid}` e lidas no servidor em cada requisição. As políticas da API Laravel bloqueiam acesso direto sem autorização. Remover um acesso bloqueia as próximas requisições; atualizar o painel atualiza o menu. Cadastrar, editar ou importar produtos também concede visualização de produtos. Funcionários não podem atribuir roles ou permissões. Administradores definidos por `ADMIN_EMAILS` ou pela claim `admin` são preservados e não podem ser alterados pela interface; nenhum administrador pode alterar o próprio acesso. Alterações de acesso ficam registradas no histórico.
+As permissões são armazenadas em `adminUserAccess/{uid}` e lidas no servidor em cada requisição. As políticas da API Go bloqueiam acesso direto sem autorização. Remover um acesso bloqueia as próximas requisições; atualizar o painel atualiza o menu. Cadastrar, editar ou importar produtos também concede visualização de produtos. Funcionários não podem atribuir roles ou permissões. Administradores definidos por `ADMIN_EMAILS` ou pela claim `admin` são preservados e não podem ser alterados pela interface; nenhum administrador pode alterar o próprio acesso. Alterações de acesso ficam registradas no histórico.
 
 ### Sugestões de comparação no sino
 
@@ -220,7 +234,7 @@ Os avisos ficam no localStorage por usuário e navegador. Marcar como lido remov
 
 Use **Atualizar apenas o preço** na extensão, com a página do produto aberta. O link de afiliado, a ficha e as outras ofertas são preservados. O preço coletado é salvo com histórico e auditoria.
 
-### Compatibilidade de autenticação na Vercel
+### Compatibilidade de carregamento do Firebase Admin
 
 O override `jwks-rsa > jose = 5.10.0` mantém o carregamento CommonJS usado pelo Firebase Admin compatível com runtimes sem `require(ESM)`. Sem esse ajuste, o carregamento de `firebase-admin/auth` pode falhar com `ERR_REQUIRE_ESM`, antes de atender páginas ou APIs. Referência: https://github.com/firebase/firebase-admin-node/issues/3181. O teste `tests/firebase-runtime.test.mjs` carrega Auth/App Check com `--no-experimental-require-module` e verifica a conversão de uma chave RSA de JWKS para PEM.
 
@@ -244,9 +258,9 @@ O checklist editorial (0–100) avalia campos próprios, descrição, imagem e e
 node --env-file=.env.local scripts/connect-search-console.mjs
 ```
 
-Abra o link exibido e autorize a conta com acesso ao site. O assistente usa callback local, `state` e PKCE, valida a propriedade e grava o refresh token e o JSON do cliente em `.env.local`, sem exibir segredos. Reinicie o servidor local. Para clientes OAuth do tipo web, é necessário cadastrar o URI de retorno permitido; prefira cliente desktop para esse assistente. Em produção, configure `SEARCH_CONSOLE_CREDENTIALS_JSON`, `SEARCH_CONSOLE_REFRESH_TOKEN`, `SEARCH_CONSOLE_PROPERTY`, `OPENAI_API_KEY` e `OPENAI_MODEL` como variáveis privadas da hospedagem. O caminho local de credenciais não existe na Vercel. Aplicativos OAuth em teste podem exigir que a conta conste como usuária de teste e seus tokens podem expirar; revise o status no Google Cloud. Uma conta de serviço também é aceita, desde que seu e-mail tenha acesso à propriedade, sem refresh token. Ative a Search Console API no projeto Google Cloud.
+Abra o link exibido e autorize a conta com acesso ao site. O assistente usa callback local, `state` e PKCE, valida a propriedade e grava o refresh token e o JSON do cliente em `.env.local`, sem exibir segredos. Reinicie o servidor local. Para clientes OAuth do tipo web, é necessário cadastrar o URI de retorno permitido; prefira cliente desktop para esse assistente. Em produção, configure `SEARCH_CONSOLE_CREDENTIALS_JSON`, `SEARCH_CONSOLE_REFRESH_TOKEN`, `SEARCH_CONSOLE_PROPERTY`, `OPENAI_API_KEY` e `OPENAI_MODEL` como variáveis privadas da hospedagem. O caminho local de credenciais não existe no servidor de produção. Aplicativos OAuth em teste podem exigir que a conta conste como usuária de teste e seus tokens podem expirar; revise o status no Google Cloud. Uma conta de serviço também é aceita, desde que seu e-mail tenha acesso à propriedade, sem refresh token. Ative a Search Console API no projeto Google Cloud.
 
-O modelo padrão é `gpt-5.4-mini`, configurável por `OPENAI_MODEL`. A OpenAI recebe somente dados de produtos e as principais buscas da página, quando disponíveis. Erros e cota são tratados sem aplicar conteúdo. Há intervalo de 30 segundos entre gerações e limite de 30 por conta/dia; sincronizações têm intervalo global de cinco minutos. `adminSeoLimits` guarda esses controles, `adminSeoReports/latest` o último relatório, `adminSeoHistory` as revisões e `seoPages` o conteúdo das comparações. O banco é o adaptador Laravel/MySQL existente. Conteúdo de produto usa os campos existentes e `seo_tags`; metadados sociais derivam dos mesmos títulos/descrições. Os temas são visíveis e não geram páginas de tags ou meta keywords. Publicação invalida os caches, mas a atualização no Google depende de novo rastreamento.
+O modelo padrão é `gpt-5.4-mini`, configurável por `OPENAI_MODEL`. A OpenAI recebe somente dados de produtos e as principais buscas da página, quando disponíveis. Erros e cota são tratados sem aplicar conteúdo. Há intervalo de 30 segundos entre gerações e limite de 30 por conta/dia; sincronizações têm intervalo global de cinco minutos. `adminSeoLimits` guarda esses controles, `adminSeoReports/latest` o último relatório, `adminSeoHistory` as revisões e `seoPages` o conteúdo das comparações. O banco é o adaptador do backend Go, hoje em PostgreSQL. Conteúdo de produto usa os campos existentes e `seo_tags`; metadados sociais derivam dos mesmos títulos/descrições. Os temas são visíveis e não geram páginas de tags ou meta keywords. Publicação invalida os caches, mas a atualização no Google depende de novo rastreamento.
 
 Referências: [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query), [OAuth para apps desktop](https://developers.google.com/identity/protocols/oauth2/native-app), [saídas estruturadas OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs), [tags suportadas pelo Google](https://developers.google.com/search/docs/crawling-indexing/special-tags).
 

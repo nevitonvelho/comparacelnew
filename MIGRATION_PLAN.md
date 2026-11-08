@@ -1,6 +1,12 @@
 # Migração Comparacel: Laravel/MySQL → Go/PostgreSQL
 
-Estado: em implementação, **não autorizada para produção e não concluída**. A retirada do Laravel depende de aprovação explícita depois de todos os critérios abaixo. A autorização de deploy da tarefa Awin anterior não se aplica a esta migração.
+Estado: **concluída em produção**. O Laravel foi retirado do servidor em 01/11/2026 e o atendimento passou ao Go; o registro da operação está em `reports/migration/laravel-removal-20261101.json`. O frontend público também deixou de ser Next.js e hoje é o Astro em `frontend-astro`.
+
+O que a remoção cobriu, conforme o registro: `/var/www/comparacel-api` ausente ao final, nenhuma referência legada ativa, pool PHP-FPM do painel, timers de backup e o serviço de integrações antigos retirados, e verificações de produção aprovadas depois da troca, com 8.402 produtos, 3 contas e 9.318 objetos de mídia. As bases MySQL não foram alteradas e o PHP e o MySQL compartilhados foram preservados — a remoção foi do atendimento, não dos dados.
+
+Limites que permanecem: a validação de ingresso em `reports/migration/go-ingress-post-laravel-removal.json` usou upstreams de fixture, sem TLS de produção nem aprovação de OAuth, e declara `productionModified: false`. O overlay `deploy/laravel-admin` continua no repositório porque é a implementação de referência dos contratos diferenciais do Go (`backend-go/tests/reference.php` e as suítes que o invocam); ele não atende tráfego. Os nomes `lib/laravel-*.ts`, `LARAVEL_BACKEND_URL` e `LARAVEL_API_TOKEN` seguem como legado e endereçam o backend Go.
+
+As seções abaixo preservam o diagnóstico, o inventário e os critérios como registro da migração.
 
 ## 1. Diagnóstico fundamentado
 
@@ -133,7 +139,8 @@ Versões serão fixadas após verificar downloads e dependências reais. Fontes 
 - O mesmo snapshot passou pelo retorno completo PG→MySQL em clone local vazio após escritas sintéticas no Go e drenagem da fila. O Laravel confirmou as 35 contagens, alterações documentais/hash, conta e mídia nova; `current-return-20261031.json` registra o resultado. Isso não executa freeze ou retorno em produção.
 - Limpeza de ofertas indisponíveis portada para `cmd/offer-cleanup`: execução Go paginada, retenção de 60 dias, auditoria/produto atômicos, conflito com releitura e repetição idempotente. 202 casos diferenciais contra a regra TypeScript e testes PostgreSQL passaram. Dry run no snapshot atual percorreu 8.402 produtos sem alterações necessárias. A agenda/rota cron anterior não foi trocada; demais integrações continuam pendentes.
 - Fila nativa da limpeza disponível por opt-in: enfileiramento deduplicado, relógio fixo, páginas com continuação idempotente e recuperação de lease. Importação/verificação do arquivo histórico Firebase também possuem comando Go; execução e comparação PHP em fixtures, além do arquivo local de 14/10, foram adicionadas à validação.
-- Pendências essenciais: certificação de todas as telas e integrações, portabilidade das regras ainda executadas pelo serviço TypeScript, sincronização final/freeze, procedimento operacional de retorno e ISR ao longo do tempo. O ensaio de leitura não certifica esses fluxos. **Go ainda não substitui o Laravel**.
+- Em 01/11/2026 a troca foi concluída em produção e o Laravel saiu do servidor: `reports/migration/laravel-removal-20261101.json` registra o root legado ausente, zero referências legadas ativas, remoção do pool PHP-FPM, dos timers de backup e do serviço de integrações antigos, e as verificações de produção aprovadas após a troca (8.402 produtos, 3 contas, 9.318 mídias). As bases MySQL não foram alteradas. **O Go substitui o Laravel desde essa data.**
+- Pendências remanescentes: a validação de ingresso foi feita com upstreams de fixture, sem TLS de produção nem aprovação de OAuth; o procedimento operacional de retorno continua limitado a loopback e banco `_test`, sem replay incremental em destino ocupado; e não há comparação k6 em hardware equivalente nem capacidade comprovada para milhões de produtos.
 - Métricas incluem contadores, duração acumulada e histograma Prometheus com buckets fixos; comparação k6/hardware equivalente está pendente. Não há resultado de performance ou capacidade comprovada para milhões de produtos.
 
 ### Continuação: produtos nativos, ISR e atualização Awin
