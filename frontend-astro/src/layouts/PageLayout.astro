@@ -10,6 +10,7 @@ import Footer from '../components/svelte/Footer.svelte';
 import SelectionDock from '../components/svelte/SelectionDock.svelte';
 import { catalogSummary } from '../../../lib/catalog-summary';
 import { siteOrigin } from '../lib/catalog';
+import { pageCacheControl } from '../lib/cache-headers';
 interface Props { page: any }
 const { page } = Astro.props;
 
@@ -22,7 +23,8 @@ const socialTitle = page.socialTitle || page.title;
 const organization = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Comparacel', url: siteOrigin, logo: new URL('/brand/comparacel-user-logo.png', siteOrigin).href };
 const serialize = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
 Astro.response.status = page.status || 200;
-Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Cache-Control', pageCacheControl(page));
+Astro.response.headers.append('Vary', 'Accept-Encoding');
 if (page.status === 503) Astro.response.headers.set('Retry-After', '60');
 ---
 <!doctype html>

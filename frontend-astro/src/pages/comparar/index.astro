@@ -4,7 +4,6 @@ import { resolvePage } from "../../lib/route";
 const page = await resolvePage(Astro.url);
 if (page.redirect) return Astro.redirect(page.redirect, page.redirectStatus || 308);
 Astro.response.status = page.status || 200;
-Astro.response.headers.set('Cache-Control', 'private, no-store');
 if (page.status === 503) Astro.response.headers.set('Retry-After', '60');
 ---
 <PageRoute page={page} />

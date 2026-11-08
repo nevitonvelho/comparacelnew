@@ -8,11 +8,15 @@ import Footer from '../components/svelte/Footer.svelte';
 
 
 import { getHomeProducts, homeSelection, money, siteLink } from '../lib/catalog';
+import { pageCacheControl } from '../lib/cache-headers';
 
 let products = [] as Awaited<ReturnType<typeof getHomeProducts>>;
 let available = true;
 try { products = await getHomeProducts(); } catch { available = false; Astro.response.status = 503; Astro.response.headers.set('Retry-After', '60'); }
-Astro.response.headers.set('Cache-Control', 'private, no-store');
+// Home uses Layout.astro, which sets no headers, so the rule is applied here.
+// A failed catalog read above leaves status 503 and must not be cached.
+Astro.response.headers.set('Cache-Control', pageCacheControl({ view: 'home', status: available ? 200 : 503 }));
+Astro.response.headers.append('Vary', 'Accept-Encoding');
 const featured = homeSelection(products);
 const pool = [...featured];
 const used = new Set(pool.map(product => product.id));
