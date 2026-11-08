@@ -82,9 +82,23 @@ run('systemctl', 'start', service)
 checks = []
 
 
+BROWSER_HEADERS = {
+    # Public requests traverse Cloudflare, whose Browser Integrity Check answers 403
+    # (error code 1010) to urllib's defaults: a Python-urllib agent and no Accept.
+    # Sending what a browser sends makes the check measure the site rather than the
+    # bot filter. Real visitors are unaffected; only this verification was blocked.
+    'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'pt-BR,pt;q=0.9',
+}
+
+
 def check(path, public=False):
     origin = 'https://comparacel.com.br' if public else f'http://127.0.0.1:{port}'
-    request = urllib.request.Request(origin + path, headers={'Host': 'comparacel.com.br'})
+    headers = {'Host': 'comparacel.com.br'}
+    if public:
+        headers.update(BROWSER_HEADERS)
+    request = urllib.request.Request(origin + path, headers=headers)
     with urllib.request.urlopen(request, timeout=120) as response:
         body = response.read().decode()
         assert response.status == 200, path
