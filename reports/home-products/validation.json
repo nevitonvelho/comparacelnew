@@ -1,0 +1,29 @@
+{
+  "checks": [
+    {
+      "width": 1440,
+      "initial": 24,
+      "expanded": 30,
+      "unique": true,
+      "sorted": true,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "initial": 24,
+      "expanded": 30,
+      "unique": true,
+      "sorted": true,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "initial": 24,
+      "expanded": 30,
+      "unique": true,
+      "sorted": true,
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

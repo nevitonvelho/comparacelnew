@@ -1,0 +1,9 @@
+{
+  "nginxSyntaxPassed": true,
+  "tlsFixtureOnly": true,
+  "httpRoutingCases": 15,
+  "allPassed": true,
+  "phpUpstreams": 0,
+  "productionModified": false,
+  "scope": "candidate ingress routing; fixture upstreams, not production TLS or OAuth approval"
+}

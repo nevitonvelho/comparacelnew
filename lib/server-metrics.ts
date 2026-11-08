@@ -1,5 +1,5 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
+import { unstable_cache } from "@/lib/server-cache";
 import { getAdminDatabase } from "./firebase/admin";
 import { readProductMetrics } from "./product-metrics-store";
 import { readPopularComparisons } from "./comparison-activity";

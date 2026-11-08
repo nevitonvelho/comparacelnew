@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
-const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+import packaged from '@sparticuz/chromium';
+packaged.setGraphicsMode=false;
+const browser=await chromium.launch({executablePath:await packaged.executablePath(),headless:true,args:packaged.args});
 try {
  const page=await browser.newPage();
  const script=await readFile('extensions/comparacel-collector/collect.js','utf8');
@@ -20,6 +22,20 @@ try {
  assert.match(await page.evaluate(()=>{try{globalThis.collectProduct();return '';}catch(error){return error.message;}}),/preço único/);
  await page.setContent(`<h1>Produto estruturado</h1><script type="application/ld+json">${JSON.stringify({'@type':'Product',name:'Produto estruturado',offers:{price:'132.90',priceCurrency:'BRL'},brand:{name:'Mondial'}})}</script>`);
  assert.equal((await page.evaluate(()=>globalThis.collectProduct())).price,132.9);
+ for(const [html,expected] of [
+  ['<h1>Preço atual</h1><div data-sqe="price" style="font-size:16px">R$126,26</div>',126.26],
+  ['<h1>Preço inteiro</h1><div data-sqe="price">R$126</div>',126],
+  ['<h1>Preço decimal</h1><div data-sqe="price">R$126.26</div>',126.26],
+  ['<h1>Preço fragmentado</h1><div data-sqe="price"><span>R$</span><span>126</span><span>,26</span></div>',126.26],
+  ['<h1>Preço atual</h1><div data-sqe="price"><s>R$199,90</s>R$126,26</div>',126.26],
+  ['<h1>Metadados</h1><meta property="product:price:amount" content="126.26"><meta property="product:price:currency" content="BRL">',126.26]
+ ]) {await page.setContent(html);assert.equal((await page.evaluate(()=>globalThis.collectProduct())).price,expected,html);}
+ for(const html of [
+  '<h1>Variações</h1><div data-sqe="price">R$100 - R$200</div><meta property="product:price:amount" content="100"><meta property="product:price:currency" content="BRL">',
+  '<h1>Outra moeda</h1><meta property="product:price:amount" content="100"><meta property="product:price:currency" content="USD">',
+  '<h1>Preço oculto</h1><div data-sqe="price" hidden>R$100</div>',
+  '<h1>Parcelas</h1><p>12x R$12,90</p>'
+ ]) {await page.setContent(html);assert.match(await page.evaluate(()=>{try{globalThis.collectProduct();return '';}catch(error){return error.message;}}),/variação|preço único/,html);}
  await page.setContent('<h1>Produto</h1><div id="captcha"></div>');
  assert.match(await page.evaluate(()=>{try{globalThis.collectProduct();return '';}catch(error){return error.message;}}),/verificação/);
  const popup=await browser.newPage();

@@ -1,0 +1,41 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "width": 1440,
+      "imagesLoaded": true,
+      "noOverflow": true,
+      "links": true,
+      "backToTop": true
+    },
+    {
+      "width": 1024,
+      "imagesLoaded": true,
+      "noOverflow": true,
+      "links": true,
+      "backToTop": true
+    },
+    {
+      "width": 768,
+      "imagesLoaded": true,
+      "noOverflow": true,
+      "links": true,
+      "backToTop": true
+    },
+    {
+      "width": 390,
+      "imagesLoaded": true,
+      "noOverflow": true,
+      "links": true,
+      "backToTop": true
+    },
+    {
+      "width": 320,
+      "imagesLoaded": true,
+      "noOverflow": true,
+      "links": true,
+      "backToTop": true
+    }
+  ],
+  "errors": []
+}

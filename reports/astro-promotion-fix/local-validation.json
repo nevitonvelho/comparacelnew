@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "width": 1440,
+      "panels": 3,
+      "colorsPreserved": true,
+      "imagesLoaded": true,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "panels": 3,
+      "colorsPreserved": true,
+      "imagesLoaded": true,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "panels": 3,
+      "colorsPreserved": true,
+      "imagesLoaded": true,
+      "overflow": false
+    }
+  ]
+}

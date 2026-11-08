@@ -1,0 +1,28 @@
+[Unit]
+Description=ComparaCel private administrative integrations
+After=network-online.target php8.5-fpm.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/comparacel-admin-integrations/current
+EnvironmentFile=/var/www/comparacel-frontend/shared/production.env
+Environment=NODE_ENV=production
+Environment=ADMIN_SERVICE_PORT=3011
+Environment=ADMIN_STATE_DIR=/var/www/comparacel-admin-integrations/shared
+Environment=NODE_OPTIONS=--max-old-space-size=512
+ExecStart=/usr/local/bin/node --max-old-space-size=512 /var/www/comparacel-admin-integrations/current/server.cjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=240
+MemoryMax=768M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/comparacel-admin-integrations/shared
+
+[Install]
+WantedBy=multi-user.target

@@ -11,7 +11,7 @@ export function isAdministrator(account: AdminIdentity, allowedEmails: string) {
 export const slugify = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 200).replace(/-$/g, "");
 export type AdminReference = { id: string; name: string; slug: string; website?: string };
 export type AdminSpec = { slug: string; name: string; group: string; type: "text" | "number" | "bool"; value: string; unit: string; higherIsBetter: boolean | null; order: number };
-export type AdminOffer = { id: string; storeId: string; price: number | null; url: string; available: boolean; externalId?: string; priceUpdatedAt?: string };
+export type AdminOffer = { variantName?: string; id: string; storeId: string; price: number | null; url: string; available: boolean; externalId?: string; priceUpdatedAt?: string };
 export type AdminProduct = { updatedAt?: string; id: string; revision: number; name: string; description: string; brandId: string; category: string; imageUrl: string; isActive: boolean; overallScore: number; metaTitle: string; metaDescription: string; specs: AdminSpec[]; offers: AdminOffer[]; highlights: { kind: "pro" | "con"; text: string }[] };
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new AdminError("Dados inválidos.");
@@ -69,8 +69,8 @@ export function validateAdminProduct(value: unknown): AdminProduct {
     const storeId = text(offer.storeId, "Loja", 200, true);
     if (storeId.includes("/")) throw new AdminError("Loja inválida.");
     const externalId = offer.externalId === undefined ? undefined : text(offer.externalId, "Identificador da fonte", 100);
-    if (externalId && !/^(?:[A-Z0-9]{10}|(?:item-)?MLB\d+|SHP\d{1,20}-\d{1,20})$/.test(externalId)) throw new AdminError("Identificador da fonte inválido.");
-    return { ...(externalId === undefined ? {} : {externalId}), id: text(offer.id, "Identificador da oferta", 200, true), storeId, price: offer.price === null ? null : Math.round(numeric(offer.price, "Preço", 0.01, 100000000) * 100) / 100, url: publicHttpUrl(offer.url, "Link da oferta"), available: bool(offer.available, "Disponibilidade") };
+    if (externalId && !/^(?:[A-Z0-9]{10}|(?:item-)?MLB\d+|SHP\d{1,20}-\d{1,20}|MAG[A-Z0-9]{6,20}|AWIN\d{1,15}-[a-f0-9]{24})$/.test(externalId)) throw new AdminError("Identificador da fonte inválido.");
+    return { variantName: text(offer.variantName ?? "", "Versão da oferta", 300), ...(externalId === undefined ? {} : {externalId}), id: text(offer.id, "Identificador da oferta", 200, true), storeId, price: offer.price === null ? null : Math.round(numeric(offer.price, "Preço", 0.01, 100000000) * 100) / 100, url: publicHttpUrl(offer.url, "Link da oferta"), available: bool(offer.available, "Disponibilidade") };
   });
   if (offers.some(offer => !/^[a-zA-Z0-9_-]+$/.test(offer.id)) || new Set(offers.map(offer => offer.id)).size !== offers.length) throw new AdminError("Identificador de oferta inválido ou repetido.");
   if (new Set(offers.map(offer => `${offer.storeId}:${offer.url}`)).size !== offers.length) throw new AdminError("Este link já está cadastrado nesta loja.");

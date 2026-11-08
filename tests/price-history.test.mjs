@@ -25,3 +25,16 @@ test('averages weight observed days equally, require a spread and reject future 
  assert.equal(priceIntelligence(points.map(point=>({...point,date:new Date(now).toISOString()})),now).average30,null);
  assert.equal(priceIntelligence(points,now+200*86400000).average180,null);
 });
+
+const {priceHistoryWindow}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+test('period filters preserve all valid captures, include the boundary and exclude future records',()=>{
+ const now=Date.parse('2026-10-22T12:00:00Z');
+ const capture=(days,price=100)=>({date:new Date(now-days*86400000).toISOString(),price,storeId:'a'});
+ const points=[capture(100),capture(40),capture(0),capture(-1),capture(2,0),{date:'invalid',price:100,storeId:'a'}];
+ assert.equal(priceHistoryWindow(points,40,now).length,2);
+ assert.equal(priceHistoryWindow(points,90,now).length,2);
+ assert.equal(priceHistoryWindow(points,365,now).length,3);
+ assert.equal(priceHistoryWindow(points,0,now).length,3);
+ assert.deepEqual(priceHistoryWindow(points,40,now).map(point=>point.date),[capture(40).date,capture(0).date]);
+ assert.equal(priceIntelligence(Array.from({length:8},(_,i)=>capture(i*3,100)),now).average40,100);
+});

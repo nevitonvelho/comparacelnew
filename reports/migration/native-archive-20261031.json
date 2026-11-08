@@ -1,0 +1,32 @@
+{
+  "format": "comparacel-firebase-v1",
+  "archiveCompletedAt": "2026-10-14T23:41:45.711Z",
+  "manifestSHA256": "45bbdc21556eeb6648b416618956c70c3c678296d89fdee7946d83542e848ffc",
+  "nativeImportPassed": true,
+  "nativeReadOnlyVerificationPassed": true,
+  "nativeReplayVerificationPassed": true,
+  "counts": {
+    "documents": 8290,
+    "accounts": 2,
+    "objects": 504,
+    "products": 483,
+    "library_entries": 3
+  },
+  "laravelDifferential": {
+    "collectionPaths": 384,
+    "documentsWithVersions": 8290,
+    "productFiltersAndCountsEqual": true,
+    "accountEnvelopesEqual": true,
+    "publicMediaSamples": 25,
+    "fixedImportClock": "2026-10-31T12:34:56Z"
+  },
+  "allRestoredMediaChecksumsVerified": true,
+  "fullLocalSuiteWithRaceDetectorPassed": true,
+  "productionModified": false,
+  "limits": [
+    "historical archive differs from the current MySQL snapshot",
+    "writes restricted to fresh loopback test databases",
+    "original archive preserved; no incremental synchronization",
+    "no MySQL rollback baseline synthesized from the historical archive"
+  ]
+}

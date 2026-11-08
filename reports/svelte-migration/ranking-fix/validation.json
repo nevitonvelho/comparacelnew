@@ -1,0 +1,54 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/comunidade",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    }
+  ],
+  "errors": []
+}

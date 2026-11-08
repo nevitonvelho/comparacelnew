@@ -1,3 +1,5 @@
+import { searchCatalogIndex } from "./catalog-search";
+import { curateCatalogProduct } from "./catalog-curation";
 import { offerPriceFreshness, offerProductPage } from "./admin-price-freshness";
 import type { Firestore } from "firebase-admin/firestore";
 import { AdminError, type AdminProduct, slugify } from "./admin-model";
@@ -16,7 +18,7 @@ export function offerMatchesIdentity(offer: AdminProduct["offers"][number], sour
 export function offerBelongsToSource(offer: AdminProduct["offers"][number], source: ImportSource) {
   try {
     const host=new URL(offer.url).hostname.toLowerCase();
-    return source === "shopee" ? ["shopee.com.br","www.shopee.com.br","s.shopee.com.br","shope.ee","shp.ee"].includes(host) : source === "amazon" ? host === "amzn.to" || host === "amazon.com.br" || host.endsWith(".amazon.com.br") : host === "meli.la" || host === "mercadolivre.com.br" || host.endsWith(".mercadolivre.com.br") || host === "mercadolivre.com" || host.endsWith(".mercadolivre.com");
+    return source === "magalu" ? ["magazinevoce.com.br","www.magazinevoce.com.br","magazineluiza.com.br","www.magazineluiza.com.br"].includes(host) : source === "shopee" ? ["shopee.com.br","www.shopee.com.br","s.shopee.com.br","shope.ee","shp.ee"].includes(host) : source === "amazon" ? host === "amzn.to" || host === "amazon.com.br" || host.endsWith(".amazon.com.br") : host === "meli.la" || host === "mercadolivre.com.br" || host.endsWith(".mercadolivre.com.br") || host === "mercadolivre.com" || host.endsWith(".mercadolivre.com");
   } catch { return false; }
 }
 async function lookupExtensionMatch(db: Firestore, source: ImportSource, externalId: string) {
@@ -36,17 +38,21 @@ export async function lookupExtensionProduct(db: Firestore, source: ImportSource
   return (await lookupExtensionMatch(db,source,externalId)).product;
 }
 async function readExtensionCandidates(db: Firestore) {
-  const snapshot=await db.collection("products").select("name","categorySlug","offers").get();
-  return snapshot.docs.map(doc=>adminProductFromData(doc.id,doc.data()));
+  const snapshot=await db.collection("products").select("name","categorySlug","offers","mergedInto").get();
+  return snapshot.docs.filter(doc=>!doc.data().mergedInto).map(doc=>adminProductFromData(doc.id,doc.data()));
 }
 export async function lookupExtensionProductWithSuggestions(db: Firestore, source: ImportSource, externalId: string, pageName: string) {
   const {product,candidates}=await lookupExtensionMatch(db,source,externalId);
-  return {product,suggestions:product||!pageName?[]:suggestCandidates(candidates,pageName)};
+  if (product || !pageName) return {product,suggestions:[]};
+  const indexed=await indexedExtensionProducts(db,pageName);
+  return {product,suggestions:indexed?.length?indexed.slice(0,5).map(extensionProductSummary):suggestCandidates(candidates,pageName)};
 }
 export async function searchExtensionProducts(db: Firestore, query: string) {
   const normalized = slugify(query).replaceAll("-", " ");
   if (normalized.length < 2) return [];
   const words = normalized.split(" ");
+  const indexed = await indexedExtensionProducts(db, query);
+  if (indexed?.length) return indexed.map(extensionProductSummary);
   const products = await readExtensionCandidates(db);
   return products.map(product => {
     const text = slugify(`${product.name} ${product.id}`).replaceAll("-", " ");
@@ -58,7 +64,7 @@ export async function searchExtensionProducts(db: Firestore, query: string) {
     .slice(0,30).map(match=>extensionProductSummary(match.product));
 }
 export function extensionProductSummary(product: AdminProduct) {
-  return {id: product.id, name: product.name, category: product.category, offers: product.offers.map(offer => ({id: offer.id, storeId: offer.storeId, externalId: offer.externalId, url: offer.url, price: offer.price})), editPath: `/admin?produto=${encodeURIComponent(product.id)}`};
+  return {id: product.id, name: product.name, category: product.category, offers: product.offers.map(offer => ({id: offer.id, storeId: offer.storeId, externalId: offer.externalId, url: offer.url, price: offer.price,available:offer.available})), editPath: `/admin?produto=${encodeURIComponent(product.id)}`};
 }
 
 export async function lookupExtensionListing(db: Firestore, source: ImportSource, entries: {pageUrl: string; name: string}[]) {
@@ -66,7 +72,7 @@ export async function lookupExtensionListing(db: Firestore, source: ImportSource
     // Sponsored search cards may expose only a tracking URL. Match by title
     // in that case, without claiming that the advertisement is already linked.
     const host = new URL(entry.pageUrl).hostname;
-    const allowed = source === "shopee" ? /^(?:www\.)?shopee\.com\.br$/ : source === "amazon" ? /(^|\.)amazon\.com\.br$/ : /(^|\.)mercadolivre\.com\.br$/;
+    const allowed = source === "magalu" ? /^(?:www\.)?(?:magazinevoce|magazineluiza)\.com\.br$/ : source === "shopee" ? /^(?:www\.)?shopee\.com\.br$/ : source === "amazon" ? /(^|\.)amazon\.com\.br$/ : /(^|\.)mercadolivre\.com\.br$/;
     if (!allowed.test(host)) throw new AdminError("Página inválida.");
     try { return extensionProductIdentity(entry.pageUrl, source); } catch { return null; }
   });
@@ -116,7 +122,15 @@ export function extensionProductSimilarity(pageName: string, productName: string
   const overlap=2*shared.length/(page.length+product.length);
   return coverage>=0.65 && overlap>=0.5?overlap:0;
 }
+async function indexedExtensionProducts(db: Firestore, text: string) {
+  const hits = await searchCatalogIndex({text,activeOnly:false,limit:30});
+  if (!hits?.length) return null;
+  const docs = await db.getAll(...hits.map(hit=>db.doc(`products/${hit.id}`)));
+  return docs.filter(doc=>doc.exists && !doc.data()!.mergedInto && curateCatalogProduct(String(doc.data()!.name || ""),String(doc.data()!.categorySlug || "")).eligible).map(doc=>adminProductFromData(doc.id,doc.data()!));
+}
 export async function suggestExtensionProducts(db: Firestore, pageName: string) {
+  const indexed=await indexedExtensionProducts(db,pageName);
+  if(indexed?.length)return indexed.slice(0,5).map(extensionProductSummary);
   return suggestCandidates(await readExtensionCandidates(db),pageName);
 }
 function suggestCandidates(products: AdminProduct[], pageName: string) {
@@ -128,10 +142,10 @@ function suggestCandidates(products: AdminProduct[], pageName: string) {
 
 export function extensionPriceQueue(products: AdminProduct[], now = Date.now()) {
   return products.flatMap(product => product.offers.flatMap(offer => {
-    const source = (["amazon", "mercadolivre", "shopee"] as const).find(source => offerBelongsToSource(offer, source));
+    const source = (["amazon", "mercadolivre", "shopee", "magalu"] as const).find(source => offerBelongsToSource(offer, source));
     if (!source) return [];
     const freshness = offerPriceFreshness(offer, 7, now);
-    const pageUrl = offerProductPage(offer, source === "shopee" ? "Shopee" : source === "amazon" ? "Amazon" : "Mercado Livre");
+    const pageUrl = offerProductPage(offer, source === "magalu" ? "Magazine Luiza" : source === "shopee" ? "Shopee" : source === "amazon" ? "Amazon" : "Mercado Livre");
     // Short affiliate URLs without a known identity require manual review.
     try {
       const identity = extensionProductIdentity(pageUrl, source);
@@ -141,15 +155,23 @@ export function extensionPriceQueue(products: AdminProduct[], now = Date.now()) 
   })).sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0) || a.name.localeCompare(b.name));
 }
 
-export function validateExtensionBatchOffer(product: AdminProduct | null, source: "amazon" | "mercadolivre" | "shopee", identity: string, input: Record<string, unknown>, captureName = "") {
+export function validateExtensionBatchOffer(product: AdminProduct | null, source: "amazon" | "mercadolivre" | "shopee" | "magalu", identity: string, input: Record<string, unknown>, captureName = "") {
   if (!["price", "unavailable"].includes(String(input.mode)) || !product || typeof input.storeId !== "string" || typeof input.offerUrl !== "string") throw new AdminError("Lote inválido.");
   const offer = product.offers.find(offer => offer.storeId === input.storeId && offer.url === input.offerUrl);
   const identityMatches = offer && offerMatchesIdentity(offer, source, identity);
+  // A catalog URL may redirect to its seller-specific item on the same catalog.
+  let catalogRedirect = false;
+  if(source === "mercadolivre" && offer && typeof input.expectedIdentity === "string" && /^MLB\d+$/.test(input.expectedIdentity) && /^item-MLB\d+$/.test(identity) && offerMatchesIdentity(offer,source,input.expectedIdentity) && typeof input.capture === "object" && input.capture) {
+    try {
+      const page=new URL(String((input.capture as Record<string,unknown>).pageUrl));
+      catalogRedirect = ["mercadolivre.com.br","www.mercadolivre.com.br"].includes(page.hostname) && page.pathname.match(/\/p\/(MLB\d+)(?:\/|$)/)?.[1] === input.expectedIdentity && extensionProductSimilarity(captureName,product.name)>=0.65;
+    } catch { /* A different or unidentifiable page requires review. */ }
+  }
   const redirectedUnavailable = !identityMatches && input.mode === "unavailable" && typeof input.expectedIdentity === "string"
     && offer && offerMatchesIdentity(offer, source, input.expectedIdentity)
     && extensionProductSimilarity(captureName, product.name) >= 0.65;
-  if (!offer || offer.url !== input.offerUrl || !offerBelongsToSource(offer, source) || (!identityMatches && !redirectedUnavailable)) {
+  if (!offer || offer.url !== input.offerUrl || !offerBelongsToSource(offer, source) || (!identityMatches && !redirectedUnavailable && !catalogRedirect)) {
     throw new AdminError("O anúncio não corresponde à oferta cadastrada. Revise no painel.", 409);
   }
-  return { offer, redirectedUnavailable: Boolean(redirectedUnavailable) };
+  return { offer, redirectedUnavailable: Boolean(redirectedUnavailable), catalogRedirect };
 }

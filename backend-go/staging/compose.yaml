@@ -1,0 +1,101 @@
+name: comparacel-go-staging
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: staging-fixture-only
+      MYSQL_DATABASE: comparacel_stage_test
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=30", "--skip-log-bin"]
+    volumes: ["${STAGING_PRIVATE_DIR:?set private staging directory}/mysql:/var/lib/mysql"]
+    cpus: 2
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pstaging-fixture-only"]
+      interval: 3s
+      timeout: 2s
+      retries: 40
+  postgres:
+    image: postgres:18.6
+    init: true
+    environment:
+      POSTGRES_DB: comparacel_stage_test
+      POSTGRES_USER: comparacel
+      POSTGRES_PASSWORD: staging-fixture-only
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "work_mem=2MB", "-c", "max_connections=30"]
+    volumes: ["${STAGING_PRIVATE_DIR}/postgres:/var/lib/postgresql"]
+    cpus: 2
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-t", "10", "-U", "comparacel", "-d", "comparacel_stage_test"]
+      interval: 10s
+      timeout: 15s
+      retries: 40
+  redis:
+    image: redis:8.2.3-alpine
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 64m
+  php:
+    build: ./php
+    environment:
+      APP_ENV: testing
+      APP_DEBUG: "false"
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      APP_URL: http://127.0.0.1:28081
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: comparacel_stage_test
+      DB_USERNAME: root
+      DB_PASSWORD: staging-fixture-only
+      LARAVEL_API_TOKEN: ${STAGING_SERVICE_TOKEN:?set a private staging service token}
+      CACHE_STORE: array
+      SESSION_DRIVER: database
+      LOG_CHANNEL: stderr
+      OPENSEARCH_ENABLED: "false"
+    volumes:
+      - ${STAGING_PRIVATE_DIR}/api:/var/www/api:ro
+      - ${STAGING_VENDOR_DIR:?set local Laravel vendor directory}:/var/www/api/vendor:ro
+      - ${STAGING_MEDIA_DIR:?set verified media directory}:/var/www/api/storage/app/private:ro
+    tmpfs: ["/tmp", "/var/www/api/bootstrap/cache:uid=1000,gid=1000,mode=0700", "/var/www/api/storage/framework:uid=1000,gid=1000,mode=0700", "/var/www/api/storage/logs:uid=1000,gid=1000,mode=0700"]
+    read_only: true
+    cpus: 2
+    mem_limit: 256m
+    depends_on:
+      mysql: {condition: service_healthy}
+  go:
+    image: comparacel-go-dev-api:latest
+    entrypoint: ["/staging-bin/api"]
+    user: "1000:1000"
+    environment:
+      DATABASE_URL: postgres://comparacel:staging-fixture-only@postgres:5432/comparacel_stage_test?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_SERVICE_TOKEN: ${STAGING_SERVICE_TOKEN}
+      WRITES_ENABLED: "false"
+      HTTP_ADDR: 0.0.0.0:8080
+      PUBLIC_ORIGIN: http://127.0.0.1:28080
+      MEDIA_ROOT: /media
+      PG_MAX_CONNECTIONS: "2"
+      GOMAXPROCS: "2"
+      GOMEMLIMIT: 192MiB
+    volumes:
+      - ${STAGING_PRIVATE_DIR}/bin:/staging-bin:ro
+      - ${STAGING_MEDIA_DIR}:/media:ro
+    read_only: true
+    tmpfs: ["/tmp"]
+    cpus: 2
+    mem_limit: 256m
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+  nginx:
+    image: nginx:1.28-alpine
+    volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["127.0.0.1:28080:8080", "127.0.0.1:28081:8081"]
+    cpus: 0.5
+    mem_limit: 64m
+    depends_on: [php, go]
+    networks: [default, ingress]
+networks:
+  default:
+    internal: true
+  ingress: {}

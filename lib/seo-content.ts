@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { cache } from "@/lib/server-cache";
+import { unstable_cache } from "@/lib/server-cache";
 import { publicCacheOptions } from "./public-cache";
 import { getAdminDatabase } from "./firebase/admin";
 import type { SeoFields } from "./seo-workbench";

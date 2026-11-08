@@ -1,0 +1,10 @@
+[Unit]
+Description=Update ComparaCel Awin offers hourly outside peak feed download times
+
+[Timer]
+OnCalendar=*-*-* *:13:17 UTC
+Persistent=true
+Unit=comparacel-awin-sync.service
+
+[Install]
+WantedBy=timers.target

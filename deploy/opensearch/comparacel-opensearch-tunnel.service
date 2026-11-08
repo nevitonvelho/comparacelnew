@@ -1,0 +1,18 @@
+[Unit]
+Description=ComparaCel private OpenSearch SSH connection
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=comparacel-search
+ExecStart=/usr/bin/ssh -NT -L 127.0.0.1:19200:127.0.0.1:9200 -i /etc/comparacel-search/tunnel-key -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/comparacel-search/known_hosts -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 SEARCH_USER@SEARCH_HOST
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

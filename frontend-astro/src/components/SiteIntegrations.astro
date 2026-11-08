@@ -1,0 +1,19 @@
+---
+import {siteIntegrations} from '../lib/site-integrations';
+interface Props { placement: 'head' | 'body' }
+const {placement} = Astro.props;
+// Read the server environment at runtime; Vite replaces direct NEXT_PUBLIC reads.
+const runtime = process.env;
+const integrations = siteIntegrations({
+  PREVIEW_MODE: runtime.PREVIEW_MODE ?? import.meta.env.PREVIEW_MODE,
+  NEXT_PUBLIC_GTM_ID: runtime.NEXT_PUBLIC_GTM_ID ?? import.meta.env.NEXT_PUBLIC_GTM_ID,
+  GOOGLE_SITE_VERIFICATION: runtime.GOOGLE_SITE_VERIFICATION ?? import.meta.env.GOOGLE_SITE_VERIFICATION,
+});
+const bootstrap = integrations.gtmId ? `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',${JSON.stringify(integrations.gtmId)});` : '';
+---
+{placement === 'head' && <>
+  {integrations.gtmId && <script is:inline id="google-tag-manager" set:html={bootstrap} />}
+  {integrations.adsenseClient && <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${integrations.adsenseClient}`} crossorigin="anonymous"></script>}
+  {integrations.googleVerification && <meta name="google-site-verification" content={integrations.googleVerification} />}
+</>}
+{placement === 'body' && integrations.gtmId && <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${integrations.gtmId}`} height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>}

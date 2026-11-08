@@ -74,7 +74,23 @@ class Query {
   limit(limit: number) { return new Query({ ...this.spec, limit }); }
   startAfter(after: unknown) { return new Query({ ...this.spec, after: encodeValues(after) }); }
   select(...fields: string[]) { return new Query({ ...this.spec, fields }); }
-  async get() { return new QuerySnapshot(await mapImages((await backendRequest<{ documents: WireDocument[] }>("query", this.spec)).documents)); }
+  async get() {
+    // Large catalogs can exhaust PHP memory when all document payloads are decoded
+    // in one request. Document IDs provide a unique cursor within a collection.
+    const byId = !this.spec.group && (!this.spec.order.length || this.spec.order.length === 1 && this.spec.order[0].field === "__name__" && this.spec.order[0].direction === "asc");
+    if (this.spec.limit !== undefined || !byId) return new QuerySnapshot(await mapImages((await backendRequest<{ documents: WireDocument[] }>("query", this.spec)).documents));
+    const documents: WireDocument[] = [];
+    let after = this.spec.after;
+    for (;;) {
+      const page = (await backendRequest<{ documents: WireDocument[] }>("query", { ...this.spec, order: [{ field: "__name__", direction: "asc" }], limit: 100, after })).documents;
+      documents.push(...page);
+      if (page.length < 100) break;
+      const next = page.at(-1)!.path.split("/").at(-1)!;
+      if (next === after) throw new BackendError(502, "A consulta do catálogo não avançou. Tente novamente.");
+      after = next;
+    }
+    return new QuerySnapshot(await mapImages(documents));
+  }
   count() { return { get: async () => { const reply = await backendRequest<{ count: number }>("count", this.spec); return { data: () => reply }; } }; }
 }
 
@@ -95,7 +111,12 @@ async function readDocuments(references: DocumentReference[], options?: ReadOpti
 }
 
 async function commit(writes: Write[], checks: Check[] = []) {
-  if (writes.length) await backendRequest("commit", { writes, checks });
+  if (!writes.length) return;
+  if (process.env.OPENSEARCH_ENABLED === "true") {
+    const ids = [...new Set(writes.filter(write => /^products\/[^/]+$/.test(write.path)).map(write => write.path.split("/")[1]))];
+    writes = [...writes, ...ids.map(id => ({ path: `catalogSearchQueue/${id}`, operation: "set" as const, data: { productId: id, token: randomUUID(), queuedAt: new Date().toISOString() } }))];
+  }
+  await backendRequest("commit", { writes, checks });
 }
 
 class WriteBatch {

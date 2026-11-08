@@ -1,0 +1,102 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/catalogo",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/produto/phone-0",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/catalogo",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/produto/phone-0",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/catalogo",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    },
+    {
+      "path": "/produto/phone-0",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Manrope",
+      "svelte": true
+    }
+  ],
+  "errors": []
+}

@@ -2,6 +2,7 @@ import { AdminError } from "./admin-model";
 export const permissionLabels = {
   "products.view": "Ver produtos", "products.create": "Cadastrar produtos", "products.edit": "Editar produtos e ofertas", "products.delete": "Excluir produtos",
   "seo.manage": "Diagnosticar e otimizar SEO",
+  "blog.manage": "Gerenciar blog e gerar artigos",
   "import.manage": "Importar produtos", "categories.manage": "Gerenciar categorias e home",
   "brands.manage": "Cadastrar marcas", "stores.manage": "Cadastrar lojas", "audit.view": "Ver histórico de atividade",
 } as const;

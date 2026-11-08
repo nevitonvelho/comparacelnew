@@ -1,5 +1,6 @@
 import "server-only";
-import { getAdminAuth, getAdminDatabase } from "./firebase/admin";
+import { getAdminDatabase } from "./firebase/admin";
+import { getApplicationUser, listApplicationUsers } from "./laravel-identity";
 import { isAdministrator, AdminError } from "./admin-model";
 import { validateStaffAccess, type AccessRole, type Permission } from "./admin-permissions";
 export type ManagedUser = { uid:string; email:string; name:string; disabled:boolean; owner:boolean; role:AccessRole; permissions:Permission[]; createdAt:string; lastSignIn:string };
@@ -9,9 +10,9 @@ export async function readAdminUsers() {
   const users:ManagedUser[]=[];
   let pageToken:string|undefined;
   do {
-    const page=await getAdminAuth().listUsers(1000,pageToken);
+    const page=await listApplicationUsers(pageToken);
     for(const user of page.users) {
-      const owner=isAdministrator({uid:user.uid,email:user.email,email_verified:user.emailVerified,admin:user.customClaims?.admin,firebase:{sign_in_provider:user.providerData.some(provider=>provider.providerId==="google.com")?"google.com":""}},process.env.ADMIN_EMAILS ?? "");
+      const owner=isAdministrator({uid:user.uid,email:user.email ?? undefined,email_verified:user.emailVerified,admin:user.customClaims?.admin,firebase:{sign_in_provider:user.providerData.some(provider=>provider.providerId==="google.com")?"google.com":""}},process.env.ADMIN_EMAILS ?? "");
       const stored=roles.get(user.uid);
       const role:AccessRole=owner || stored?.role==="administrator" ? "administrator" : stored?.role==="employee" ? "employee":"user";
       const permissions=stored?.permissions ?? [];
@@ -25,7 +26,7 @@ export async function saveUserAccess(actor:{uid:string;email?:string}, value:unk
   const data=value as {uid?:unknown};
   if(!data || typeof data.uid!=="string" || !data.uid || data.uid.includes("/") || data.uid.length>128) throw new AdminError("Usuário inválido.");
   if(data.uid===actor.uid) throw new AdminError("Você não pode alterar seu próprio acesso.",403);
-  const user=await getAdminAuth().getUser(data.uid);
+  const user=await getApplicationUser(data.uid);
   const owner=user.customClaims?.admin===true || (process.env.ADMIN_EMAILS ?? "").split(",").map(email=>email.trim().toLowerCase()).includes((user.email ?? "").toLowerCase());
   if(owner) throw new AdminError("O acesso deste administrador é definido na configuração do servidor.",403);
   const access=validateStaffAccess(value);

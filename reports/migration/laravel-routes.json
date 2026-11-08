@@ -1,0 +1,491 @@
+[
+  {
+    "domain": "gerencia.comparacel.com.br",
+    "method": "GET|HEAD",
+    "uri": "/",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/admin.php:48"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/admin/seo/oauth/callback",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Admin\\DomainController@seoCallback",
+    "middleware": [
+      "web",
+      "throttle:20,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/auth/google/callback",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Admin\\SessionController@callback",
+    "middleware": [
+      "web",
+      "throttle:20,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/v1/internal/auth-users",
+    "name": null,
+    "action": "App\\Http\\Controllers\\InternalAuthController@users",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/v1/internal/catalog-match",
+    "name": null,
+    "action": "App\\Http\\Controllers\\CatalogMatchController",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/v1/internal/catalog-match-reviews",
+    "name": null,
+    "action": "App\\Http\\Controllers\\CatalogMatchController@reviews",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/v1/internal/images",
+    "name": null,
+    "action": "App\\Http\\Controllers\\DataController@imageMap",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/v1/internal/{action}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\DataController@internal",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/v1/media/{hash}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\DataController@media",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "auth/google",
+    "name": "auth.google",
+    "action": "App\\Http\\Controllers\\GoogleSessionController@login",
+    "middleware": [
+      "web",
+      "throttle:20,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/google/callback",
+    "name": "auth.google.callback",
+    "action": "App\\Http\\Controllers\\GoogleOAuthController@callback",
+    "middleware": [
+      "web",
+      "throttle:20,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/google/redirect",
+    "name": "auth.google.redirect",
+    "action": "App\\Http\\Controllers\\GoogleOAuthController@redirect",
+    "middleware": [
+      "web",
+      "throttle:20,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/identity",
+    "name": "auth.identity",
+    "action": "App\\Http\\Controllers\\InternalAuthController@session",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/session",
+    "name": "auth.session",
+    "action": "App\\Http\\Controllers\\GoogleSessionController@state",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "auth/session",
+    "name": "auth.logout",
+    "action": "App\\Http\\Controllers\\GoogleSessionController@logout",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel",
+    "name": "admin.dashboard",
+    "action": "App\\Http\\Controllers\\Admin\\DashboardController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/assets/admin.js",
+    "name": "admin.script",
+    "action": "Closure",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess"
+    ],
+    "path": "routes/admin.php:27"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/assets/blog-editor/{asset}.js",
+    "name": "admin.blog.asset",
+    "action": "Closure",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:blog.manage"
+    ],
+    "path": "routes/admin.php:28"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/assets/brand-icon.svg",
+    "name": "admin.brand-icon",
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/admin.php:26"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/assets/inter.woff2",
+    "name": "admin.font",
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/admin.php:23"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/assets/logo-2026.png",
+    "name": "admin.brand-logo",
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/admin.php:25"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/assets/logo.webp",
+    "name": "admin.logo",
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/admin.php:24"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/blog/novo",
+    "name": "admin.blog.create",
+    "action": "App\\Http\\Controllers\\Admin\\ModuleController@createBlog",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:blog.manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/blog/{slug}/editar",
+    "name": "admin.blog.edit",
+    "action": "App\\Http\\Controllers\\Admin\\ModuleController@editBlog",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:blog.manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "painel/correspondencias/{id}/aprovar",
+    "name": "admin.matching.approve",
+    "action": "App\\Http\\Controllers\\Admin\\CatalogMatchReviewController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:import.manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/entrar",
+    "name": "admin.login",
+    "action": "App\\Http\\Controllers\\Admin\\SessionController@login",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/google",
+    "name": "admin.google",
+    "action": "App\\Http\\Controllers\\Admin\\SessionController@redirect",
+    "middleware": [
+      "web",
+      "throttle:20,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/modulos/produtos",
+    "name": "admin.lookup",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@lookup",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:products.view"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/precos-dados",
+    "name": "admin.",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@prices",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:products.view"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/produto-dados/{id}",
+    "name": "admin.product.data",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@data",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:products.view"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/produtos",
+    "name": "admin.products",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@index",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:products.view"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/produtos/novo",
+    "name": "admin.products.create",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@create",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:products.create"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/produtos/{id}",
+    "name": "admin.products.edit",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@edit",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:products.view"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "painel/produtos/{id}",
+    "name": "admin.products.update",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@update",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:products.edit"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/referencias",
+    "name": "admin.references",
+    "action": "App\\Http\\Controllers\\Admin\\ProductController@references",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/retorno",
+    "name": "admin.handoff",
+    "action": "App\\Http\\Controllers\\Admin\\SessionController@handoff",
+    "middleware": [
+      "web",
+      "throttle:20,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "painel/sair",
+    "name": "admin.logout",
+    "action": "App\\Http\\Controllers\\Admin\\SessionController@logout",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/seo/conectar",
+    "name": "admin.seo.connect",
+    "action": "App\\Http\\Controllers\\Admin\\DomainController@seoStart",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:users.manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|PATCH|PUT|DELETE|HEAD",
+    "uri": "painel/servicos/{path}",
+    "name": "admin.service",
+    "action": "App\\Http\\Controllers\\Admin\\ServiceController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/stories/novo",
+    "name": "admin.stories.create",
+    "action": "App\\Http\\Controllers\\Admin\\ModuleController@createStory",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:blog.manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/stories/{slug}/editar",
+    "name": "admin.stories.edit",
+    "action": "App\\Http\\Controllers\\Admin\\ModuleController@editStory",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess:blog.manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "painel/{module}",
+    "name": "admin.module",
+    "action": "App\\Http\\Controllers\\Admin\\ModuleController@show",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AdminAccess"
+    ],
+    "path": null
+  }
+]

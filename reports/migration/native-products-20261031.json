@@ -1,0 +1,24 @@
+{
+  "nativeService": true,
+  "defaultEnabled": false,
+  "featureFlag": "ADMIN_NATIVE_PRODUCTS_ENABLED",
+  "operations": ["create", "edit", "delete", "publish", "unpublish", "create-brand", "create-store"],
+  "typescriptDifferential": {
+    "validationCases": 132,
+    "curationCases": 270,
+    "savePriceSpecAuditCases": 59,
+    "statusDeleteReferenceCases": 14,
+    "passed": true
+  },
+  "httpWithoutTypeScriptServicePassed": true,
+  "authorizationCsrfOriginRevisionAndWriteGatePassed": true,
+  "existingBrowserCrudUsesNativeService": true,
+  "atomicHistoryAuditProjectionAndOutboxPassed": true,
+  "concurrentEditProtectionPassed": true,
+  "nativeProductInLaravelRollbackFixturePassed": true,
+  "largeNumericSpecPreserved": "1e20",
+  "fullLocalSuiteWithRaceDetectorPassed": true,
+  "productionModified": false,
+  "migrationComplete": false,
+  "remaining": ["interactive imports", "provider integrations", "remaining TypeScript business modules", "production writer freeze and operational cutover"]
+}

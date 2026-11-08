@@ -1,0 +1,44 @@
+{
+  "fullIntegrationSuiteWithRaceDetectorPassed": true,
+  "existingBrowserAndTypeScriptRuntimeIncluded": true,
+  "mysqlToPostgresToLaravelRollbackFixturePassed": true,
+  "goVetPassed": true,
+  "newNodeHarnessSyntaxChecksPassed": true,
+  "naturalIsrPassed": true,
+  "naturalIsrWaitSeconds": 1865,
+  "existingNextBuild": "A7eCoIU8Vgh_kFqerHGhQ",
+  "candidateImage": "comparacel-go-candidate:20261031",
+  "candidateImageID": "sha256:24d169cf5ae04635f1b33732a70165d93c90673485375920977267dadbed4313",
+  "offlineImageCommandSmokeChecks": [
+    "awin-sync dry run",
+    "firebase-archive help",
+    "offer-cleanup help"
+  ],
+  "postgresInitAppliedLocally": [
+    "staging",
+    "development"
+  ],
+  "historicalArchiveDocumentsPreservedAfterContainerRecreation": 8290,
+  "actualStagingTemplateClonePassed": true,
+  "evidence": [
+    "native-products-20261031.json",
+    "native-awin-20261031.json",
+    "native-archive-20261031.json",
+    "offer-cleanup-20261031.json",
+    "native-isr-natural-20261031.json",
+    "postgres-init-20261031.json",
+    "postgres-template-20261031.json",
+    "native-categories-20261031.json"
+  ],
+  "productionModified": false,
+  "productionRemainsLaravel": true,
+  "migrationComplete": false,
+  "rollbackReadyForProduction": false,
+  "remainingGates": [
+    "remaining administrative and integration business modules in TypeScript",
+    "interactive import and live provider certification",
+    "production topology and equivalent capacity measurement",
+    "final writer freeze, synchronization, cutover and operational return rehearsal"
+  ],
+  "nativeCategoryMutationPassed": true
+}

@@ -6,7 +6,7 @@ const url=source=>`data:text/javascript;base64,${Buffer.from(source).toString('b
 const compile=source=>ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const values=url(compile(await readFile('lib/laravel-values.ts','utf8')));
 const auth=url('export const getAuth=()=>({currentUser:{uid:"owner",getIdToken:async()=>"google-identity-token"}});');
-let source=compile(await readFile('lib/laravel-client-data.ts','utf8')).replace('"firebase/auth"',JSON.stringify(auth)).replace('"./firebase/client"',JSON.stringify(url('export const getFirebaseApp=()=>({});'))).replace('"./laravel-values"',JSON.stringify(values));
+let source=compile(await readFile('lib/laravel-client-data.ts','utf8')).replace('"firebase/auth"',JSON.stringify(auth)).replace('"./firebase/client"',JSON.stringify(url('export const getFirebaseApp=()=>({});'))).replace('"./laravel-values"',JSON.stringify(values)).replace('"./session-client"',JSON.stringify(url('export const currentSessionUser=()=>({uid:"owner"});')));
 const client=await import(url(source));
 const originalFetch=globalThis.fetch, originalWindow=globalThis.window;
 test('public document reads are batched and never forward Google credentials or backend secrets',async()=>{
@@ -19,11 +19,11 @@ test('public document reads are batched and never forward Google credentials or 
   const [one,two]=await Promise.all([client.getDoc(client.doc(null,'reactionStats','product:alpha')),client.getDoc(client.doc(null,'reactionStats','product:beta'))]);
   assert.equal(calls,1);assert.equal(one.data().counts.happy,2);assert.equal(two.id,'product:beta');
 });
-test('private writes send only the Google identity to the same-origin API and notify observers after success',async()=>{
+test('private writes use same-origin session cookies without exposing tokens and notify observers after success',async()=>{
   let events=0;
   globalThis.window={dispatchEvent:()=>{events++;}};
   globalThis.fetch=async(endpoint,options)=>{
-    assert.equal(endpoint,'/api/data');assert.equal(options.headers.Authorization,'Bearer google-identity-token');
+    assert.equal(endpoint,'/api/data');assert.equal(options.headers.Authorization,undefined);assert.equal(options.credentials,'same-origin');
     assert.equal(JSON.parse(options.body).reference.path,'users/owner/likedProducts/alpha');
     return Response.json({documents:[]});
   };

@@ -1,0 +1,47 @@
+name: comparacel-go-dev
+services:
+  postgres:
+    image: postgres:18.6
+    init: true
+    environment:
+      POSTGRES_DB: comparacel_go_dev
+      POSTGRES_USER: comparacel
+      POSTGRES_PASSWORD: ${PG_DEV_PASSWORD:-local-development-only}
+    ports: ["127.0.0.1:15432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-t", "10", "-U", "comparacel", "-d", "comparacel_go_dev"]
+      interval: 10s
+      timeout: 15s
+      retries: 20
+  redis:
+    image: redis:8.2.3-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:16379:6379"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  api:
+    build: .
+    profiles: ["app"]
+    environment:
+      DATABASE_URL: postgres://comparacel:${PG_DEV_PASSWORD:-local-development-only}@postgres:5432/comparacel_go_dev?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_SERVICE_TOKEN: ${FRONTEND_SERVICE_TOKEN:?set a development token with at least 32 bytes}
+      WRITES_ENABLED: "false"
+      PUBLIC_ORIGIN: http://127.0.0.1:18080
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    volumes: ["media:/data/media"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  pgdata:
+  redisdata:
+  media:

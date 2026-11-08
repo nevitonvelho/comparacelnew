@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright-core';
+import sharp from 'sharp';
+const id=`blog-offer-fixture-32-${Date.now()}`,slug='blog-offer-fixture-guide';
+const imageUrl='https://api.comparacel.com.br/api/v1/media/'+'a'.repeat(64);
+const image=await sharp({create:{width:120,height:300,channels:3,background:'#6458f5'}}).png().toBuffer();
+const post={slug,title:'Como escolher uma TV de 32 polegadas',description:'Compare os modelos do catálogo.',introduction:'Confira os dados antes de escolher.',introductionBlocks:[{type:'paragraph',data:{text:'Texto <b>formatado</b> ([Fabricante](https://example.org/manual)) <a href="javascript:alert(1)">inseguro</a><img src=x onerror="alert(1)"><script>alert(1)</script>'}},{type:'list',data:{style:'unordered',items:[{content:'Critério do catálogo',items:[]}]}},{type:'quote',data:{text:'Citação editorial',caption:'Fonte de teste'}}],category:'Televisões',author:'Equipe de teste',authorBio:'',sections:[{heading:'Modelo de 32 polegadas',body:'Confira as conexões cadastradas. ([Manual](https://example.org/ficha)).',productId:id},{heading:'Como escolher',body:'Meça o espaço disponível.'}],productIds:[id],sources:[],coverUrl:imageUrl,coverAlt:'Produto de teste',status:'published',reviewed:true,publishAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z'};
+const product={imageUrl,name:'Smart TV 32 polegadas de teste',brandName:'Marca',categorySlug:'televisoes',isActive:true,bestPriceCents:99900,specs:[{keySlug:'tela',name:'Tela',group:'Tela',type:'text',value_text:'32 polegadas'}],offers:[{id:'unavailable',storeName:'Indisponível',url:'https://example.org/indisponivel',priceCents:100,is_available:false},{id:'other',storeName:'Outra loja',url:'https://example.org/outra?aff=123',priceCents:109900,is_available:true},{id:'amazon',storeName:'Amazon',url:'https://example.org/oferta?tag=afiliado',priceCents:99900,is_available:true,priceCondition:'pix'}]};
+const data=new Map([[`blogPosts/${slug}`,post],[`products/${id}`,product]]);
+const backend=createServer(async(req,res)=>{let chunks='';for await(const chunk of req)chunks+=chunk;const body=JSON.parse(chunks||'{}'),action=req.url.split('/').at(-1);res.setHeader('Content-Type','application/json');
+ const doc=path=>({path,data:data.get(path)||null,version:null});
+ if(action==='get')res.end(JSON.stringify({documents:body.paths.map(doc)}));
+ else if(action==='query')res.end(JSON.stringify({documents:body.collection==='blogPosts'?[doc(`blogPosts/${slug}`)]:[],version:'fixture'}));
+ else if(action==='count')res.end('{"count":0}');else if(action==='identity')res.end('{"account":null}');else res.end('{}');
+});
+let app,browser,logs='';
+try{
+ await new Promise(resolve=>backend.listen(0,'127.0.0.1',resolve));
+ app=spawn(process.execPath,['frontend-astro/dist/server/entry.mjs'],{env:{...process.env,HOST:"127.0.0.1",PORT:"3103",LARAVEL_BACKEND_URL:`http://127.0.0.1:${backend.address().port}`,LARAVEL_API_TOKEN:'fixture-only',OPENSEARCH_ENABLED:'false'},stdio:['ignore','pipe','pipe']});app.stdout.on('data',s=>logs+=s);app.stderr.on('data',s=>logs+=s);
+ for(let n=0;n<100;n++){if(app.exitCode!==null)throw new Error(logs);try{const r=await fetch('http://127.0.0.1:3103/blog/'+slug);if(r.ok)break;}catch{}await new Promise(resolve=>setTimeout(resolve,200));}
+ browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route(imageUrl,route=>route.fulfill({contentType:'image/png',body:image}));
+ await page.goto('http://127.0.0.1:3103/blog/'+slug,{waitUntil:'domcontentloaded'});
+ await page.locator('.article-product-summary').waitFor();
+ assert.equal(await page.locator('.article-body > p b').innerText(),'formatado');
+ assert.equal(await page.locator('.article-body > p a[href="https://example.org/manual"]').innerText(),'Fabricante');
+ assert.equal(await page.locator('.article-body > section p a[href="https://example.org/ficha"]').innerText(),'Manual');
+ assert(!(await page.locator('.article-body').innerText()).includes('[Fabricante]'));
+ assert.equal(await page.locator('.article-body > p a[href^=javascript]').count(),0);
+ assert.equal(await page.locator('.article-body > p img,.article-body > p script').count(),0);
+ assert.equal(await page.locator('.article-body > ul > li').innerText(),'Critério do catálogo');
+ assert.equal(await page.locator('.article-body > blockquote cite').innerText(),'Fonte de teste');
+ assert.equal(await page.locator('.author-box p').count(),0,'Empty optional biographies must not render a paragraph.');
+ const graph=await page.locator('main script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent));assert.equal('description' in graph['@graph'][0].author,false);
+ await page.locator('.blog-cover[data-format=product]').waitFor({timeout:10000}).catch(async error=>{console.log(JSON.stringify(await page.locator('.blog-cover').evaluateAll(items=>items.map(el=>({format:el.dataset.format,rect:el.getBoundingClientRect().toJSON(),img:[...el.querySelectorAll('img')].map(i=>({src:i.src,complete:i.complete,width:i.naturalWidth,height:i.naturalHeight}))})))));console.log('Browser errors',errors);throw error;});
+ await page.locator('.article-product-table').scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.article-product-table .blog-product-photo img')].every(img=>img.complete&&img.naturalWidth>0));
+ assert.equal(await page.locator('.article-product-table .blog-product-photo img').count(),1);
+ assert.equal(await page.locator('.inline-product .blog-product-photo img').count(),1);
+ assert.equal(await page.locator('.inline-product a[data-affiliate-link]').count(),1);
+ assert.equal(await page.locator('.inline-product-actions a.button').count(),2);
+ assert.equal(await page.locator('.inline-product-actions .blog-product-details').getAttribute('href'),`/produto/${id}`);
+ assert.equal(await page.locator('.article-product-summary a[data-affiliate-link]').count(),1);
+ const offer=page.locator('.inline-product a[data-offer-id=amazon]');assert.equal(await offer.getAttribute('href'),product.offers.find(item=>item.id==='amazon').url);assert((await offer.getAttribute('rel')).includes('sponsored'));
+ assert((await page.locator('.inline-product').textContent()).includes('no Pix'));
+ await mkdir('test-results/blog-offers',{recursive:true});await page.screenshot({path:'test-results/blog-offers/desktop.png',fullPage:true});
+ for(const width of [320,390,768]){await page.setViewportSize({width,height:844});await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth,{},{timeout:3000}).catch(async()=>{console.log(JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(el=>({tag:el.tagName,class:el.className,width:el.getBoundingClientRect().width,right:el.getBoundingClientRect().right})))));});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Article overflow at ${width}`);}
+ await page.screenshot({path:'test-results/blog-offers/mobile.png',fullPage:true});assert.deepEqual(errors,[]);console.log('Blog product summary, real affiliate destinations, store buttons, Pix condition and mobile passed with isolated fixtures.');
+}finally{await browser?.close();app?.kill('SIGTERM');await new Promise(resolve=>backend.close(resolve));}

@@ -1,0 +1,116 @@
+name: comparacel-go-candidate
+services:
+  postgres:
+    image: postgres:18.6
+    restart: unless-stopped
+    init: true
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "work_mem=2MB", "-c", "max_connections=20"]
+    mem_limit: 768m
+    cpus: 2
+    environment:
+      POSTGRES_DB: ${GO_DATABASE_NAME:?set a fresh destination database}
+      POSTGRES_USER: comparacel
+      POSTGRES_PASSWORD: ${GO_DATABASE_PASSWORD:?set a private database password}
+    volumes: ["pgdata:/var/lib/postgresql"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-t", "10", "-U", "comparacel"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+    stop_grace_period: 60s
+  redis:
+    image: redis:8.2.3-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["redisdata:/data"]
+    networks: [backend]
+    mem_limit: 192m
+  api:
+    image: ${GO_API_IMAGE:?set the verified API image digest}
+    restart: unless-stopped
+    env_file: ["${GO_API_ENV:?set the private API environment file}"]
+    environment:
+      HTTP_ADDR: 0.0.0.0:8080
+      MEDIA_ROOT: /data/media
+      ADMIN_MVC_ENABLED: "true"
+      ADMIN_NATIVE_PRODUCTS_ENABLED: "true"
+      ADMIN_NATIVE_CATEGORIES_ENABLED: "true"
+      ADMIN_SERVICE_URL: http://127.0.0.1:3011
+      SESSION_COOKIE: ${GO_SESSION_COOKIE:-comparacel_backend_session}
+      WRITES_ENABLED: ${GO_WRITES_ENABLED:-false}
+    user: "${GO_RUNTIME_UID:-10001}:${GO_RUNTIME_GID:-10001}"
+    ports: ["127.0.0.1:${GO_API_PORT:-28082}:8080"]
+    volumes: ["${GO_MEDIA_DIR:?set a separate verified writable media copy}:/data/media"]
+    networks: [backend, egress, search]
+    mem_limit: 384m
+    cpus: 2
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 250s
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=5).close()"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 20s
+  integrations:
+    image: ${GO_INTEGRATIONS_IMAGE:?set the verified integrations image digest}
+    restart: unless-stopped
+    env_file: ["${GO_INTEGRATIONS_ENV:?set the separate private integrations environment file}"]
+    network_mode: service:api
+    command: ["node", "--max-old-space-size=512", "server.cjs"]
+    mem_limit: 768m
+    environment:
+      NODE_ENV: production
+      LARAVEL_BACKEND_URL: http://127.0.0.1:8080
+      LARAVEL_SESSION_COOKIE: ${GO_SESSION_COOKIE:-comparacel_backend_session}
+    depends_on:
+      api: {condition: service_healthy}
+      search-bridge: {condition: service_started}
+    volumes: ["integration_state:/state"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 250s
+  search-bridge:
+    image: ${GO_API_IMAGE:?set the verified API image digest}
+    restart: unless-stopped
+    entrypoint: ["python3", "/runtime/search-loopback.py"]
+    network_mode: service:api
+    depends_on:
+      api: {condition: service_started}
+    volumes: ["${GO_SEARCH_PROXY_SCRIPT:?set the verified loopback proxy script}:/runtime/search-loopback.py:ro"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+  cache-worker:
+    image: ${GO_API_IMAGE:?set the verified API image digest}
+    restart: unless-stopped
+    profiles: ["workers"]
+    entrypoint: ["worker"]
+    env_file: ["${GO_API_ENV:?set the private API environment file}"]
+    environment:
+      OFFER_CLEANUP_ENABLED: "false"
+      AWIN_SYNC_ENABLED: "false"
+    networks: [backend, egress]
+    depends_on:
+      api: {condition: service_healthy}
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 45s
+networks:
+  backend: {internal: true}
+  egress: {}
+  search:
+    external: true
+    name: ${GO_SEARCH_NETWORK:?set the existing private search network}
+volumes:
+  pgdata:
+  redisdata:
+  integration_state:

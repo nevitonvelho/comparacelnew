@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily ComparaCel cleanup (06:17 UTC)
+
+[Timer]
+OnCalendar=*-*-* 06:17:00 UTC
+Persistent=true
+Unit=comparacel-cleanup.service
+
+[Install]
+WantedBy=timers.target

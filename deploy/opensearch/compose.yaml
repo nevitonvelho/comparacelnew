@@ -1,0 +1,33 @@
+# Shared 8 GB host: application accesses OpenSearch through loopback only.
+# No public OpenSearch or Dashboards port; never change this to 0.0.0.0.
+services:
+  opensearch:
+    image: opensearchproject/opensearch:3.9.0@sha256:adfa61f85025d06b4aeb562e7e74fde7e31c437039c93c3862c17e9acebd6c7c
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      cluster.name: comparacel-search
+      node.name: catalog-1
+      node.store.allow_mmap: 'false'
+      DISABLE_SECURITY_PLUGIN: 'true'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      OPENSEARCH_JAVA_OPTS: '-Xms1g -Xmx1g'
+    ports:
+      - '127.0.0.1:9200:9200'
+    mem_limit: 2g
+    cpus: 2
+    volumes:
+      - catalog-search:/usr/share/opensearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl --fail --silent http://127.0.0.1:9200/_cluster/health >/dev/null']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+volumes:
+  catalog-search:

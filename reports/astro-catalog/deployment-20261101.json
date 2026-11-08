@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "date": "2026-11-01",
+  "entry": "https://comparacel.com.br/__preview/astro",
+  "exit": "https://comparacel.com.br/__preview/next",
+  "defaultFrontend": "next",
+  "previewFrontend": "astro",
+  "data": "live Go backend",
+  "checks": [
+    "public entry and exit cookie",
+    "default Next preserved",
+    "home/catalog/category/blog/account/about HTTP 200 and noindex",
+    "anonymous session HTTP 200",
+    "Google login redirect 307",
+    "Chromium hydration without page errors",
+    "Chromium exit restores Next"
+  ],
+  "serviceRestartsAfterFix": 0,
+  "observedMemoryBytes": 474710016,
+  "interactiveGoogleLogin": "requires user"
+}

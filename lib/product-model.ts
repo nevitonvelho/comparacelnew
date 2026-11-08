@@ -1,13 +1,18 @@
 export type Spec = {
   key: string; slug: string; name: string; group: string; order: number;
-  display: string; number: number | null; higherIsBetter: boolean | null;
+  display: string; unit?: string; number: number | null; higherIsBetter: boolean | null;
 };
-export type Offer = { id: string; storeId?: string; priceUpdatedAt?: string; priceCondition?: "pix" | "standard"; store: string; url: string | null; price: number | null; available: boolean };
+export type Offer = { variantName?: string; id: string; storeId?: string; priceUpdatedAt?: string; priceCondition?: "pix" | "standard"; store: string; url: string | null; price: number | null; available: boolean };
 export type Product = {
+  identityReviewRequired?: boolean;
+  qualityWarnings?: string[];
+  familyGrouped?: boolean;
   updatedAt?: string;
+  specCount?: number;
+  aliases?: string[];
   id: string; name: string; brand: string; category: string; score: string;
   price: number | null; imageUrl: string | null; label: string; specs: Spec[];
-  description?: string; metaTitle?: string; metaDescription?: string; seoTags?: string[];
+  seoSections?: { heading: string; body: string }[]; seoLinks?: { path: string; label: string }[]; imageAlt?: string; description?: string; metaTitle?: string; metaDescription?: string; seoTags?: string[];
   offers: Offer[]; highlights: { kind: string; text: string }[];
 };
 export const categoryNames: Record<string, string> = {
@@ -25,16 +30,25 @@ export function selectProduct(current: string[], product: Product, products: Pro
   if (first && first.category !== product.category) return { ids: current, error: "Escolha dois produtos da mesma categoria para comparar." };
   return { ids: [...current, product.id], error: null };
 }
+export function specHasValue(value: string | undefined) {
+  return Boolean(value?.trim() && !/^(?:—|-|n\/?a|n[aã]o (?:informad[oa]|cadastrad[oa])|sem informa[cç][aã]o)$/i.test(value.trim()));
+}
+function specUnit(spec: Spec) {
+  return (spec.unit?.trim() || spec.display.replace(/^[\s+−-]*[\d.,]+\s*/, '')).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'');
+}
 export function comparisonRows(a: Product, b: Product) {
-  const keys = new Map([...a.specs, ...b.specs].map(spec => [spec.key, spec]));
-  return [...keys.values()].sort((x, y) => x.group.localeCompare(y.group, "pt-BR") || x.order - y.order || x.name.localeCompare(y.name, "pt-BR")).map(spec => {
-    const left = a.specs.find(item => item.key === spec.key);
-    const right = b.specs.find(item => item.key === spec.key);
+  // A field may have been imported under different section names. Match its
+  // stable slug, and never choose arbitrarily when that slug repeats in a ficha.
+  const fieldKey = (spec: Spec) => spec.slug && spec.slug !== '—' ? spec.slug : spec.key;
+  const keys = new Map([...a.specs, ...b.specs].map(spec => [fieldKey(spec), spec]));
+  return [...keys.entries()].sort(([,x], [,y]) => x.group.localeCompare(y.group, "pt-BR") || x.order - y.order || x.name.localeCompare(y.name, "pt-BR")).map(([key,spec]) => {
+    const lefts = a.specs.filter(item => fieldKey(item) === key), rights = b.specs.filter(item => fieldKey(item) === key);
+    const left = lefts.length === 1 ? lefts[0] : undefined, right = rights.length === 1 ? rights[0] : undefined;
     let winner: "a" | "b" | null = null;
-    if (left?.number != null && right?.number != null && left.higherIsBetter !== null && left.higherIsBetter === right.higherIsBetter && left.number !== right.number) {
+    if (specHasValue(left?.display) && specHasValue(right?.display) && left?.number != null && right?.number != null && Number.isFinite(left.number) && Number.isFinite(right.number) && specUnit(left) === specUnit(right) && typeof left.higherIsBetter === 'boolean' && left.higherIsBetter === right.higherIsBetter && left.number !== right.number) {
       winner = (left.number > right.number) === left.higherIsBetter ? "a" : "b";
     }
-    return { ...spec, a: left?.display ?? "—", b: right?.display ?? "—", winner };
+    return { ...spec, key, a: specHasValue(left?.display) ? left!.display : "—", b: specHasValue(right?.display) ? right!.display : "—", winner };
   });
 }
 
@@ -51,4 +65,18 @@ export function comparisonSection(spec: Pick<Spec, "group" | "slug">): string {
   if (/dimens|peso|cor$|material|altura|largura|profundidade|fator-de-forma/.test(slug)) return "Design e dimensões";
   if (/capacidade|funcao|programa|velocidade|temperatura|pressao|aquec|refrig|filtro/.test(slug)) return "Recursos e funções";
   return "Outras especificações";
+}
+
+// Public URLs stay stable when product names change; internal IDs are preserved.
+export function publicProductSlug(id: string): string {
+  if (id.length <= 84) return id;
+  let a = 2166136261, b = 3339675911;
+  for (let i = 0; i < id.length; i++) {
+    a = Math.imul(a ^ id.charCodeAt(i), 16777619);
+    b = Math.imul(b ^ id.charCodeAt(i), 2246822519);
+  }
+  const hash = (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0').slice(0, 4);
+  const readable = id.replace(/-awin-.*$/, '').replace(/-b[a-z0-9]{9}$/, '');
+  const prefix = readable.slice(0, 69).replace(/-[^-]*$/, '').replace(/-+$/, '');
+  return `${prefix}-p-${hash}`;
 }

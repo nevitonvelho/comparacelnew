@@ -43,6 +43,26 @@ test('SQL query requests preserve projections, active filter and cursor and neve
   const result=await getLaravelDatabase().collection('products').where('isActive','==',true).orderBy('__name__').startAfter('alpha').limit(50).select('name').get();
   assert.equal(result.docs[0].data().name,'Beta');assert.equal(result.docs[0].ref.path,'products/beta');
 });
+test('unbounded collection reads paginate by unique ID and preserve filters and field masks',async()=>{
+  let calls=0;
+  globalThis.fetch=async(_endpoint,options)=>{
+    const body=JSON.parse(options.body);calls++;
+    assert.equal(body.limit,100);assert.deepEqual(body.order,[{field:'__name__',direction:'asc'}]);
+    assert.deepEqual(body.fields,['name']);assert.deepEqual(body.filters,[{field:'isActive',operator:'==',value:true}]);
+    assert.equal(body.after,calls===1?undefined:'p099');
+    const start=calls===1?0:100,count=calls===1?100:2;
+    return Response.json({documents:Array.from({length:count},(_,i)=>({path:'products/p'+String(start+i).padStart(3,'0'),data:{name:'Product '+(start+i)},version:'v1'}))});
+  };
+  const snapshot=await getLaravelDatabase().collection('products').where('isActive','==',true).select('name').get();
+  assert.equal(calls,2);assert.equal(snapshot.size,102);assert.equal(snapshot.docs[101].id,'p101');
+});
+test('custom ordering keeps server query semantics without inventing an ID cursor',async()=>{
+  globalThis.fetch=async(_endpoint,options)=>{
+    const body=JSON.parse(options.body);assert.equal(body.limit,undefined);assert.deepEqual(body.order,[{field:'createdAt',direction:'desc'}]);
+    return Response.json({documents:[]});
+  };
+  assert.equal((await getLaravelDatabase().collection('adminAudit').orderBy('createdAt','desc').get()).size,0);
+});
 test('optimistic SQL transactions retry a conflict and carry all read versions',async()=>{
   let commits=0, reads=0;
   globalThis.fetch=async(endpoint,options)=>{
@@ -68,5 +88,16 @@ test('migrated images resolve to the API without changing affiliate offer URLs',
   assert.match(result.imageUrl,/api\.comparacel\.com\.br/);
   assert.equal(result.offers[0].url,'https://amzn.to/original');
   assert.equal(result.offers[1].url,'https://mercadolivre.com.br/original?affiliate=kept');
+});
+test('product mutations enqueue search updates atomically only when enabled',async()=>{
+ const old=process.env.OPENSEARCH_ENABLED;process.env.OPENSEARCH_ENABLED='true';
+ try{
+  let payload;
+  globalThis.fetch=async(_endpoint,options)=>{payload=JSON.parse(options.body);return Response.json({committed:true});};
+  await getLaravelDatabase().doc('products/alpha').update({name:'Changed'});
+  assert.equal(payload.writes.length,2);assert.equal(payload.writes[1].path,'catalogSearchQueue/alpha');assert.equal(payload.writes[1].data.productId,'alpha');assert(payload.writes[1].data.token);
+  await getLaravelDatabase().doc('products/alpha').delete();assert.equal(payload.writes[1].path,'catalogSearchQueue/alpha');
+  await getLaravelDatabase().doc('pageStats/alpha').update({views:1});assert.equal(payload.writes.length,1);
+ }finally{if(old===undefined)delete process.env.OPENSEARCH_ENABLED;else process.env.OPENSEARCH_ENABLED=old;}
 });
 test.after(()=>{globalThis.fetch=originalFetch;for(const [name,value] of [['LARAVEL_BACKEND_URL',oldUrl],['LARAVEL_API_TOKEN',oldToken]]){if(value===undefined)delete process.env[name];else process.env[name]=value;}});

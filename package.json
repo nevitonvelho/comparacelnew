@@ -3,39 +3,49 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
+    "dev": "npm run dev --prefix frontend-astro",
+    "build": "npm run build --prefix frontend-astro",
+    "start": "npm run start --prefix frontend-astro",
+    "lint": "eslint lib server ui frontend-astro/src --ignore-pattern \"**/*.astro\"",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test",
-    "test:rules": "npx --yes --package=firebase-tools firebase emulators:exec --only firestore --project demo-comparacel --config firebase.emulators.json 'node tests/firestore-rules.mjs'"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.5.0",
     "@remixicon/react": "^4.9.0",
     "@sparticuz/chromium": "^153.0.0",
     "cheerio": "^1.2.0",
     "firebase": "^12.19.0",
     "firebase-admin": "^14.5.0",
-    "next": "16.3.8",
     "playwright-core": "^1.63.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vercel/nft": "^1.11.0",
     "eslint": "^9",
-    "eslint-config-next": "16.3.8",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@typescript-eslint/parser": "^8.71.0",
+    "@typescript-eslint/eslint-plugin": "^8.71.0",
+    "@eslint/js": "^9.39.5",
+    "globals": "^14.0.0"
   },
   "overrides": {
+    "@grpc/grpc-js": "1.14.6",
+    "gaxios": {
+      "uuid": "11.1.1"
+    },
     "jwks-rsa": {
       "jose": "5.10.0"
     }

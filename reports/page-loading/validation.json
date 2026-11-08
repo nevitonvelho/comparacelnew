@@ -1,0 +1,34 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "width": 1440,
+      "partialHtml": true,
+      "beforeResponse": true,
+      "readyContent": true,
+      "historyRestore": true,
+      "searchSubmit": true,
+      "hashLinks": true
+    },
+    {
+      "width": 390,
+      "partialHtml": true,
+      "beforeResponse": true,
+      "readyContent": true,
+      "historyRestore": true,
+      "searchSubmit": true,
+      "hashLinks": true
+    },
+    {
+      "width": 320,
+      "partialHtml": true,
+      "beforeResponse": true,
+      "readyContent": true,
+      "historyRestore": true,
+      "searchSubmit": true,
+      "hashLinks": true
+    }
+  ],
+  "noJavaScript": true,
+  "errors": []
+}

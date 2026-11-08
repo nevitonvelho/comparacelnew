@@ -32,10 +32,19 @@ export function priceIntelligence(points: PriceHistoryPoint[], now = Date.now())
   const minimum = daily.length ? Math.min(...daily.map(point=>point.price)) : null;
   const maximum = daily.length ? Math.max(...observations.map(point=>point.price)) : null;
   const recentMinimum = recent.length ? Math.min(...recent.map(point=>point.price)) : null;
-  const average30=average(30), average90=average(90), average180=average(180);
+  const average30=average(30), average40=average(40), average90=average(90), average180=average(180), average365=average(365);
   const discount=average30 !== null && recentMinimum !== null ? (1-recentMinimum/average30)*100 : null;
-  return {daily, minimum, maximum, recentMinimum, average30, average90, average180, discount,
+  return {daily, minimum, maximum, recentMinimum, average30, average40, average90, average180, average365, discount,
     difference: minimum !== null && recentMinimum !== null ? recentMinimum-minimum : null,
     classification: discount === null ? 'Sem classificação' : discount >= 10 ? 'Abaixo da média' : discount <= -10 ? 'Acima da média' : 'Na média',
     observedDays: daily.length};
+}
+
+/** Real, valid captures inside a rolling period; zero includes all available history. */
+export function priceHistoryWindow(points: PriceHistoryPoint[], days: number, now = Date.now()): PriceHistoryPoint[] {
+  const cutoff = days > 0 ? now - days * 86400000 : -Infinity;
+  return points.filter(point => {
+    const time = Date.parse(point.date);
+    return Number.isFinite(time) && time >= cutoff && time <= now && Number.isFinite(point.price) && point.price > 0;
+  }).sort((a,b) => Date.parse(a.date) - Date.parse(b.date));
 }

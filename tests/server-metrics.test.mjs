@@ -9,7 +9,7 @@ const replace = (source, dependencies) => Object.entries(dependencies).reduce((r
 globalThis.metricsTest = {calls:[], entries:new Map(), active:true, validations:0};
 const cachedModule = url(replace(await readFile('lib/server-metrics.ts','utf8'), {
   'server-only':'',
-  'next/cache':`export const unstable_cache=(fn,keys,options)=>async(...args)=>{
+  '@/lib/server-cache':`export const unstable_cache=(fn,keys,options)=>async(...args)=>{
     const state=globalThis.metricsTest,key=JSON.stringify([keys,args]);
     state.calls.push({keys,args,options});
     if(!state.entries.has(key))state.entries.set(key,await fn(...args));
@@ -36,8 +36,9 @@ test('ranking uses the current UTC day as its cache argument',async()=>{
   assert.equal(rows[0].window,Date.parse(`${call.args[0]}T00:00:00.000Z`));
   assert.equal(call.options.revalidate,60);
 });
-let routeSource=replace(await readFile('app/api/product-metrics/route.ts','utf8'),{
-  'next/server':'export const NextResponse={json:(body,options)=>({body,...options})};',
+let routeSource=replace(await readFile('server/api/product-metrics/route.ts','utf8'),{
+  '@/lib/request-origin':compile(await readFile('lib/request-origin.ts','utf8')),
+  '@/lib/http':'export const ServerResponse={json:(body,options)=>({body,...options})};',
   '@/lib/firebase/admin':`export const getAdminDatabase=()=>({doc:path=>({path}),getAll:async(...args)=>{
     const state=globalThis.metricsTest;state.validations++;
     state.mask=args.pop().fieldMask;
@@ -47,7 +48,7 @@ let routeSource=replace(await readFile('app/api/product-metrics/route.ts','utf8'
 });
 routeSource=routeSource.replace(JSON.stringify('@/lib/server-metrics'),JSON.stringify(cachedModule));
 const {POST}=await import(url(routeSource));
-const request=()=>({headers:new Headers({origin:'https://example.test'}),nextUrl:{origin:'https://example.test'},text:async()=>JSON.stringify({ids:['phone','phone']})});
+const request=()=>({headers:new Headers({origin:'https://example.test'}),urlInfo:{origin:'https://example.test'},text:async()=>JSON.stringify({ids:['phone','phone']})});
 test('activity is checked on every request even when metrics are cached',async()=>{
   assert.equal((await POST(request())).body.products.phone.favorites,1);
   globalThis.metricsTest.active=false;

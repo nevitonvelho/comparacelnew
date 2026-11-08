@@ -1,0 +1,1 @@
+Remix Icon — existing Comparacel icons generated from @remixicon/react. Remix Icon License 1.0. Source: deploy/laravel-admin/resources/views/admin/icon.blade.php.

@@ -1,0 +1,86 @@
+{
+  "origin": "http://127.0.0.1:14321",
+  "checks": [
+    {
+      "path": "/blog",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "path": "/blog",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "path": "/blog",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "path": "/blog",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "path": "/comunidade",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "path": "/comunidade",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "path": "/comunidade",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "path": "/comunidade",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 320,
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

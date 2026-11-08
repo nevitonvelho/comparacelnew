@@ -1,0 +1,82 @@
+{
+  "status": "passed",
+  "source": "local sanitized catalog snapshot",
+  "products": 7690,
+  "checks": [
+    {
+      "path": "/catalogo",
+      "width": 390,
+      "status": 200,
+      "screenshot": "_catalogo-390.png"
+    },
+    {
+      "path": "/catalogo",
+      "width": 1440,
+      "status": 200,
+      "screenshot": "_catalogo-1440.png"
+    },
+    {
+      "path": "/celulares",
+      "width": 390,
+      "status": 200,
+      "screenshot": "_celulares-390.png"
+    },
+    {
+      "path": "/celulares",
+      "width": 1440,
+      "status": 200,
+      "screenshot": "_celulares-1440.png"
+    },
+    {
+      "path": "/produto/samsung-smart-tv-55-crystal-uhd-4k-u8100f-2025",
+      "width": 390,
+      "status": 200,
+      "screenshot": "_produto_samsung-smart-tv-55-crystal-uhd-4k-u8100f-2025-390.png"
+    },
+    {
+      "path": "/produto/samsung-smart-tv-55-crystal-uhd-4k-u8100f-2025",
+      "width": 1440,
+      "status": 200,
+      "screenshot": "_produto_samsung-smart-tv-55-crystal-uhd-4k-u8100f-2025-1440.png"
+    },
+    {
+      "path": "/comparar",
+      "width": 390,
+      "status": 200,
+      "screenshot": "_comparar-390.png"
+    },
+    {
+      "path": "/comparar",
+      "width": 1440,
+      "status": 200,
+      "screenshot": "_comparar-1440.png"
+    },
+    {
+      "path": "/minha-conta",
+      "width": 390,
+      "status": 200,
+      "screenshot": "_minha-conta-390.png"
+    },
+    {
+      "path": "/minha-conta",
+      "width": 1440,
+      "status": 200,
+      "screenshot": "_minha-conta-1440.png"
+    },
+    {
+      "path": "/sobre",
+      "width": 390,
+      "status": 200,
+      "screenshot": "_sobre-390.png"
+    },
+    {
+      "path": "/sobre",
+      "width": 1440,
+      "status": 200,
+      "screenshot": "_sobre-1440.png"
+    }
+  ],
+  "browserErrors": [],
+  "failedLocalAssets": [],
+  "remoteImageFailures": []
+}

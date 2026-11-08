@@ -1,6 +1,8 @@
 import { AdminError } from "./admin-model";
 
-export type SeoFields = { title: string; metaDescription: string; description: string; tags: string[] };
+export type SeoFields = { title: string; metaDescription: string; description: string; tags: string[]; focusKeyword?: string; imageAlts?: string[]; sections?: { heading: string; body: string }[]; internalLinks?: { path: string; label: string }[] };
+export type SeoAuditCheck = { id: string; label: string; status: "pass" | "issue" | "unknown"; evidence: string; correction: string; ai: boolean };
+export type SeoAudit = { path: string; url: string; checkedAt: string; checks: SeoAuditCheck[] };
 export type SeoKind = "product" | "comparison";
 export type SearchMetrics = { clicks: number; impressions: number; ctr: number; position: number };
 export type SearchRow = SearchMetrics & { keys: string[] };
@@ -11,7 +13,7 @@ export type SeoHistory = { id: string; at: string; email: string; before: SeoFie
 export type SeoDetail = { page: SeoPage; queries: SearchRow[]; queryWarning?: string; history: SeoHistory[] };
 export type SeoPageSummary = Omit<SeoPage, "fields" | "fingerprint">;
 export type SearchConnectionStatus = { connected: boolean; oauthAvailable: boolean; connectedAt: string | null; connectedBy: string | null; reason: string };
-export type SeoReport = { connection: SearchConnectionStatus; pages: SeoPageSummary[]; snapshot: Omit<SearchSnapshot, "rows" | "previousRows"> | null; searchConfigured: boolean; geminiConfigured: boolean; truncated: boolean };
+export type SeoReport = { connection: SearchConnectionStatus; pages: SeoPageSummary[]; snapshot: Omit<SearchSnapshot, "rows" | "previousRows"> | null; searchConfigured: boolean; aiConfigured: boolean; truncated: boolean };
 
 export function validateSeoPath(value: unknown): { path: string; kind: SeoKind; ids: string[] } {
   if (typeof value !== "string" || value.length > 900) throw new AdminError("Informe o caminho de um produto ou comparação.");
@@ -32,7 +34,21 @@ export function validateSeoFields(value: unknown): SeoFields {
     return value.trim();
   }
   if (!Array.isArray(data.tags) || data.tags.length > 8 || data.tags.some(tag => typeof tag !== "string" || !tag.trim() || tag.length > 60 || /[<>\n\r]/.test(tag))) throw new AdminError("Use até 8 temas de no máximo 60 caracteres.");
-  return { title: text("title", 70, 0), metaDescription: text("metaDescription", 160, 0), description: text("description", 12000, 0), tags: [...new Set(data.tags.map(tag => String(tag).trim()))] };
+  const extras: Partial<SeoFields> = {};
+  if (data.focusKeyword !== undefined) extras.focusKeyword = text("focusKeyword", 120, 0);
+  if (data.imageAlts !== undefined) {
+    if (!Array.isArray(data.imageAlts) || data.imageAlts.length > 2 || data.imageAlts.some(alt => typeof alt !== "string" || alt.length > 250 || /[<>\u0000\n\r]/.test(alt))) throw new AdminError("Use até dois textos alternativos simples de até 250 caracteres.");
+    extras.imageAlts = data.imageAlts.map(alt => String(alt).trim());
+  }
+  for (const key of ["sections", "internalLinks"] as const) {
+    const list = data[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || list.length > (key === "sections" ? 4 : 6)) throw new AdminError(`${key}: limite de itens excedido.`);
+    const plain = (value: unknown, max: number) => { if (typeof value !== "string" || !value.trim() || value.length > max || /[<>\u0000]/.test(value)) throw new AdminError(`${key}: use texto simples dentro dos limites.`); return value.trim(); };
+    if (key === "sections") extras.sections = list.map(item => ({ heading: plain(item?.heading, 120), body: plain(item?.body, 2000) }));
+    else extras.internalLinks = list.map(item => { const path = plain(item?.path, 900); if (!/^\/(produto\/[a-z0-9-]+|[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(path)) throw new AdminError("Link interno inválido."); return { path, label: plain(item?.label, 160) }; });
+  }
+  return { ...extras, title: text("title", 70, 0), metaDescription: text("metaDescription", 160, 0), description: text("description", 12000, 0), tags: [...new Set(data.tags.map(tag => String(tag).trim()))] };
 }
 
 export function contentDiagnosis(fields: SeoFields, facts: { hasImage: boolean; specs: number; comparison?: boolean }) {
@@ -70,4 +86,24 @@ export function metricsForPath(rows: SearchRow[], path: string, origin: string):
   if (!matches.length) return null;
   const clicks = matches.reduce((sum, row) => sum + row.clicks, 0);
   return { clicks, impressions, ctr: impressions ? clicks / impressions : 0, position: impressions ? matches.reduce((sum, row) => sum + row.position * row.impressions, 0) / impressions : 0 };
+}
+
+// Editorial guidance inspired by Rank Math and Yoast, independent of ranking.
+export function seoChecklist(fields: SeoFields, productCount = 1) {
+  const words = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) || [];
+  const keyword = words(fields.focusKeyword || "");
+  const contains = (value: string) => { const tokens = new Set(words(value)); return keyword.length > 0 && keyword.every(word => tokens.has(word)); };
+  return [
+    { label: "Título descritivo entre 20 e 70 caracteres", pass: fields.title.length >= 20 && fields.title.length <= 70 },
+    { label: "Metadescrição específica entre 90 e 160 caracteres", pass: fields.metaDescription.length >= 90 && fields.metaDescription.length <= 160 },
+    { label: "Descrição útil com pelo menos 180 caracteres", pass: fields.description.length >= 180 },
+    { label: "Seções editoriais com subtítulos", pass: Boolean(fields.sections?.length) },
+    { label: "Links internos editoriais definidos", pass: Boolean(fields.internalLinks?.length) },
+    { label: "Frase-chave principal definida", pass: keyword.length > 0 },
+    { label: "Termos da frase-chave no título", pass: contains(fields.title) },
+    { label: "Termos da frase-chave na metadescrição", pass: contains(fields.metaDescription) },
+    { label: "Termos da frase-chave na introdução", pass: contains(fields.description.split(/\n\s*\n/)[0]) },
+    { label: "Texto alternativo preenchido para cada produto", pass: Array.from({ length: productCount }, (_, i) => fields.imageAlts?.[i]?.trim()).every(Boolean) },
+    { label: "Temas relevantes definidos", pass: fields.tags.length > 0 },
+  ];
 }

@@ -1,8 +1,7 @@
 "use client";
 
-import { getAuth } from "firebase/auth";
 import type { DocumentData } from "firebase/firestore";
-import { getFirebaseApp } from "./firebase/client";
+import { currentSessionUser } from "./session-client";
 import { decodeValues } from "./laravel-values";
 
 type Constraint = { field?: string; operator?: string; value?: unknown; direction?: string; maximum?: number };
@@ -22,11 +21,9 @@ export const limit = (maximum: number): Constraint => ({ maximum });
 export const query = (reference: QueryRef, ...constraints: Constraint[]): QueryRef => ({ ...reference, constraints });
 export const serverTimestamp = () => ({ __comparacel_server_timestamp: true });
 
-async function send(body: unknown, authenticate: boolean): Promise<Reply> {
-  const user = authenticate ? getAuth(getFirebaseApp()).currentUser : null;
-  const token = user ? await user.getIdToken() : null;
+async function send(body: unknown): Promise<Reply> {
   const response = await fetch("/api/data", {
-    method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    method: "POST", cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const reply = await response.json();
@@ -42,7 +39,7 @@ async function flushDocuments() {
   for (let index = 0; index < pending.length; index += 100) {
     const chunk = pending.slice(index, index + 100);
     try {
-      const reply = await send({ action: "readMany", references: chunk.map(group => group[0].reference) }, false);
+      const reply = await send({ action: "readMany", references: chunk.map(group => group[0].reference) });
       chunk.forEach((group, position) => group.forEach(item => item.resolve({ documents: [reply.documents[position]] })));
     } catch (error) { chunk.forEach(group => group.forEach(item => item.reject(error))); }
   }
@@ -54,7 +51,7 @@ function operation(action: string, reference: DocumentRef | QueryRef, data?: Doc
       if (!scheduled) { scheduled = true; queueMicrotask(() => { void flushDocuments(); }); }
     });
   }
-  return send({ action, reference, data }, action !== "read" || reference.path.startsWith("users/"));
+  return send({ action, reference, data });
 }
 function snapshot(record: Reply["documents"][number]): Snapshot {
   return { id: record.path.split("/").at(-1)!, exists: () => record.data !== null, data: () => decodeValues(record.data) as DocumentData };
@@ -79,7 +76,7 @@ export function onSnapshot(reference: DocumentRef | QueryRef, success: ((value: 
     if (!active || document.visibilityState === "hidden") return;
     if (running) { repeat = true; return; }
     running = true;
-    const key = JSON.stringify([getAuth(getFirebaseApp()).currentUser?.uid ?? null, reference]);
+    const key = JSON.stringify([currentSessionUser()?.uid ?? null, reference]);
     let request = waiting.get(key);
     if (!request) { request = operation("read", reference); waiting.set(key, request); }
     try {

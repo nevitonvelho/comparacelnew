@@ -1,0 +1,19 @@
+[Unit]
+Description=ComparaCel Go API and private integrations
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/var/www/comparacel-go/current
+ExecStart=/usr/bin/docker compose --env-file /var/www/comparacel-go/shared/release.env -f /var/www/comparacel-go/current/deploy/compose.go-only.yaml --profile workers up -d --pull never --wait --wait-timeout 180
+ExecReload=/usr/bin/docker compose --env-file /var/www/comparacel-go/shared/release.env -f /var/www/comparacel-go/current/deploy/compose.go-only.yaml --profile workers up -d --pull never --wait --wait-timeout 180
+ExecStop=/usr/bin/docker compose --env-file /var/www/comparacel-go/shared/release.env -f /var/www/comparacel-go/current/deploy/compose.go-only.yaml --profile workers stop --timeout 250
+TimeoutStartSec=300
+TimeoutStopSec=900
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

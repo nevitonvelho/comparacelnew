@@ -1,0 +1,64 @@
+"use client";
+import { publicProductSlug } from "@/lib/product-model";
+
+import Button from "@mui/material/Button";
+import Switch from "@mui/material/Switch";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Chip from "@mui/material/Chip";
+import Autocomplete from "@mui/material/Autocomplete";
+import TextField from "@mui/material/TextField";
+import { AffiliateLink, AffiliateDisclosure } from "./affiliate-link";
+import { purchaseOffers, lowestOfferPrice } from "@/lib/product-offers";
+import { StoreOfferLink } from "./store-offer-link";
+import { UiIcon } from "./icons";
+
+import Link from "@/ui/link";
+import { PageEngagement } from "./engagement";
+import { useRouter } from "@/ui/navigation";
+import { useState } from "react";
+import { comparisonRows, comparisonSection, comparisonSlug, money, type Product } from "@/lib/product-model";
+import { comparisonFacts } from "@/lib/comparison-quality";
+import { specHasValue } from "@/lib/product-model";
+import { useCatalog } from "./catalog-provider";
+import { LibraryButton } from "./user-actions";
+import { ProductImage } from "./product-image";
+
+type Row = ReturnType<typeof comparisonRows>[number];
+const sectionOrder = ["Design e dimensões", "Tela e imagem", "Desempenho e armazenamento", "Câmeras", "Conectividade", "Bateria e energia", "Software", "Recursos e funções", "Outras especificações"];
+const shortName = (product: Product) => product.name.split(" - ")[0];
+
+export function ComparisonBoard({ a, b, shared }: { a: Product; b: Product; shared: boolean }) {
+  const router = useRouter();
+  const { products, setPair, requestProducts, complete } = useCatalog();
+  const [onlyDifferent, setOnlyDifferent] = useState(false);
+  const [active, setActive] = useState("resumo");
+  const [shareStatus, setShareStatus] = useState("");
+  const [shareFallback, setShareFallback] = useState("");
+  const rows = comparisonRows(a, b).map(row => ({ ...row, section: comparisonSection(row) }));
+  const sections = [...new Set(rows.map(row => row.section))].sort((x, y) => {
+    const left = sectionOrder.indexOf(x), right = sectionOrder.indexOf(y);
+    return (left < 0 ? 99 : left) - (right < 0 ? 99 : right) || x.localeCompare(y, "pt-BR");
+  });
+  const options = [...new Map([a, b, ...products].filter(product => product.category === a.category).map(product => [product.id, product])).values()];
+  const facts = comparisonFacts(a,b);
+  const differenceCount = facts.differences.length;
+  function replace(index: number, id: string) {
+    const pair = [a.id, b.id]; pair[index] = id;
+    if (pair[0] === pair[1]) return;
+    setPair(pair);
+    if (shared) router.push(`/comparar/${comparisonSlug(pair)}`, { scroll: false });
+  }
+  async function share() {
+    const url = `${window.location.origin}/comparar/${comparisonSlug([a.id, b.id])}`;
+    try { await navigator.clipboard.writeText(url); setShareStatus("Link copiado!"); setShareFallback(""); }
+    catch { setShareFallback(url); setShareStatus("Copie o link abaixo para compartilhar."); }
+  }
+  const nav = [{ id: "resumo", name: "Visão geral", count: null }, { id: "ofertas", name: "Onde comprar", count: null }, ...sections.map((name, index) => ({ id: `ficha-${index}`, name, count: rows.filter(row => row.section === name).length }))];
+  return <div className="compare-workspace"><aside className="compare-sidebar"><span className="eyebrow">NESTA COMPARAÇÃO</span><nav aria-label="Seções da comparação">{nav.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? "active" : ""} onClick={() => setActive(item.id)}>{item.name}{item.count !== null && <small>{item.count}</small>}</a>)}</nav><div className="compare-legend"><span className="legend-dot" /> Destaque numérico conforme o critério cadastrado; não equivale a teste de desempenho.</div></aside><div className="compare-content"><div className="compare-toolbar" data-analytics-view="comparison_view" data-comparison-id={comparisonSlug([a.id, b.id])}><div><span className="comparison-category">COMPARAÇÃO DE PRODUTOS</span><Chip label={`${differenceCount} diferenças com dados nos dois produtos`} color="primary" size="small" /></div><div className="comparison-account-actions"><LibraryButton kind="likedComparisons" productIds={[a.id,b.id]} /><LibraryButton kind="savedComparisons" productIds={[a.id,b.id]} /><Button variant="outlined" onClick={share} startIcon={<UiIcon name="share" />}>Compartilhar</Button></div></div><PageEngagement kind="comparison" productIds={[a.id,b.id]} /><p className="share-status" role="status">{shareStatus}</p>{shareFallback && <input className="share-url" readOnly value={shareFallback} aria-label="Link da comparação" onFocus={event => event.currentTarget.select()} />}<section id="resumo" className="comparison-overview"><div className="compare-grid compare-card-grid"><div className="compare-overview-label"><span className="eyebrow">VISÃO GERAL</span><h2>Seus favoritos.<br />Lado a lado.</h2><p>Compare especificações e ofertas para decidir o que vale mais para você.</p><span className="overview-vs">VS</span></div>{[a,b].map((product, index) => { const bestOffer = purchaseOffers(product)[0]; const price = lowestOfferPrice(purchaseOffers(product)); const otherPrice = lowestOfferPrice(purchaseOffers(index === 0 ? b : a)); return <article className="compare-product" key={product.id}><Autocomplete className="change-product material-change-product" onOpen={requestProducts} loading={!complete} loadingText="Carregando produtos…" size="small" disableClearable options={options.filter(item => item.id !== (index === 0 ? b.id : a.id))} value={product} isOptionEqualToValue={(x,y)=>x.id===y.id} getOptionLabel={item=>item.name} getOptionKey={item=>item.id} onChange={(_,item)=>replace(index,item.id)} noOptionsText="Nenhum produto encontrado" openText="Trocar produto" closeText="Fechar" renderInput={params=><TextField {...params} label={`Trocar produto ${index+1}`} />} /><ProductImage name={product.name} alt={product.imageAlt} url={product.imageUrl} large /><span className="brand-name">{product.brand}</span><h2 title={product.name}><Link href={`/produto/${publicProductSlug(product.id)}`}>{shortName(product)}</Link></h2><span className="product-data-count">{product.specs.length} especificações cadastradas</span><div className="compare-price"><small>Menor preço cadastrado</small><strong>{price === null ? "Consultar preço" : money(price)}</strong>{price !== null && otherPrice !== null && price < otherPrice && <span className="lowest-price">Menor preço cadastrado</span>}</div>{bestOffer ? <AffiliateLink product={product} offer={bestOffer} position="comparison_overview" material><span>Ir à {bestOffer.store}</span><UiIcon name="external" /></AffiliateLink> : <Link className="button primary" href="#ofertas" onClick={() => setActive("ofertas")}>Ver opções de compra <UiIcon name="down" /></Link>}<Link href={`/produto/${publicProductSlug(product.id)}`} className="section-link">Ver ficha e ofertas <UiIcon name="external" /></Link></article>;})}</div><div className="compare-grid quick-row"><strong>Nota geral</strong>{[a,b].map(product => <div key={product.id}>{product.score !== "—" && product.score !== "0,0" ? <span className="score-badge">{product.score}<small>/ 10</small></span> : <span className="muted">Sem nota cadastrada</span>}</div>)}</div><div className="compare-grid quick-row"><strong>Destaques</strong>{[a,b].map(product => <div key={product.id}>{product.highlights.some(item => item.kind === "pro") ? <ul>{product.highlights.filter(item => item.kind === "pro").slice(0,3).map((item,index) => <li key={index}>{item.text}</li>)}</ul> : <span className="muted">Sem destaques cadastrados</span>}</div>)}</div></section><section id="ofertas" className="compare-offers-section"><div className="compare-section-title"><span><UiIcon name="external" /></span><h2>Onde comprar: compare as ofertas</h2></div><p>Compare os preços cadastrados e confira as condições de pagamento em cada loja.</p><AffiliateDisclosure /><div className="compare-grid offers-grid"><div className="offers-label"><strong>Onde comprar</strong><p>Veja as ofertas de cada produto.</p></div>{[a,b].map(product => <div className="product-offers" key={product.id}><h3>{shortName(product)}</h3>{purchaseOffers(product).map(offer => <StoreOfferLink key={offer.id} product={product} offer={offer} position="comparison_offers" />)}{!product.offers.some(offer => offer.available && offer.url) && <p>Sem ofertas disponíveis.</p>}</div>)}</div></section><section className="comparison-choice"><h2>Diferenças verificáveis nas fichas</h2>{a.familyGrouped || b.familyGrouped ? <p>Há versões agrupadas nesta comparação. As especificações se referem às fichas de referência; confira a capacidade, a cor, a voltagem e o modelo exato em cada oferta.</p> : null}{facts.differences.length ? <ul>{facts.differences.slice(0,6).map(row=><li key={row.key}><strong>{row.name}:</strong> {a.name}: {row.a}; {b.name}: {row.b}.</li>)}</ul> : <p>Não há diferenças confirmadas em características preenchidas nos dois produtos. Isso não significa que os modelos sejam equivalentes.</p>}{facts.missing.length>0 && <p>Há {facts.missing.length} características sem informação em uma das fichas. Esses campos não contam como diferenças nem como vantagens.</p>}<p>A ficha ajuda a comparar características declaradas. Números isolados não comprovam qualidade de câmera, autonomia ou desempenho em testes.</p></section><section className="comparison-choice"><h2>Qual produto escolher?</h2><p>Use o preço como ponto de partida e confira as diferenças que importam para o seu uso. Os destaques abaixo seguem apenas os critérios numéricos cadastrados, sem representar testes ou uma recomendação de compra.</p><div className="comparison-choice-grid">{[a, b].map((product, index) => { const advantages = rows.filter(row => row.winner === (index === 0 ? "a" : "b")); const offer = purchaseOffers(product)[0]; return <article key={product.id}><h3>{shortName(product)}</h3>{advantages.length > 0 ? <ul>{advantages.slice(0, 3).map(row => <li key={row.key}>{row.name}: {index === 0 ? row.a : row.b}</li>)}</ul> : <p>Sem vantagem técnica identificada pelos critérios cadastrados. Confira a ficha completa.</p>}{offer && <p>Oferta cadastrada em {offer.store}: <strong>{offer.price === null ? "Consultar na loja" : money(offer.price)}</strong>{offer.priceCondition === "pix" ? " no Pix" : ""}.</p>}<a className="section-link" href="#ofertas" onClick={() => setActive("ofertas")}>Comparar lojas e condições <UiIcon name="down" /></a></article>; })}</div></section><div className="compare-sticky"><span>Ficha técnica</span>{[a,b].map(product => <Link href={`/produto/${publicProductSlug(product.id)}`} key={product.id} title={product.name}>{shortName(product)}</Link>)}</div><div className="compare-controls"><div><h2>O que muda entre eles?</h2><p>“—” indica informação ausente no cadastro.</p></div><FormControlLabel className="material-differences-switch" control={<Switch checked={onlyDifferent} onChange={event=>setOnlyDifferent(event.target.checked)} />} label="Mostrar só diferenças" /></div>{sections.map((section,index) => {
+    const sectionRows = rows.filter(row => row.section === section && (!onlyDifferent || specHasValue(row.a) && specHasValue(row.b) && row.a !== row.b));
+    return <section className="compare-spec-section" id={`ficha-${index}`} key={section}><div className="compare-section-title"><span>{String(index + 1).padStart(2,"0")}</span><h2>{section}</h2><small>{sectionRows.length} características</small></div>{sectionRows.length > 0 ? <table className="compare-spec-table"><caption className="sr-only">{section}: {a.name} e {b.name}</caption><colgroup><col className="compare-label-col" /><col /><col /></colgroup><thead className="sr-only"><tr><th scope="col">Especificação</th><th scope="col">{a.name}</th><th scope="col">{b.name}</th></tr></thead><tbody>{sectionRows.map(row => <SpecRow key={row.key} row={row} />)}</tbody></table> : <p className="section-empty">Nenhuma diferença cadastrada nesta seção.</p>}</section>;
+  })}{!rows.length && <p className="empty">As fichas técnicas destes produtos ainda não foram cadastradas.</p>}<p className="compare-footnote">A comparação mostra os dados cadastrados de cada produto. Valores em verde indicam uma vantagem apenas quando existe um critério técnico definido para essa característica.</p></div></div>;
+}
+function SpecRow({ row }: { row: Row }) {
+  return <tr className={row.a !== row.b ? "different-row" : ""}><th scope="row">{row.name}</th><td className={row.winner === "a" ? "better" : ""}>{row.a}{row.winner === "a" && <span className="sr-only"> — vantagem pelo critério cadastrado</span>}</td><td className={row.winner === "b" ? "better" : ""}>{row.b}{row.winner === "b" && <span className="sr-only"> — vantagem pelo critério cadastrado</span>}</td></tr>;
+}

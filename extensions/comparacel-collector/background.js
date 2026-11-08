@@ -22,3 +22,6 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   })();
   return true;
 });
+
+// Keep the collector open while the user browses products and reviews offers.
+chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: true}).catch(console.error);

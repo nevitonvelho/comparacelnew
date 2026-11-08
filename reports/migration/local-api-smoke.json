@@ -1,0 +1,47 @@
+{
+  "environment": "isolated local Docker",
+  "results": [
+    {
+      "name": "health",
+      "status": 200,
+      "body": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "readiness",
+      "status": 200,
+      "body": {
+        "migration_complete": false,
+        "status": "ready"
+      }
+    },
+    {
+      "name": "get",
+      "status": 200,
+      "body": {
+        "documents": [
+          {
+            "path": "products/missing",
+            "data": null,
+            "version": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "writes_disabled",
+      "status": 503,
+      "body": {
+        "message": "Writes disabled during migration"
+      }
+    },
+    {
+      "name": "authentication",
+      "status": 401,
+      "body": {
+        "message": ""
+      }
+    }
+  ]
+}

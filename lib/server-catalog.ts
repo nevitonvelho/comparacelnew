@@ -1,16 +1,19 @@
 import "server-only";
-import { cache } from "react";
+import { cache } from "@/lib/server-cache";
+import { createCatalogSnapshot } from "./catalog-snapshot";
+import { catalogSummary } from "./catalog-summary";
 import { FieldPath } from "firebase-admin/firestore";
-import { unstable_cache, revalidateTag, revalidatePath } from "next/cache";
+import { unstable_cache, revalidateTag, revalidatePath } from "@/lib/server-cache";
 import { PUBLIC_CATALOG_TAG, publicCacheOptions } from "./public-cache";
 import { getAdminDatabase } from "./firebase/admin";
 import { productFromData, PUBLIC_PRODUCT_FIELDS } from "./product-data";
 import { hasActiveOffer } from "./product-offers";
-import { comparisonSlug, type Product } from "./product-model";
+import { publicProductSlug, comparisonSlug, type Product } from "./product-model";
 
 // Explicit Data Cache works with the existing dynamic layout, without enabling
 // Cache Components (which would change routing behavior throughout the app).
 export function invalidateServerCatalog() {
+  catalogSnapshot.clear();
   revalidateTag(PUBLIC_CATALOG_TAG, { expire: 0 });
   // Includes cached 404s for newly created product/category URLs.
   revalidatePath("/", "layout");
@@ -26,8 +29,8 @@ const readProductBatch = unstable_cache(async (after: string) => {
     products: snapshot.docs.map(doc => productFromData(doc.id, doc.data())),
     next: snapshot.size === 50 ? snapshot.docs[snapshot.docs.length - 1].id : "",
   };
-}, ["public-product-batch-mysql-v2"], publicCacheOptions);
-export const getServerProducts = cache(async (): Promise<Product[]> => {
+}, ["public-product-batch-mysql-v4"], publicCacheOptions);
+const catalogSnapshot = createCatalogSnapshot(async (): Promise<Product[]> => {
   const products: Product[] = [];
   let after = "";
   do {
@@ -35,10 +38,12 @@ export const getServerProducts = cache(async (): Promise<Product[]> => {
     products.push(...batch.products);
     after = batch.next;
   } while (after);
-  return products.filter(hasActiveOffer).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  return products.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 });
+export const getServerProducts = cache(async () => (await catalogSnapshot.get()).filter(product=>hasActiveOffer(product) && !product.identityReviewRequired));
+export const getServerCatalogSummaries = cache(async () => (await getServerProducts()).map(catalogSummary));
 export async function getServerProduct(id: string) {
-  return (await getServerProducts()).find(product => product.id === id);
+  return (await catalogSnapshot.get()).find(product => (product.id === id || publicProductSlug(product.id) === id || product.aliases?.includes(id) || product.aliases?.some(alias => publicProductSlug(alias) === id)));
 }
 const readBrands = unstable_cache(async () => {
   const snapshot = await getAdminDatabase().collection("brands").select("slug", "name").get();
@@ -50,10 +55,11 @@ export const getServerBrands = cache(async () => {
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 });
 export async function getComparisonPair(slug: string) {
-  const ids = slug.split("-vs-");
-  if (ids.length !== 2 || ids[0] === ids[1]) return null;
-  const products = await getServerProducts();
-  const a = products.find(product => product.id === ids[0]);
-  const b = products.find(product => product.id === ids[1]);
-  return a && b && a.category === b.category ? { a, b, slug: comparisonSlug(ids) } : null;
+  if(slug.length>810 || !/^[a-z0-9-]+$/.test(slug))return null;
+  const ids=slug.split('-vs-');
+  if(ids.length!==2 || ids[0]===ids[1])return null;
+  const products=await catalogSnapshot.get();
+  const find=async(id:string)=>products.find(product=>product.id===id || publicProductSlug(product.id)===id || product.aliases?.includes(id)) ?? (await import('./server-product')).readServerProduct(id);
+  const [a,b]=await Promise.all(ids.map(find));
+  return a && b && a.id!==b.id && a.category===b.category ? {a,b,slug:comparisonSlug([a.id,b.id])} : null;
 }

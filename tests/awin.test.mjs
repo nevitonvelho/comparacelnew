@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {gzipSync} from 'node:zlib';
+import ts from 'typescript';
+import {ServerRequest} from './helpers/http.mjs';
+const url=source=>`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+const compile=source=>ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+async function module(path,deps={}){let source=compile(await readFile(path,'utf8')).replace('import "server-only";','');for(const[key,value]of Object.entries(deps))source=source.replaceAll(JSON.stringify(key),JSON.stringify(value));return url(source);}
+const modelUrl=await module('lib/admin-model.ts');
+const model=await import(modelUrl);
+const awinModelUrl=await module('lib/awin-model.ts',{'./admin-model':modelUrl});
+const {awinProgramme,awinDestination,awinTrackingUrl,mergeAwinOffer}=await import(awinModelUrl);
+const raw={id:17729,name:'Kabum BR',status:'Active',currencyCode:'BRL',displayUrl:'https://www.kabum.com.br/',validDomains:[{domain:'kabum.com.br'},{domain:'*.kabum.com.br'}]};
+const programme=awinProgramme(raw),publisher='1566116',destination='https://www.kabum.com.br/produto/4902/modelo';
+const tracking=`https://www.awin1.com/cread.php?awinmid=17729&awinaffid=${publisher}&ued=${encodeURIComponent(destination)}`;
+const base={id:'modelo',revision:2,name:'Modelo',description:'Texto manual',brandId:'marca',category:'eletronicos',imageUrl:'',isActive:true,overallScore:8,metaTitle:'SEO manual',metaDescription:'Descrição manual',specs:[],offers:[{id:'other',storeId:'amazon',price:120,url:'https://amazon.com.br/dp/B000000001',available:true}],highlights:[]};
+test('only active approved store domains and HTTPS destinations are accepted',()=>{
+ assert.equal(programme.name,'Kabum');assert.equal(programme.currency,'BRL');
+ assert.equal(awinProgramme({...raw,status:'Inactive'}),null);
+ assert.equal(awinDestination(destination,programme),destination);
+ for(const value of ['http://www.kabum.com.br/produto/1','https://kabum.com.br.evil.test/','https://evilkabum.com.br/','https://user:pass@www.kabum.com.br/','https://www.kabum.com.br:8443/','https://127.0.0.1/'])assert.throws(()=>awinDestination(value,programme));
+});
+test('generated tracking links must preserve the publisher, advertiser and exact product',()=>{
+ assert.equal(awinTrackingUrl(tracking,publisher,programme,destination),tracking);
+ for(const value of [tracking.replace('1566116','999'),tracking.replace('17729','999'),tracking+'&awinmid=999',tracking+'&ued=https%3A%2F%2Fevil.test',tracking.replace('www.awin1.com','evil.test')])assert.throws(()=>awinTrackingUrl(value,publisher,programme,destination));
+ const result=mergeAwinOffer(base,{id:'awin-test',storeId:'kabum',url:tracking,price:100.129,revision:2});
+ assert.equal(result.offers.length,2);assert.equal(result.offers[1].price,100.13);assert.equal(result.isActive,true);assert.equal(result.description,base.description);assert.equal(result.metaTitle,base.metaTitle);
+ assert.equal(mergeAwinOffer(result,{id:'awin-test',storeId:'kabum',url:tracking,price:90,revision:2}).offers.length,2);
+ assert.throws(()=>mergeAwinOffer(base,{id:'x',storeId:'kabum',url:tracking,price:0,revision:2}));
+ assert.throws(()=>mergeAwinOffer(base,{id:'x',storeId:'kabum',url:tracking,price:90,revision:1}),error=>error.status===409);
+ model.validateAdminProduct({...base,offers:[...base.offers,{id:'awin-1',storeId:'kabum',price:90,url:tracking,available:true,externalId:'AWIN17729-'+'a'.repeat(24)}]});
+});
+const feedModelUrl=await module('lib/awin-feed-model.ts',{'./admin-model':modelUrl,'./awin-model':awinModelUrl});
+const {parseAwinCsv,awinFeedFresh,awinFeedProduct}=await import(feedModelUrl);
+const feed={id:'46967',advertiserId:17729,name:'KaBuM',updatedAt:new Date().toISOString(),fresh:true,productCount:1};
+const row={data_feed_id:'46967',merchant_id:'17729',aw_product_id:'123456',product_name:'Modelo',brand_name:'Marca',description:'<p>Modelo do catálogo</p>',merchant_deep_link:destination,aw_deep_link:`https://www.awin1.com/pclick.php?p=123456&a=${publisher}&m=17729`,search_price:'100.25',ean:'0012345678901',in_stock:'1',merchant_image_url:''};
+test('CSV parses quoted commas, embedded newlines, BOM and escaped quotes, rejecting malformed data',()=>{
+ assert.deepEqual(parseAwinCsv('\ufeffa,b\r\n"x,y","one\ntwo"\r\n"a""b",c\r\n'),[{a:'x,y',b:'one\ntwo'},{a:'a"b',b:'c'}]);
+ for(const text of ['a,a\n1,2','a,b\n1','a,b\n"unfinished,2'])assert.throws(()=>parseAwinCsv(text));
+ assert.throws(()=>parseAwinCsv('a\n1\n2',1));
+});
+test('feed records require matching store/feed/account, real BRL price and preserve leading-zero EANs',()=>{
+ const product=awinFeedProduct(row,feed,programme,publisher);assert.equal(product.price,100.25);assert.equal(product.ean,'0012345678901');assert.equal(product.inStock,true);assert.equal(product.description,'Modelo do catálogo');
+ assert.equal(awinFeedProduct({...row,currency:'USD'},feed,programme,publisher),null);
+ assert.equal(awinFeedProduct({...row,merchant_id:'other'},feed,programme,publisher),null);
+ assert.equal(awinFeedProduct({...row,aw_deep_link:row.aw_deep_link.replace(publisher,'999')},feed,programme,publisher),null);
+ assert.equal(awinFeedProduct({...row,search_price:'not a price',in_stock:''},feed,programme,publisher).price,null);
+ assert.equal(awinFeedProduct({...row,in_stock:''},feed,programme,publisher).inStock,null);
+ const modelOnly=awinFeedProduct({...row,model_number:'Galaxy S25'},feed,programme,publisher);
+ assert.equal(modelOnly.mpn,'');assert.equal(modelOnly.model,'Galaxy S25');
+ assert.equal(awinFeedProduct({...row,mpn:'SM-S931B',model_number:'Galaxy S25'},feed,programme,publisher).mpn,'SM-S931B');
+ assert.equal(awinFeedFresh(new Date(Date.now()-49*3600000).toISOString()),false);
+ assert.equal(awinFeedFresh(new Date(Date.now()+2*3600000).toISOString()),false);
+});
+const clientUrl=await module('lib/awin.ts',{'./admin-model':modelUrl,'./awin-model':awinModelUrl});
+const client=await import(clientUrl);
+const prior={fetch:globalThis.fetch,publisher:process.env.AWIN_PUBLISHER_ID,token:process.env.AWIN_API_TOKEN,feed:process.env.AWIN_FEED_KEY};
+process.env.AWIN_PUBLISHER_ID=publisher;process.env.AWIN_API_TOKEN='private-test-token';process.env.AWIN_FEED_KEY='k'.repeat(32);
+test('Awin API uses confidential headers, shares programme queries and masks provider errors',async()=>{
+ let calls=0;
+ globalThis.fetch=async(endpoint,options)=>{calls++;assert(!String(endpoint).includes('private-test-token'));assert.equal(options.headers.Authorization,'Bearer private-test-token');assert.equal(options.redirect,'error');return Response.json([raw]);};
+ const [one,two]=await Promise.all([client.readAwinProgrammes(),client.readAwinProgrammes()]);assert.deepEqual(one,two);assert.equal(calls,1);
+ await client.readAwinProgrammes();assert.equal(calls,1);
+ globalThis.comparacelAwin.nextRequestAt=0;
+ globalThis.fetch=async()=>Response.json({url:tracking});assert.equal((await client.generateAwinLink(programme,destination)).url,tracking);
+ globalThis.comparacelAwin.cache=undefined;globalThis.comparacelAwin.nextRequestAt=0;
+ globalThis.fetch=async()=>Response.json({description:'private-test-token'},{status:401});
+ await assert.rejects(client.readAwinProgrammes(),error=>error.status===502&&!error.message.includes('private-test-token'));
+});
+const feedUrl=await module('lib/awin-feed.ts',{'./admin-model':modelUrl,'./awin':clientUrl,'./awin-feed-model':feedModelUrl});
+const feeds=await import(feedUrl);
+const csv=records=>Object.keys(records[0]).join(',')+'\n'+records.map(record=>Object.values(record).map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\n');
+test('private feed URLs are restricted and never included in catalogue metadata',async()=>{
+ for(const endpoint of ['http://productdata.awin.com/datafeed/x','https://evil.test/datafeed/x','https://productdata.awin.com:8443/datafeed/x','https://user:pass@productdata.awin.com/datafeed/x'])assert.throws(()=>feeds.allowedAwinFeedUrl(endpoint));
+ const list=csv([{'Advertiser ID':'17729','Advertiser Name':'KaBuM','Primary Region':'BR','Membership Status':'active','Feed ID':'46967','Feed Name':'KaBuM','Last Imported':new Date().toISOString().slice(0,19).replace('T',' '),'No of products':'1',URL:'https://productdata.awin.com/datafeed/download/apikey/private-feed-key/fid/46967/format/csv'}]);
+ globalThis.fetch=async(endpoint,options)=>{assert.equal(options.headers,undefined);return new Response(String(endpoint).includes('/list/')?list:gzipSync(csv([row])));};
+ const selected=await feeds.readAwinFeeds([programme]);assert.equal(selected.length,1);assert(!JSON.stringify(feeds.publicAwinFeed(selected[0])).includes('private-feed-key'));
+ const products=await feeds.readAwinFeedProducts(selected[0],programme);assert.equal(products.length,1);assert.equal(products[0].price,100.25);
+});
+const apiStub=url('export const adminHeaders={"Cache-Control":"no-store"};export async function requireAdministrator(req,p){globalThis.awinPermissions.push(p);if(req.method!=="GET"&&req.headers.get("origin")!==new URL(req.url).origin)throw Object.assign(new Error("Foreign"),{status:403});if(!globalThis.awinAllowed.has(p))throw Object.assign(new Error("Denied"),{status:globalThis.awinAllowed.size?403:401});return {uid:"actor"};}export const readAdminJson=req=>req.json();export const adminFailure=e=>Response.json({error:e.message},{status:e.status||503});');
+const route=await import(await module('server/api/admin/awin/route.ts',{'@/lib/http':import.meta.resolve('./helpers/http.mjs'),'@/lib/admin-api':apiStub,'@/lib/admin-model':modelUrl,'@/lib/firebase/admin':url('export const getAdminDatabase=()=>({});'),'@/lib/awin':url('export const awinConfigured=()=>true;export const awinPublisherId=()=>"1566116";export const readAwinProgrammes=async()=>[];export const requireAwinProgramme=async()=>({id:17729});export const generateAwinLink=async()=>({url:"safe"});'),'@/lib/awin-store':url('export const readAwinStoreId=async()=>null;export const connectAwinStore=async()=>({storeId:"kabum"});export const saveAwinOffer=async()=>{globalThis.awinWrites++;return {};};'),'@/lib/server-catalog':url('export const invalidateServerCatalog=()=>{};')}));
+test('Awin routes reject anonymous calls, foreign origins and insufficient write permissions',async()=>{
+ globalThis.awinAllowed=new Set();globalThis.awinPermissions=[];globalThis.awinWrites=0;
+ assert.equal((await route.GET(new ServerRequest('https://site.test/api/admin/awin'))).status,401);
+ const post=origin=>new ServerRequest('https://site.test/api/admin/awin',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({action:'offer',advertiserId:17729})});
+ globalThis.awinAllowed=new Set(['import.manage']);assert.equal((await route.POST(post('https://site.test'))).status,403);assert.equal(globalThis.awinWrites,0);
+ globalThis.awinAllowed.add('products.edit');assert.equal((await route.POST(post('https://foreign.test'))).status,403);assert.equal(globalThis.awinWrites,0);
+ assert.equal((await route.POST(post('https://site.test'))).status,200);assert.equal(globalThis.awinWrites,1);
+});
+test.after(()=>{globalThis.fetch=prior.fetch;for(const[key,value]of Object.entries({AWIN_PUBLISHER_ID:prior.publisher,AWIN_API_TOKEN:prior.token,AWIN_FEED_KEY:prior.feed})){if(value===undefined)delete process.env[key];else process.env[key]=value;}});

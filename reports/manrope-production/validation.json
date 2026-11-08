@@ -1,0 +1,41 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/",
+      "width": 1440,
+      "status": 200
+    },
+    {
+      "path": "/comunidade",
+      "width": 1440,
+      "status": 200
+    },
+    {
+      "path": "/",
+      "width": 320,
+      "status": 200
+    },
+    {
+      "path": "/comunidade",
+      "width": 320,
+      "status": 200
+    }
+  ],
+  "imageChecks": [
+    {
+      "width": 1440,
+      "images": 21,
+      "loaded": 21
+    },
+    {
+      "width": 320,
+      "images": 18,
+      "loaded": 18
+    }
+  ],
+  "hydrationErrors": [],
+  "anonymousSession": true,
+  "googleRedirect": true,
+  "interactiveGoogleLogin": "requires user account"
+}

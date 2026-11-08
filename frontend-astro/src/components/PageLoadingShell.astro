@@ -1,0 +1,28 @@
+---
+import LoadingSkeleton from './svelte/LoadingSkeleton.svelte';
+interface Props { label?: string }
+const {label = 'Carregando página…'} = Astro.props;
+---
+<!-- Sent before the island's serialized props, so it paints while HTML arrives. -->
+<div class="container page-loading-shell" data-page-loading-shell>
+  <div class="page-loading-heading" aria-hidden="true"><div class="skeleton page-loading-title"></div><div class="skeleton page-loading-description"></div></div>
+  <div class="page-loading-filters" aria-hidden="true">{Array.from({length:4},()=> <div class="skeleton"></div>)}</div>
+  <LoadingSkeleton {label} count={8} />
+</div>
+<script>
+  import {initPageLoading} from '../lib/page-loading';
+  initPageLoading();
+</script>
+<style is:global>
+  .page-loading-shell{padding-block:40px 48px}
+  .page-loading-heading{display:grid;gap:16px;margin-bottom:30px}
+  .page-loading-title{height:32px;width:min(360px,75%)}
+  .page-loading-description{height:16px;width:min(540px,95%)}
+  .page-loading-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:20px;border-radius:16px;background:#f6f6fb;margin-bottom:30px}
+  .page-loading-filters>.skeleton{height:42px}
+  html:not([data-page-loading]) body:has(main#conteudo) .page-loading-shell{display:none}
+  html[data-page-loading] .page-loading-shell{display:block}
+  html[data-page-loading] main#conteudo,html[data-page-loading] .site-footer,html[data-page-loading] .selection-dock{display:none}
+  @media(max-width:640px){.page-loading-shell{padding-block:28px 40px}.page-loading-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:12px}}
+  @media(prefers-reduced-motion:reduce){.page-loading-shell .skeleton{animation:none}}
+</style>

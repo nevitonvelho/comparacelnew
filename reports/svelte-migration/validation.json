@@ -1,0 +1,582 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/catalogo",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/celulares",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/celulares/pagina/2",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/marcas",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/marca/marca",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comparar",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/produto/phone-0",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/minha-conta",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/entrar-app",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/sobre",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/contato",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/politica-de-privacidade",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/politica-de-cookies",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/termos-de-uso",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/transparencia",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog?pagina=2",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog/sobre",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog/guia-0",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/stories",
+      "width": 1440,
+      "status": 200,
+      "headerHeight": 128,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/catalogo",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/celulares",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/celulares/pagina/2",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/marcas",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/marca/marca",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comparar",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/produto/phone-0",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/minha-conta",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/entrar-app",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/sobre",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/contato",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/politica-de-privacidade",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/politica-de-cookies",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/termos-de-uso",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/transparencia",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog?pagina=2",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog/sobre",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog/guia-0",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/stories",
+      "width": 390,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/catalogo",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/celulares",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/celulares/pagina/2",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/marcas",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/marca/marca",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comparar",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/produto/phone-0",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/comunidade",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/mais-acessados",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/minha-conta",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/entrar-app",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/sobre",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/contato",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/politica-de-privacidade",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/politica-de-cookies",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/termos-de-uso",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/transparencia",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog?pagina=2",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog/sobre",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/blog/guia-0",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    },
+    {
+      "path": "/stories",
+      "width": 320,
+      "status": 200,
+      "headerHeight": 177,
+      "font": "Poppins",
+      "svelte": true
+    }
+  ],
+  "errors": []
+}

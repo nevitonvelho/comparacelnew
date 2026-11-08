@@ -1,0 +1,132 @@
+{
+  "snapshot": "7d5e45748bf921e85854b7c16ae276038a6498a1a5b197d7b94d4d432560a307",
+  "products": 8402,
+  "sharedHost": true,
+  "apis": {
+    "cpuQuota": 2,
+    "memoryMiB": 256,
+    "dbConnections": 2
+  },
+  "databases": {
+    "cpuQuota": 2,
+    "memoryMiB": 768,
+    "bufferMiB": 64
+  },
+  "profile": "get+query50+count; 100ms cadence; warm cache; alternating order",
+  "rows": [
+    {
+      "vus": 1,
+      "backend": "laravel",
+      "medianRps": 0.8618827225675928,
+      "totalRequests": 27,
+      "errors": 0,
+      "peakApiMemoryMiB": 37.73,
+      "peakApiCPUPercent": 2.87,
+      "queryP95MsByRound": [
+        2421.4584680000007,
+        2498.445071000002,
+        2442.4409959999975
+      ],
+      "querySamplesByRound": [
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "vus": 1,
+      "backend": "go",
+      "medianRps": 11.297831780744186,
+      "totalRequests": 276,
+      "errors": 0,
+      "peakApiMemoryMiB": 20.06,
+      "peakApiCPUPercent": 47.25,
+      "queryP95MsByRound": [
+        134.21807400000034,
+        148.74012900000162,
+        138.11434600000212
+      ],
+      "querySamplesByRound": [
+        31,
+        31,
+        30
+      ]
+    },
+    {
+      "vus": 5,
+      "backend": "laravel",
+      "medianRps": 1.6465262261463474,
+      "totalRequests": 63,
+      "errors": 0,
+      "peakApiMemoryMiB": 37.41,
+      "peakApiCPUPercent": 6.08,
+      "queryP95MsByRound": [
+        7263.3479700000025,
+        7088.919223999983,
+        7504.646873999998
+      ],
+      "querySamplesByRound": [
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "vus": 5,
+      "backend": "go",
+      "medianRps": 39.8088279614806,
+      "totalRequests": 990,
+      "errors": 0,
+      "peakApiMemoryMiB": 22.22,
+      "peakApiCPUPercent": 136.86,
+      "queryP95MsByRound": [
+        256.329367000013,
+        251.80914100000518,
+        228.3256200000178
+      ],
+      "querySamplesByRound": [
+        111,
+        108,
+        111
+      ]
+    },
+    {
+      "vus": 10,
+      "backend": "laravel",
+      "medianRps": 1.6257242888918308,
+      "totalRequests": 90,
+      "errors": 0,
+      "peakApiMemoryMiB": 38.14,
+      "peakApiCPUPercent": 5.51,
+      "queryP95MsByRound": [
+        13673.180313000019,
+        13481.259338000003,
+        13493.012463000021
+      ],
+      "querySamplesByRound": [
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "vus": 10,
+      "backend": "go",
+      "medianRps": 41.81491197062716,
+      "totalRequests": 1071,
+      "errors": 0,
+      "peakApiMemoryMiB": 27.57,
+      "peakApiCPUPercent": 132.89,
+      "queryP95MsByRound": [
+        451.94977000000654,
+        468.61502699999255,
+        466.04705699998885
+      ],
+      "querySamplesByRound": [
+        120,
+        118,
+        119
+      ]
+    }
+  ]
+}

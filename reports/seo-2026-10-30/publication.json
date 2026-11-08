@@ -1,0 +1,46 @@
+{
+  "publishedAt": "2026-10-31T00:39:57.669Z",
+  "release": "20261030-awin-identity",
+  "buildId": "A7eCoIU8Vgh_kFqerHGhQ",
+  "previous": {
+    "backend": "20261028-blog-categories",
+    "frontend": "20261029-seo-catalog",
+    "worker": "20261028-gigantec"
+  },
+  "artifacts": {
+    "backend.tgz": {
+      "sha256": "9782f479afdae0e35ce46ef63643ba228ab1417a1bfd1e79af05bf258b6126de",
+      "bytes": 2864
+    },
+    "worker.tgz": {
+      "sha256": "18c6b98ce7b15dc2556ce39792e510a1a8c4761e3bd4c419437cd42caec7aeda",
+      "bytes": 82962801
+    },
+    "frontend.tgz": {
+      "sha256": "176804307b4f11614f381c8e04deb886fa81aefbbc1fc89632394fc7b06cbde3",
+      "bytes": 118640208
+    }
+  },
+  "services": "active",
+  "automaticRestarts": 0,
+  "timers": "active",
+  "publicSeoChecks": 15,
+  "browserChecks": "passed",
+  "catalogSizeAtCheck": 7692,
+  "sitemap": {
+    "urls": 8884,
+    "categoryPaginationUrls": 307,
+    "cellularPage2": true,
+    "duplicates": 0,
+    "page1Aliases": 0
+  },
+  "awinReadOnlySample": {
+    "advertiserId": 17729,
+    "feedId": "46967",
+    "sampled": 20,
+    "withExactCandidate": 4,
+    "reviewRequired": 8,
+    "withoutCandidate": 8,
+    "writes": 0
+  }
+}

@@ -1,0 +1,72 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"io"
+	"log/slog"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+
+	"comparacel/backend/internal/config"
+	"comparacel/backend/internal/documents"
+)
+
+func TestLaravelRuntimeRouteSurfaceExistsInGo(t *testing.T) {
+	raw, e := os.ReadFile("../../../reports/migration/laravel-routes.json")
+	if e != nil {
+		t.Fatal(e)
+	}
+	var inventory []struct {
+		Method string `json:"method"`
+		URI    string `json:"uri"`
+	}
+	if e = json.Unmarshal(raw, &inventory); e != nil {
+		t.Fatal(e)
+	}
+	settings := config.Config{LaravelKey: "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", AdminEnabled: true, AdminManagementOrigin: "https://gerencia.comparacel.com.br"}
+	routes := New(settings, documents.New(nil, "fixture"), nil, slog.New(slog.NewTextHandler(io.Discard, nil))).Router().Routes()
+	cases := 0
+	for _, source := range inventory {
+		examples := []string{source.URI}
+		if strings.Contains(source.URI, "{action}") {
+			examples = nil
+			for _, action := range []string{"get", "query", "count", "commit", "upload"} {
+				examples = append(examples, strings.ReplaceAll(source.URI, "{action}", action))
+			}
+		}
+		for _, example := range examples {
+			replacement := strings.NewReplacer("{hash}", strings.Repeat("a", 64), "{asset}", "header", "{slug}", "fixture", "{id}", "fixture", "{path}", "products", "{module}", "integracoes")
+			path := "/" + strings.TrimPrefix(replacement.Replace(example), "/")
+			for _, method := range strings.Split(source.Method, "|") {
+				found := false
+				for _, route := range routes {
+					if route.Method != method {
+						continue
+					}
+					segments := strings.Split(route.Path, "/")
+					for i, value := range segments {
+						if strings.HasPrefix(value, ":") {
+							segments[i] = "[^/]+"
+						} else if strings.HasPrefix(value, "*") {
+							segments[i] = ".*"
+						} else {
+							segments[i] = regexp.QuoteMeta(value)
+						}
+					}
+					pattern := strings.Join(segments, "/")
+					if regexp.MustCompile("^" + pattern + "$").MatchString(path) {
+						found = true
+						break
+					}
+				}
+				if !found {
+					t.Errorf("Laravel route missing in Go: %s %s", method, path)
+				}
+				cases++
+			}
+		}
+	}
+	t.Logf("%d Laravel route entries, %d method/path examples checked", len(inventory), cases)
+}

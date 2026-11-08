@@ -44,9 +44,13 @@ next-env.d.ts
 /data/*.json
 /service-account*.json
 !.env.example
+!blog/.env.example
+/blog/.next/
+/blog/node_modules/
 
 /data/media/
 /data/firebase-exports/
+/data/migration-private/
 
 /test-results/
 /playwright-report/
@@ -54,5 +58,22 @@ next-env.d.ts
 firestore-debug.log
 ui-debug.log
 
+# Astro frontend
+/frontend-astro/node_modules/
+/frontend-astro/dist/
+/frontend-astro/.astro/
+!/frontend-astro/.env.example
+
 # Local Google OAuth client credentials
 /client_secret*.json
+
+# Search Console exports
+/comparacel.com.br-Coverage-*.zip
+
+# Capturas e HTML das auditorias; os inventarios JSON/MD continuam versionados
+/reports/**/*.png
+/reports/**/*.html
+
+# Dependencias Python do matcher: reinstalar com requirements.txt
+/services/product-matching/vendor/
+__pycache__/

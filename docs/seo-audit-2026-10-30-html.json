@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-10-30T23:55:48.147Z",
+  "url": "https://comparacel.com.br/celulares",
+  "source": "direct HTTP HTML; no browser execution",
+  "bytes": 473684,
+  "title": "Comparar celulares: preços e fichas técnicas | Comparacel",
+  "h1": [
+    "Comparar celulares: preços e fichas técnicas"
+  ],
+  "canonical": "https://comparacel.com.br/celulares",
+  "cards": 24,
+  "robots": "index, follow",
+  "pagination": [
+    "/celulares",
+    "/celulares/pagina/2",
+    "/celulares/pagina/3",
+    "/celulares/pagina/6",
+    "/celulares/pagina/2"
+  ]
+}

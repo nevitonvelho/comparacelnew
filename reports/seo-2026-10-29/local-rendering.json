@@ -1,0 +1,193 @@
+{
+  "catalogSize": 7699,
+  "results": [
+    {
+      "path": "/celulares",
+      "status": 200,
+      "bytes": 473746,
+      "ms": 75,
+      "title": "Comparar celulares: preços e fichas técnicas | Comparacel",
+      "h1": [
+        "Comparar celulares: preços e fichas técnicas"
+      ],
+      "canonical": "https://comparacel.com.br/celulares",
+      "robots": [
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/celulares?page=2",
+      "status": 308,
+      "bytes": 44,
+      "ms": 5,
+      "title": "",
+      "h1": [],
+      "robots": []
+    },
+    {
+      "path": "/celulares/pagina/2",
+      "status": 200,
+      "bytes": 488086,
+      "ms": 1463,
+      "title": "Celulares: página 2 de produtos | Comparacel",
+      "h1": [
+        "Comparar celulares: preços e fichas técnicas"
+      ],
+      "canonical": "https://comparacel.com.br/celulares/pagina/2",
+      "robots": [
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/celulares/pagina/999999",
+      "status": 404,
+      "bytes": 253447,
+      "ms": 81,
+      "title": "Comparacel — compare e escolha melhor",
+      "h1": [],
+      "canonical": "https://comparacel.com.br",
+      "robots": [
+        "noindex",
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/produto/a17-pro-max-celular-4g-128gb-12gb-ram-5160mah-prata-b0hjkjvl9l",
+      "status": 200,
+      "bytes": 408520,
+      "ms": 1188,
+      "title": "A17 Pro Max Celular 4G RAM: preços e ofertas | Comparacel",
+      "h1": [
+        "A17 Pro Max Celular 4G RAM"
+      ],
+      "canonical": "https://comparacel.com.br/produto/a17-pro-max-celular-4g-128gb-12gb-ram-5160mah-prata-b0hjkjvl9l",
+      "robots": [
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/produto/apple-iphone-17e-de-256-gb-preto",
+      "status": 200,
+      "bytes": 384489,
+      "ms": 1193,
+      "title": "Produto: identificação em revisão | Comparacel",
+      "h1": [
+        "Identificação do produto em revisão"
+      ],
+      "canonical": "https://comparacel.com.br/produto/apple-iphone-17e-de-256-gb-preto",
+      "robots": [
+        "noindex, follow"
+      ]
+    },
+    {
+      "path": "/produto/celular-samsung-galaxy-a37-5g-128gb-6gb-ram-camera-50mp-preto",
+      "status": 200,
+      "bytes": 517293,
+      "ms": 1138,
+      "title": "Celular Samsung Galaxy A37 5G , RAM Preto 128GB 6GB | Comparacel",
+      "h1": [
+        "Celular Samsung Galaxy A37 5G 128GB, 6GB RAM, Câmera 50MP (Preto)"
+      ],
+      "canonical": "https://comparacel.com.br/produto/celular-samsung-galaxy-a37-5g-128gb-6gb-ram-camera-50mp-preto",
+      "robots": [
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "bytes": 3215288,
+      "ms": 7712,
+      "title": "",
+      "h1": [],
+      "robots": []
+    },
+    {
+      "path": "/comparar/micro-ondas-33l-philco-limpa-facil-pmo38e-1400w-220v-vs-panasonic-micro-ondas-21l-branco-127v-nn-st25lwru",
+      "status": 200,
+      "bytes": 406692,
+      "ms": 586,
+      "title": "Micro-ondas 33L Philco Limpa Fácil PMO38E 1400W 220V vs Panasonic Micro-ondas 21L Branco 127v NN-ST25LWRU | Comparacel",
+      "h1": [
+        "Micro-ondas 33L Philco Limpa Fácil PMO38E 1400W 220V vs Panasonic Micro-ondas 21L Branco 127v NN-ST25LWRU"
+      ],
+      "canonical": "https://comparacel.com.br/comparar/micro-ondas-33l-philco-limpa-facil-pmo38e-1400w-220v-vs-panasonic-micro-ondas-21l-branco-127v-nn-st25lwru",
+      "robots": [
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/comparar/panasonic-micro-ondas-21l-branco-127v-nn-st25lwru-vs-micro-ondas-33l-philco-limpa-facil-pmo38e-1400w-220v",
+      "status": 308,
+      "bytes": 140,
+      "ms": 3,
+      "title": "",
+      "h1": [],
+      "robots": []
+    },
+    {
+      "path": "/produto/produto-inexistente-seo-check",
+      "status": 404,
+      "bytes": 252575,
+      "ms": 563,
+      "title": "Comparacel — compare e escolha melhor",
+      "h1": [],
+      "canonical": "https://comparacel.com.br",
+      "robots": [
+        "noindex",
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/comparar/inexistente-a-vs-inexistente-b",
+      "status": 404,
+      "bytes": 252579,
+      "ms": 353,
+      "title": "Comparacel — compare e escolha melhor",
+      "h1": [],
+      "canonical": "https://comparacel.com.br",
+      "robots": [
+        "noindex",
+        "index, follow"
+      ]
+    },
+    {
+      "path": "/catalogo?categoria=celulares",
+      "status": 308,
+      "bytes": 35,
+      "ms": 3,
+      "title": "",
+      "h1": [],
+      "robots": []
+    },
+    {
+      "path": "/comparacoes",
+      "status": 308,
+      "bytes": 11,
+      "ms": 3,
+      "title": "",
+      "h1": [],
+      "robots": []
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "bytes": 146,
+      "ms": 14,
+      "title": "",
+      "h1": [],
+      "robots": []
+    }
+  ],
+  "checks": {
+    "htmlVisibleWithoutJavaScript": [
+      "category",
+      "product",
+      "comparison"
+    ],
+    "mobileHorizontalOverflow": false,
+    "detailFullCatalogRequestsBeforeInteraction": 0,
+    "detailFullCatalogRequestsAfterInteraction": 1,
+    "page404AndCanonicalRedirects": true
+  }
+}
