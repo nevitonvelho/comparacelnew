@@ -1,6 +1,0 @@
-@extends('admin.layout')
-@section('title', $title)
-@section('content')
-<h1>{{ $title }}</h1>
-<form id="import-form" class="card"><h2>Importar por links</h2><label>Fonte<select name="source"><option value="amazon">Amazon</option><option value="mercadolivre">Mercado Livre</option></select></label><label>Categoria<select name="category" id="import-categories" required></select></label><label>Carregar arquivo .txt (até 200 KB)<input id="import-file" type="file" accept=".txt,text/plain"></label><label>Links, um por linha<textarea name="lines" maxlength="200000" required placeholder="Cole até 200 linhas. Para Mercado Livre, use o link de afiliado e a URL do anúncio na mesma linha."></textarea></label><label><input type="checkbox" name="downloadImages" checked> Importar imagens</label><div class="actions"><button class="primary">Iniciar importação</button><button id="import-pause" type="button">Pausar após o produto atual</button></div><progress id="import-progress" value="0" max="1"></progress><div id="import-results"></div></form><section class="card"><p>Produtos novos seguem as regras de importação existentes. Para atualizar automaticamente ofertas e fichas técnicas nas lojas, use a extensão.</p><a class="button" href="{{ route('admin.module','extensao') }}">Configurar extensão</a></section>
-@endsection

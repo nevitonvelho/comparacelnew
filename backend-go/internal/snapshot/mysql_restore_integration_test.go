@@ -16,7 +16,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -377,63 +376,6 @@ func TestMySQLCloneRollbackAfterGoWrites(t *testing.T) {
 	got, e := os.ReadFile(filepath.Join(restoredMedia, mediaPath))
 	if e != nil || !bytes.Equal(got, pngBytes.Bytes()) || documents.Hash(string(got)) != checksum {
 		t.Fatal("restored media differs", e)
-	}
-	if base := os.Getenv("ROLLBACK_LARAVEL_REFERENCE_DIR"); base != "" {
-		referenceRequest := func(mode string, payload any) []byte {
-			t.Helper()
-			args := []string{"../../tests/reference.php"}
-			if mode != "" {
-				args = append(args, mode)
-			}
-			command := exec.CommandContext(ctx, "php", args...)
-			command.Env = append(os.Environ(), "LARAVEL_REFERENCE_DIR="+base, "DB_DATABASE="+targetName, "ROLLBACK_MEDIA_ROOT="+restoredMedia)
-			command.Stdin = bytes.NewReader(documents.JSON(payload))
-			output, e := command.CombinedOutput()
-			if e != nil {
-				t.Fatal("Laravel clone reference failed", string(output))
-			}
-			return output
-		}
-		output := referenceRequest("", map[string]any{"action": "get", "authenticated": true, "payload": map[string]any{"paths": []string{"products/phone", path, "products/cleanup", "products/native-product"}}})
-		var reference struct {
-			Status int `json:"status"`
-			Body   struct {
-				Documents []documents.Document `json:"documents"`
-			} `json:"body"`
-		}
-		if documents.DecodeJSON(output, &reference) != nil || reference.Status != 200 || len(reference.Body.Documents) != 4 || reference.Body.Documents[0].Version == nil || *reference.Body.Documents[0].Version != version || reference.Body.Documents[0].Data["integer"] != json.Number("9007199254740993") || reference.Body.Documents[1].Data != nil || reference.Body.Documents[2].Data["isActive"] != false || reference.Body.Documents[3].Data["bestPriceCents"] != json.Number("9999") {
-			t.Fatal("Laravel did not preserve restored document contract", string(output))
-		}
-		if offers, ok := reference.Body.Documents[2].Data["offers"].([]any); !ok || len(offers) != 0 {
-			t.Fatal("Laravel returned expired cleanup offer")
-		}
-		nativeCurrent, e := store.Get(ctx, []string{"products/native-product"}, nil)
-		if e != nil || nativeCurrent[0].Version == nil || reference.Body.Documents[3].Version == nil || *nativeCurrent[0].Version != *reference.Body.Documents[3].Version {
-			t.Fatal("native product version changed after Laravel return", e)
-		}
-		output = referenceRequest("media", map[string]any{"action": "media", "method": "GET", "path": "/api/v1/media/" + filepath.Base(mediaURL), "authenticated": false})
-		var fileResponse struct {
-			Status       int    `json:"status"`
-			ContentType  string `json:"contentType"`
-			CacheControl string `json:"cacheControl"`
-			SHA256       string `json:"sha256"`
-		}
-		if json.Unmarshal(output, &fileResponse) != nil || fileResponse.Status != 200 || fileResponse.ContentType != "image/png" || fileResponse.SHA256 != checksum || !strings.Contains(fileResponse.CacheControl, "immutable") {
-			t.Fatal("Laravel media response differs", string(output))
-		}
-		output = referenceRequest("", map[string]any{"action": "auth-users", "authenticated": true, "payload": map[string]any{}})
-		var accounts struct {
-			Status int `json:"status"`
-			Body   struct {
-				Users []struct {
-					UID      string `json:"uid"`
-					Disabled bool   `json:"disabled"`
-				} `json:"users"`
-			} `json:"body"`
-		}
-		if json.Unmarshal(output, &accounts) != nil || accounts.Status != 200 || len(accounts.Body.Users) != 1 || accounts.Body.Users[0].UID != "rollback-user" || !accounts.Body.Users[0].Disabled {
-			t.Fatal("Laravel restored identity differs", string(output))
-		}
 	}
 	got[0] ^= 1
 	if e = os.WriteFile(filepath.Join(restoredMedia, mediaPath), got, 0600); e != nil {

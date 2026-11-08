@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="104" fill="#473bf0"/>
-  <path id="arrow" d="M84 235C74 162 127 97 222 97H300V66L428 155L300 244V204H222C157 204 112 219 84 235Z" fill="#fff"/>
-  <path d="M84 235C74 162 127 97 222 97H300V66L428 155L300 244V204H222C157 204 112 219 84 235Z" transform="rotate(180 256 256)" fill="#d2fa52"/>
-</svg>

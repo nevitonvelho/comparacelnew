@@ -39,7 +39,9 @@ legado da migração e hoje endereçam o backend Go. Onde este documento mencion
 Laravel, trata-se desse serviço, não de uma aplicação PHP. O Laravel foi retirado
 da produção em 01/11/2026; o registro está em
 `reports/migration/laravel-removal-20261101.json`. O overlay `deploy/laravel-admin`
-permanece apenas como implementação de referência dos testes de contrato do Go.
+e os testes diferenciais contra PHP também foram removidos; o Go passa a ser
+verificado apenas pelos próprios testes. O histórico do Git preserva o overlay
+caso alguma divergência precise ser investigada depois.
 
 O módulo `lib/firebase/admin.ts` mantém os nomes usados pelos serviços existentes,
 mas `getAdminDatabase()` e `getAdminBucket()` delegam ao backend Go. Tipos, timestamps,

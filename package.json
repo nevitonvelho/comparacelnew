@@ -20,11 +20,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
-    "@remixicon/react": "^4.9.0",
     "@types/node": "^20",
     "@vercel/nft": "^1.11.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
     "eslint": "^9",
     "typescript": "^5",
     "@typescript-eslint/parser": "^8.71.0",

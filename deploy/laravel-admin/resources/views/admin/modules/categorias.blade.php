@@ -1,6 +1,0 @@
-@extends('admin.layout')
-@section('title', $title)
-@section('content')
-<h1>{{ $title }}</h1>
-<section class="card"><h2>Vitrine da home</h2><form id="categories-home"><label>Quantidade de categorias na home<input name="homeLimit" type="number" min="0" max="100" value="{{ $homeLimit }}" required></label><div class="rows">@foreach($references as $item)<div class="row category-row" data-id="{{ $item['slug'] ?? $item['id'] }}"><h3>{{ $item['name'] ?? $item['id'] }}</h3><div class="row-fields"><label><input type="checkbox" name="showOnHome" @checked($item['showOnHome'] ?? true)> Mostrar na home</label><label>Ordem<input type="number" name="order" min="0" max="999" value="{{ $item['homeOrder'] ?? 100 }}"></label><label>Produto representante (identificador)<input name="representativeProductId" value="{{ $item['representativeProductId'] ?? '' }}"></label></div></div>@endforeach</div><button class="primary">Salvar categorias da home</button></form></section><form id="category-create" class="card"><h2>Adicionar categoria</h2><label>Nome<input name="name" required maxlength="120"></label><label>URL<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="140"></label><button class="primary">Cadastrar categoria</button></form>
-@endsection

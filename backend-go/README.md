@@ -79,14 +79,18 @@ docker exec comparacel-go-dev-postgres-1 createdb -U comparacel comparacel_go_te
 export TEST_DATABASE_URL='postgres://comparacel:local-development-only@127.0.0.1:15432/comparacel_go_test?sslmode=disable'
 go test -race -tags=nomsgpack,integration ./...
 docker compose -f compose.yaml -f compose.contract.yaml --profile contract up -d mysql-contract
-node scripts/test-contracts.mjs ../../backcomparacel
+node scripts/test-rollback.mjs
 ```
 
-O harness copia o bootstrap/config do Laravel para `/tmp`, usa fixture MySQL em
-13306, snapshot SELECT-only e schema PG exclusivo. `migrate:fresh` executa apenas
-na base `comparacel_local_test` do container de contrato. Nunca fornecer conexão
-de produção a esse harness. PHP/vendor do Laravel precisam estar instalados.
-Clock fixo permite comparar versões, sem descartar hashes ou timestamps.
+O harness de rollback usa fixture MySQL em 13306 e schema PG exclusivo, restrito
+à base `comparacel_local_test` do container de contrato. Nunca fornecer conexão
+de produção a esse harness.
+
+Os contratos diferenciais contra o Laravel (`scripts/test-contracts.mjs`,
+`tests/reference.php` e as suítes com a tag `contract`) foram removidos em
+08/11/2026, junto com o overlay `deploy/laravel-admin`. Não há mais oráculo PHP
+para comparar hashes `wire.version`, identidade de produto ou correspondência
+Awin; o histórico do Git preserva tudo isso no commit anterior à remoção.
 
 O worker suporta leases, SKIP LOCKED, retries e idempotência. O handler de
 invalidação de cache está ligado ao binário e a outbox é publicada na transação
@@ -279,12 +283,10 @@ verificadas, reutilizáveis numa nova tentativa. Preserve o arquivo original.
 Esse fluxo não cria baseline MySQL para retorno nem sincronização incremental;
 o corte atual continua usando o snapshot completo MySQL→PG ensaiado acima.
 
-Comparação direta com Laravel usando um arquivo privado local:
-
-```sh
-MIGRATION_TEST_ARCHIVE=/arquivo-privado-original MIGRATION_NATIVE_ARCHIVE=true \
-  node scripts/test-contracts.mjs
-```
+A comparação direta com o Laravel (`MIGRATION_TEST_ARCHIVE` com
+`MIGRATION_NATIVE_ARCHIVE`) não existe mais: dependia do oráculo PHP removido em
+08/11/2026. A importação do arquivo histórico continua verificável pelo comando
+`firebase-archive` e pelos testes Go de `internal/firebasearchive`.
 
 O harness usa exclusivamente os bancos descartáveis locais de contrato. A imagem
 Docker inclui `firebase-archive`, `offer-cleanup` e o worker atualizado.

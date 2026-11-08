@@ -2,7 +2,7 @@
 
 ## Estrutura verificada
 
-O frontend e a extensão estão neste projeto. O projeto Laravel completo é `../backcomparacel`; os arquivos implantáveis são mantidos no overlay `deploy/laravel-admin`. A coleta acontece no navegador da extensão ou nos coletores Node (`admin-import-*`). O Laravel 13.36.0 / PHP 8.5 mantém o banco MySQL; não havia um coletor Laravel que pudesse simplesmente receber uma regra nova.
+O frontend e a extensão estão neste projeto. O backend é o `backend-go`, em PostgreSQL; o Laravel saiu de produção em 01/11/2026 e o overlay `deploy/laravel-admin` foi removido do repositório em 08/11/2026 (recuperável pelo histórico do Git). A coleta acontece no navegador da extensão ou nos coletores Node (`admin-import-*`); não há um coletor no backend que possa simplesmente receber uma regra nova.
 
 O catálogo usa `products.data` com a projeção de campos de consulta e documentos compatíveis em `firebase_documents`. Cada produto contém `offers[]`, com um identificador estável, loja, `external_id`, afiliado, preço e disponibilidade. `adminImportSources/{origem}-{identificador}` guarda o vínculo do anúncio. Essa estrutura foi preservada: não há uma segunda tabela canônica de ofertas competindo com ela.
 
