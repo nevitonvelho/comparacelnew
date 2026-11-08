@@ -33,8 +33,8 @@ async function refresh() {
 export function initSession() {
  if(initialized||typeof window==='undefined')return;
  initialized=true;
- try{const ids=JSON.parse(sessionStorage.getItem('comparacel-selection')||'[]');if(Array.isArray(ids))selection.set([...new Set(ids.filter(id=>typeof id==='string'&&/^[a-z0-9-]{1,400}$/.test(id)))].slice(0,2) as string[]);}catch{}
- selection.subscribe(ids=>{try{sessionStorage.setItem('comparacel-selection',JSON.stringify(ids));}catch{}});
+ try{const ids=JSON.parse(sessionStorage.getItem('comparacel-selection')||'[]');if(Array.isArray(ids))selection.set([...new Set(ids.filter(id=>typeof id==='string'&&/^[a-z0-9-]{1,400}$/.test(id)))].slice(0,2) as string[]);}catch{/* sessionStorage blocked or corrupt: start with an empty selection */}
+ selection.subscribe(ids=>{try{sessionStorage.setItem('comparacel-selection',JSON.stringify(ids));}catch{/* sessionStorage blocked or full: the selection stays in memory */}});
  void refresh();
  const visible=()=>{if(document.visibilityState==='visible')void refresh();};
  window.addEventListener('focus',visible);document.addEventListener('visibilitychange',visible);

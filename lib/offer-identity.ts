@@ -5,7 +5,7 @@ function explicitModels(specs:IdentitySpec[]=[]){
 }
 function modelCodes(value:ProductIdentity,rawName=value.name){
  const excluded=/^(?:\d+(?:GB|TB|MB|HZ|W|V|BTU|BTUS|MM|CM|L|KG|K)|DDR\d|AM\d|LGA\d+|HDR\d+|HDMI\d*|USB\d*|WIFI\d*|BLUETOOTH\d*|\d+G)$/;
- const tokens=((rawName+' '+(value.attributes.model||[]).join(' ')).toUpperCase().match(/\b[A-Z0-9]+(?:[.\/-][A-Z0-9]+)*\b/g)||[]).map(token=>token.replace(/[^A-Z0-9]/g,'')).filter(token=>token.length>=4&&/[A-Z]/.test(token)&&/\d/.test(token)&&!excluded.test(token)&&!/^B0[A-Z0-9]{8}$/.test(token)&&!['3CORACOES','TRES'].includes(token));
+ const tokens=((rawName+' '+(value.attributes.model||[]).join(' ')).toUpperCase().match(/\b[A-Z0-9]+(?:[./-][A-Z0-9]+)*\b/g)||[]).map(token=>token.replace(/[^A-Z0-9]/g,'')).filter(token=>token.length>=4&&/[A-Z]/.test(token)&&/\d/.test(token)&&!excluded.test(token)&&!/^B0[A-Z0-9]{8}$/.test(token)&&!['3CORACOES','TRES'].includes(token));
  return [...new Set(tokens)];
 }
 // Offer attachment can use a complete manufacturer model plus explicit variants.

@@ -24,7 +24,7 @@ export async function GET(request: ServerRequest) {
     }
     for (const path of preload.seo.keys()) paths.add(path);
     for (const row of snapshot?.rows || []) {
-      try { const url = new URL(row.keys[0]); if (url.origin === siteUrl && !url.search) paths.add(url.pathname); } catch {}
+      try { const url = new URL(row.keys[0]); if (url.origin === siteUrl && !url.search) paths.add(url.pathname); } catch { /* Search Console row without a valid URL: skip it */ }
     }
     const pages: SeoReport["pages"] = [];
     for (const path of paths) {

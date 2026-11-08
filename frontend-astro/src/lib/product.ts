@@ -39,7 +39,7 @@ export async function resolveProduct(slug: string): Promise<{ product: Product; 
     // Resolve them without requiring a currently available offer or image.
     if (!document?.data && /-p-[a-f0-9]{12}$/.test(current)) {
       let after: string | undefined;
-      do {
+      for (;;) {
         const batch = await request('query', { collection: 'products', limit: 100, after,
           filters: [{ field: 'isActive', operator: '==', value: true }], fields: ['isActive'] });
         const match = batch.find(doc => publicProductSlug(doc.path.split('/').at(-1)!) === current);
@@ -51,7 +51,7 @@ export async function resolveProduct(slug: string): Promise<{ product: Product; 
         const next = batch.at(-1)!.path.split('/').at(-1)!;
         if (!next || next === after) throw new Error('Invalid product cursor');
         after = next;
-      } while (true);
+      }
     }
     if (!document?.data) return null;
     if (typeof document.data.mergedInto === 'string') { current = document.data.mergedInto; continue; }

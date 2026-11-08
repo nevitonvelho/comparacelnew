@@ -30,7 +30,7 @@ export function analyzeSeoHtml(html: string, path: string, status: number, heade
   const responsive = images.filter((_, el) => Boolean($(el).attr("srcset")) && (Boolean($(el).attr("sizes")) || Boolean($(el).attr("width")))).length;
   add("responsive", "Imagens responsivas", images.length > 0 && responsive === images.length, `${responsive}/${images.length} imagens com srcset e tamanho`, "Ajustar Next Image, sizes e dimensões no template.");
   const links = new Set<string>();
-  main.find("a[href]").each((_, el) => { try { const url = new URL($(el).attr("href")!, siteUrl); if (url.origin === siteUrl && url.pathname !== path && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/admin")) links.add(url.pathname); } catch {} });
+  main.find("a[href]").each((_, el) => { try { const url = new URL($(el).attr("href")!, siteUrl); if (url.origin === siteUrl && url.pathname !== path && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/admin")) links.add(url.pathname); } catch { /* unparseable href: skip this link */ } });
   add("links", "Links internos no conteúdo", links.size > 0, `${links.size} destinos internos distintos`, "Adicionar links para fichas e categorias cadastradas.", true);
   const types = new Set<string>(); let invalid = 0;
   const walk = (value: unknown): void => { if (!value || typeof value !== "object") return; if (Array.isArray(value)) { value.forEach(walk); return; } const item = value as Record<string, unknown>; const type = item["@type"]; if (typeof type === "string") types.add(type); if (Array.isArray(type)) type.forEach(t => { if (typeof t === "string") types.add(t); }); Object.values(item).forEach(walk); };

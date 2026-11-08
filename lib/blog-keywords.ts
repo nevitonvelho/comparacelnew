@@ -42,6 +42,8 @@ export function parseBlogKeywordCsv(input: unknown): BlogKeyword[] {
   for (const cells of rows) {
     const keyword = cells[keywordIndex]?.replace(/\s+/g, " ").trim();
     if (!keyword) continue;
+    // Rejecting C0 control characters is the purpose of this check.
+    // eslint-disable-next-line no-control-regex
     if (keyword.length > 120 || /[<>\u0000-\u001f]/.test(keyword)) throw new AdminError("Há uma palavra-chave inválida ou com mais de 120 caracteres.");
     const key = normalize(keyword);
     if (!result.has(key)) result.set(key, { keyword, volume: metric(cells[columns.volume]), position: metric(cells[columns.position]), visits: metric(cells[columns.visits]), difficulty: metric(cells[columns.difficulty]) });

@@ -16,7 +16,7 @@ async function mapImages(documents: WireDocument[]) {
     const value = document.data?.imageUrl;
     if (typeof value !== "string") continue;
     const match = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/comparacel\.firebasestorage\.app\/o\/([^?]+)/.exec(value);
-    if (match) { try { names.set(document.path, decodeURIComponent(match[1])); } catch {} }
+    if (match) { try { names.set(document.path, decodeURIComponent(match[1])); } catch { /* malformed percent-encoding: keep the document unmapped */ } }
   }
   const unique = [...new Set(names.values())];
   const images: Record<string, string> = {};

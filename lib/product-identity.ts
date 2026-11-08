@@ -16,7 +16,7 @@ export function productIdentity(input: IdentityInput): ProductIdentity {
  // Read explicit product labels only; prose may mention compatible or alternative models.
  const description=String(input.description||'').slice(0,50000).replace(/<[^>]*>/g,'\n');
  for(const line of description.split(/[\n;]+/)){
-  const match=line.trim().match(/^(EAN|GTIN|UPC|MPN|Part Number|c[oó]digo do fabricante|modelo)\s*[:=]\s*([a-z0-9][a-z0-9.\/_-]{2,119})\s*$/i);
+  const match=line.trim().match(/^(EAN|GTIN|UPC|MPN|Part Number|c[oó]digo do fabricante|modelo)\s*[:=]\s*([a-z0-9][a-z0-9./_-]{2,119})\s*$/i);
   if(match)textSpecs.push({name:match[1],value:match[2]});
  }
  const name=identityText(input.name), specs=[...(input.specs || []),...textSpecs],gtins:string[]=[],mpns:string[]=[],attributes:Record<string,string[]>={};

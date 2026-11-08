@@ -37,7 +37,7 @@ export const searchConnectionRef = () => getAdminDatabase().collection("adminSeo
 export async function searchConnectionStatus() {
   const connection = (await searchConnectionRef().get()).data();
   let credentials: SearchCredentials | null = null;
-  try { credentials = await readSearchCredentials(); } catch {}
+  try { credentials = await readSearchCredentials(); } catch { /* credentials absent or unreadable: OAuth stays unavailable */ }
   const oauthAvailable = Boolean(credentials?.web?.client_id && credentials.web.client_secret && (process.env.SEARCH_CONSOLE_TOKEN_SECRET?.length || 0) >= 32);
   const connected = connection?.disabled !== true && Boolean(credentials?.type === "service_account" || credentials && process.env.SEARCH_CONSOLE_REFRESH_TOKEN || connection?.encryptedTokens && connection?.clientId === credentials?.web?.client_id);
   return { connected, oauthAvailable, connectedAt: typeof connection?.connectedAt === "string" ? connection.connectedAt : null, connectedBy: typeof connection?.email === "string" ? connection.email : null, reason: oauthAvailable ? "" : credentials?.installed ? "O cliente OAuth atual é Desktop. Para autorizar aqui, configure um cliente Aplicativo da Web com o retorno HTTPS do Comparacel." : "Configure um cliente OAuth Aplicativo da Web e a proteção de tokens no servidor." };

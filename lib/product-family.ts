@@ -16,7 +16,6 @@ export function productFamily(input: FamilyInput) {
  for(const word of brand.split(' '))stop.add(word);
  const words=[...new Set(text.split(' ').filter(w=>(w.length>=2||(!air&&/^\d+$/.test(w)))&&!stop.has(w)&&(!/^\d+$/.test(w)||!air)))];
  const alpha=words.filter(w=>/^[a-z]+$/.test(w));
- const codes=words.filter(w=>/[a-z]/.test(w)&&/\d/.test(w));
  // Named lines take precedence over per-variant manufacturer codes.
  const suffix=raw.split(/\s[-–]\s/).slice(1).join(' ');
  const suffixCodes=(suffix.match(/\b[a-z0-9]+(?:[-/][a-z0-9]+)*\b/gi)||[]).filter(w=>/[a-z]/i.test(w)&&/\d/.test(w)).map(normalize);

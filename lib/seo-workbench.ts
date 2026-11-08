@@ -30,6 +30,8 @@ export function validateSeoFields(value: unknown): SeoFields {
   const data = value as Record<string, unknown>;
   function text(key: string, max: number, min = 1) {
     const value = data[key];
+    // Rejecting NUL alongside markup is the purpose of this check.
+    // eslint-disable-next-line no-control-regex
     if (typeof value !== "string" || value.trim().length < min || value.trim().length > max || /<[^>]*>|\u0000/.test(value)) throw new AdminError(`${key}: use texto simples entre ${min} e ${max} caracteres.`);
     return value.trim();
   }
@@ -37,6 +39,8 @@ export function validateSeoFields(value: unknown): SeoFields {
   const extras: Partial<SeoFields> = {};
   if (data.focusKeyword !== undefined) extras.focusKeyword = text("focusKeyword", 120, 0);
   if (data.imageAlts !== undefined) {
+    // Rejecting NUL alongside markup and newlines is the purpose of this check.
+    // eslint-disable-next-line no-control-regex
     if (!Array.isArray(data.imageAlts) || data.imageAlts.length > 2 || data.imageAlts.some(alt => typeof alt !== "string" || alt.length > 250 || /[<>\u0000\n\r]/.test(alt))) throw new AdminError("Use até dois textos alternativos simples de até 250 caracteres.");
     extras.imageAlts = data.imageAlts.map(alt => String(alt).trim());
   }
@@ -44,6 +48,8 @@ export function validateSeoFields(value: unknown): SeoFields {
     const list = data[key];
     if (list === undefined) continue;
     if (!Array.isArray(list) || list.length > (key === "sections" ? 4 : 6)) throw new AdminError(`${key}: limite de itens excedido.`);
+    // Rejecting NUL alongside markup is the purpose of this check.
+    // eslint-disable-next-line no-control-regex
     const plain = (value: unknown, max: number) => { if (typeof value !== "string" || !value.trim() || value.length > max || /[<>\u0000]/.test(value)) throw new AdminError(`${key}: use texto simples dentro dos limites.`); return value.trim(); };
     if (key === "sections") extras.sections = list.map(item => ({ heading: plain(item?.heading, 120), body: plain(item?.body, 2000) }));
     else extras.internalLinks = list.map(item => { const path = plain(item?.path, 900); if (!/^\/(produto\/[a-z0-9-]+|[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(path)) throw new AdminError("Link interno inválido."); return { path, label: plain(item?.label, 160) }; });
