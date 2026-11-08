@@ -131,7 +131,11 @@ try:
         try:
             check('/', public=True)
             break
-        except AssertionError:
+        except Exception:
+            # urlopen raises HTTPError for any non-2xx before the asserts run, so
+            # catching only AssertionError let a transient status during the reload
+            # window abort the activation. The internal retry above already waits
+            # on Exception; this one has to match it.
             if attempt == 14:
                 raise
             time.sleep(1)
