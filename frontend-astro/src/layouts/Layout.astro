@@ -1,0 +1,44 @@
+---
+import '../styles/global.css';
+import Analytics from '../components/svelte/Analytics.svelte';
+import SiteIntegrations from '../components/SiteIntegrations.astro';
+import '../styles/svelte-pages.css';
+import { siteOrigin } from '../lib/catalog';
+interface Props { title: string; description: string; canonicalPath?: string; noindex?: boolean }
+const { title, description, canonicalPath = "/", noindex = false } = Astro.props;
+const preview = (process.env.PREVIEW_MODE || import.meta.env.PREVIEW_MODE) !== 'false';
+const structuredData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Comparacel', url: siteOrigin }).replaceAll('<', '\\u003c');
+---
+<!doctype html>
+<html lang="pt-BR" data-theme="comparacel">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <SiteIntegrations placement="head" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#3d2beb" />
+    <meta name="robots" content={preview ? 'noindex, nofollow' : noindex ? 'noindex, follow' : 'index, follow'} />
+    <link rel="canonical" href={new URL(canonicalPath, siteOrigin).href} />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/brand/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Comparacel" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(canonicalPath, siteOrigin).href} />
+    <meta property="og:image" content={new URL('/brand/comparacel-social.png', siteOrigin).href} />
+    <meta property="og:image:alt" content="Comparacel" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={new URL('/brand/comparacel-social.png', siteOrigin).href} />
+    <title>{title}</title>
+    <script type="application/ld+json" set:html={structuredData} />
+  </head>
+  <body>
+    <SiteIntegrations placement="body" />
+    <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+    <slot />
+  <Analytics client:load /></body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "sameExistingBuild": true,
+  "buildID": "A7eCoIU8Vgh_kFqerHGhQ",
+  "nativeWrites": true,
+  "realOutboxWorker": true,
+  "onDemandPassed": true,
+  "checks": [
+    "cached-404-before-create",
+    "visible:Celular Go ISR Inicial",
+    "sitemap-after-create",
+    "cached-content-before-worker",
+    "visible:Celular Go ISR Editado",
+    "draft-becomes-404",
+    "draft-removed-from-sitemap",
+    "visible:Celular Go ISR Editado",
+    "deleted-product-becomes-404"
+  ],
+  "productionCacheTTLSeconds": 1800,
+  "naturalTTLWaitSeconds": 0,
+  "naturalTTLPassed": false,
+  "network": {
+    "allowed": 45,
+    "blocked": 0
+  },
+  "productionModified": false
+}

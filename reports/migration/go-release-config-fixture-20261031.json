@@ -1,0 +1,16 @@
+{
+  "configurationPassed": true,
+  "phpServices": 0,
+  "mysqlServices": 0,
+  "matchingInternalTokens": true,
+  "matchingSessionCookie": true,
+  "sessionKeyShapeValid": true,
+  "sessionKeySourceMatchCertified": false,
+  "explicitProxyTrust": true,
+  "privateDatabaseAndRedis": true,
+  "apiOnHostLoopback": true,
+  "persistentIntegrationState": true,
+  "writesEnabled": false,
+  "productionModified": false,
+  "externalOAuthCertified": false
+}

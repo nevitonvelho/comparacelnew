@@ -1,5 +1,7 @@
+import { historicalModelConflict } from "./product-quality";
+import { reconcilePublicSpecs } from "./spec-quality";
 import type { Product } from "./product-model";
-export const PUBLIC_PRODUCT_FIELDS = ["name", "description", "meta_title", "meta_description", "seo_tags", "brandName", "categorySlug", "overallScore", "bestPriceCents", "imageUrl", "label", "specs", "offers", "highlights", "updatedAt", "updated_at", "isActive"];
+export const PUBLIC_PRODUCT_FIELDS = ["mergedProductIds", "familyGrouped", "familyName", "seo_sections", "seo_links", "image_alt", "name", "description", "meta_title", "meta_description", "seo_tags", "brandName", "categorySlug", "overallScore", "bestPriceCents", "imageUrl", "label", "specs", "offers", "highlights", "updatedAt", "updated_at", "isActive"];
 function priceDate(value: unknown): string | undefined {
   const stamp = value as { toDate?: () => Date; seconds?: number; _seconds?: number } | null;
   const raw = typeof value === "string" ? value : stamp?.toDate ? stamp.toDate().toISOString() : typeof (stamp?.seconds ?? stamp?._seconds) === "number" ? new Date((stamp!.seconds ?? stamp!._seconds!) * 1000).toISOString() : "";
@@ -17,17 +19,20 @@ function safeUrl(value: unknown): string | null {
 }
 export function productFromData(id: string, data: Record<string, unknown>): Product {
     const price = number(data.bestPriceCents);
+    const checked=reconcilePublicSpecs((Array.isArray(data.specs) ? data.specs : []).map((spec: Record<string, unknown>) => ({
+        key: `${text(spec.group, "Especificações")}:${text(spec.keySlug)}`, slug: text(spec.keySlug), name: text(spec.name), group: text(spec.group, "Especificações"), order: number(spec.order) ?? 0,
+        display: text(spec.display), unit: text(spec.unit, ""), number: number(spec.value_number), higherIsBetter: typeof spec.higherIsBetter === "boolean" ? spec.higherIsBetter : null,
+      })));
     return {
-      updatedAt: priceDate(data.updatedAt ?? data.updated_at), seoTags: Array.isArray(data.seo_tags) ? data.seo_tags.filter((tag): tag is string => typeof tag === "string").slice(0, 8) : [], id, description: text(data.description, ""), metaTitle: text(data.meta_title, ""), metaDescription: text(data.meta_description, ""), name: text(data.name), brand: text(data.brandName), category: text(data.categorySlug, "outros"),
+      identityReviewRequired: historicalModelConflict(id,text(data.familyName || data.name)),
+      familyGrouped: data.familyGrouped === true, aliases: Array.isArray(data.mergedProductIds) ? data.mergedProductIds.filter((id): id is string => typeof id === "string") : [],
+      updatedAt: priceDate(data.updatedAt ?? data.updated_at), seoTags: Array.isArray(data.seo_tags) ? data.seo_tags.filter((tag): tag is string => typeof tag === "string").slice(0, 8) : [], id, seoSections: Array.isArray(data.seo_sections) ? data.seo_sections : [], seoLinks: Array.isArray(data.seo_links) ? data.seo_links : [], imageAlt: text(data.image_alt, ""), description: text(data.description, ""), metaTitle: text(data.meta_title, ""), metaDescription: text(data.meta_description, ""), name: text(data.familyName || data.name).replace(/\(\s*\)|\[\s*\]/g, " ").replace(/\s+/g, " ").replace(/[\s—–,;-]+$/, "").trim(), brand: text(data.brandName), category: text(data.categorySlug, "outros"),
       score: typeof data.overallScore === "number" ? data.overallScore.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—",
       price: price === null ? null : price / 100,
       imageUrl: typeof data.imageUrl === "string" && (data.imageUrl.startsWith("https://firebasestorage.googleapis.com/v0/b/comparacel.firebasestorage.app/o/") || /^https:\/\/api\.comparacel\.com\.br\/api\/v1\/media\/[a-f0-9]{64}$/.test(data.imageUrl) || process.env.NODE_ENV !== "production" && /^http:\/\/(127\.0\.0\.1|localhost):8000\/api\/v1\/media\/[a-f0-9]{64}$/.test(data.imageUrl)) ? data.imageUrl : null,
       label: text(data.label, "Ficha técnica"),
-      specs: (Array.isArray(data.specs) ? data.specs : []).map((spec: Record<string, unknown>) => ({
-        key: `${text(spec.group, "Especificações")}:${text(spec.keySlug)}`, slug: text(spec.keySlug), name: text(spec.name), group: text(spec.group, "Especificações"), order: number(spec.order) ?? 0,
-        display: text(spec.display), number: number(spec.value_number), higherIsBetter: typeof spec.higherIsBetter === "boolean" ? spec.higherIsBetter : null,
-      })),
-      offers: (Array.isArray(data.offers) ? data.offers : []).map((offer: Record<string, unknown>) => ({ priceCondition: offer.priceCondition === "pix" ? "pix" as const : "standard" as const, priceUpdatedAt: priceDate(offer.priceCheckedAt), id: String(offer.id), storeId: String(offer.storeId ?? offer.store ?? ""), store: text(offer.storeName), price: number(offer.priceCents) === null ? null : Number(offer.priceCents) / 100, url: safeUrl(offer.url), available: offer.is_available === true })),
+      specs: checked.specs, qualityWarnings: checked.warnings,
+      offers: (Array.isArray(data.offers) ? data.offers : []).map((offer: Record<string, unknown>) => ({ variantName: text(offer.variantName, ""), priceCondition: offer.priceCondition === "pix" ? "pix" as const : "standard" as const, priceUpdatedAt: priceDate(offer.priceCheckedAt), id: String(offer.id), storeId: String(offer.storeId ?? offer.store ?? ""), store: text(offer.storeName), price: number(offer.priceCents) === null ? null : Number(offer.priceCents) / 100, url: safeUrl(offer.url), available: offer.is_available === true })),
       highlights: (Array.isArray(data.highlights) ? data.highlights : []).map((item: Record<string, unknown>) => ({ kind: text(item.kind), text: text(item.text) })),
     };
 }

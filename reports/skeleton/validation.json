@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "width": 1440,
+      "account": true,
+      "image": true,
+      "cachedImage": true,
+      "ranking": true,
+      "append": true,
+      "errorRecovery": true,
+      "reducedMotion": true
+    },
+    {
+      "width": 390,
+      "account": true,
+      "image": true,
+      "cachedImage": true,
+      "ranking": true,
+      "append": true,
+      "errorRecovery": true,
+      "reducedMotion": true
+    },
+    {
+      "width": 320,
+      "account": true,
+      "image": true,
+      "cachedImage": true,
+      "ranking": true,
+      "append": true,
+      "errorRecovery": true,
+      "reducedMotion": true
+    }
+  ],
+  "errors": []
+}

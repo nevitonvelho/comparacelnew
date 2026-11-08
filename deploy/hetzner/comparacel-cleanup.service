@@ -1,0 +1,12 @@
+[Unit]
+Description=ComparaCel expired unavailable offers cleanup
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+EnvironmentFile=/var/www/comparacel-frontend/shared/production.env
+ExecStart=/usr/local/bin/node /var/www/comparacel-frontend/shared/cleanup.mjs
+NoNewPrivileges=true
+PrivateTmp=true

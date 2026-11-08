@@ -1,0 +1,5 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+Astro.response.status = 404;
+---
+<PageLayout page={{ view: 'error', title: 'Página não encontrada | Comparacel', description: 'Explore o catálogo para continuar.', status: 404, noindex: true }} />

@@ -1,0 +1,122 @@
+import { getProducts, getSettings, getBrands, getPosts, getArticle, getStories, getComparisons, getPopularProducts, getProductHistory } from './public-data';
+import { renderBlogContent } from '../../../lib/blog-render';
+import { resolveProduct } from './product';
+import { categoryNames, comparisonSlug, publicProductSlug, type Product } from '../../../lib/product-model';
+import { categoryHeading, categoryPagePath, categoryProductPage } from '../../../lib/category-landing';
+import { comparisonIndexable } from '../../../lib/comparison-quality';
+import { paginateBlogPosts, blogArchiveHref } from '../../../lib/blog-pagination';
+import { breadcrumbs, productSchema, productDescription, uniqueProductSearchTitle, comparisonMetadata, pageMetadata, absoluteUrl, conciseTitle } from '../../../lib/seo';
+import type { CategorySettings } from '../../../lib/category-settings';
+import type { SeoFields } from '../../../lib/seo-workbench';
+import type { PriceHistoryPoint } from '../../../lib/price-history';
+export type Page = { view: string; title: string; description: string; path?: string; noindex?: boolean; nofollow?: boolean; status?: number; redirect?: string; redirectStatus?: 307 | 308; products?: Product[]; settings?: CategorySettings; data?: any; schemas?: unknown[]; image?: string | null; imageAlt?: string; socialTitle?: string; article?: any; pagination?: {href: string; label: string; current?: boolean}[]; editorial?: {heading: string; paragraphs: string[]} };
+function meta(title: string, description: string, path: string): Pick<Page, 'title' | 'description' | 'path'> {
+  const metadata = pageMetadata(title, description, path);
+  return { title: `${metadata.title} | Comparacel`, description, path };
+}
+const missing = (): Page => ({ view: 'error', title: 'Página não encontrada | Comparacel', description: 'Explore os produtos do Comparacel.', noindex: true, status: 404 });
+export function unavailable(): Page { return { view: 'error', title: 'Página temporariamente indisponível | Comparacel', description: 'Tente novamente em instantes.', status: 503, noindex: true, data: { title: 'Não foi possível carregar a página', description: 'Tente novamente em instantes.' } }; }
+const institutional: Record<string, [string, string]> = {
+  sobre: ['Sobre o Comparacel', 'Conheça nossa proposta e como ajudamos você a comparar produtos antes de comprar.'],
+  contato: ['Contato', 'Entre em contato com o Comparacel.'],
+  'politica-de-privacidade': ['Política de privacidade', 'Saiba como o Comparacel trata seus dados pessoais.'],
+  'politica-de-cookies': ['Política de cookies', 'Entenda como usamos cookies no Comparacel.'],
+  'termos-de-uso': ['Termos de uso', 'Conheça as condições de uso do Comparacel.'],
+  transparencia: ['Transparência e afiliados', 'Entenda os links de afiliados e a transparência do Comparacel.'],
+};
+const preview = () => Boolean(process.env.CATALOG_PREVIEW_FILE);
+async function shell(): Promise<Pick<Page, 'products' | 'settings'>> {
+  const [products, settings] = await Promise.all([getProducts(), getSettings()]);
+  return { products, settings };
+}
+export async function readPage(url: URL): Promise<Page> {
+  const parts = url.pathname.replace(/\/$/, '').split('/').filter(Boolean);
+  const [section, slug] = parts;
+  const search = url.searchParams;
+  if (section === 'admin' && parts.length === 1) return { ...missing(), redirect: '/', redirectStatus: 307 };
+  if ((section === 'perfil' || section === 'comunidade') && parts.length === 2) return { ...missing(), redirect: '/comunidade', redirectStatus: 307 };
+  if (parts.length === 1 && Object.hasOwn(institutional, section)) {
+    const [title, description] = institutional[section];
+    return { view: section, ...meta(title, description, `/${section}`) };
+  }
+  if (section === 'blog' && slug === 'sobre' && parts.length === 2) return { view: 'blog-about', ...meta('Sobre o blog e critérios editoriais', 'Como o Blog ComparaCel produz e revisa guias de compra e comparativos.', '/blog/sobre') };
+  if (section === 'minha-conta' && parts.length === 1) return { view: 'account', ...meta('Minha conta', 'Acesse seus favoritos e suas comparações salvas no Comparacel.', '/minha-conta'), noindex: true, nofollow: true };
+  if (section === 'blog' && parts.length === 1) {
+    const posts = await getPosts();
+    const category = search.get('categoria') || undefined;
+    const rawPage = search.get('pagina') || undefined;
+    const listing = paginateBlogPosts(posts, rawPage, category);
+    if (!listing.valid) return missing();
+    return { view: 'blog', title: listing.page > 1 ? `Artigos — página ${listing.page} | Blog ComparaCel` : 'Blog ComparaCel — escolha com mais clareza', description: 'Guias de compra e comparativos para entender as diferenças entre produtos e escolher com mais clareza.', path: blogArchiveHref(listing.page, category), noindex: !posts.length || Boolean(category), data: { allPosts: posts, search: { categoria: category, pagina: rawPage } } };
+  }
+  if (section === 'blog' && parts.length === 2) {
+    const article = await getArticle(slug);
+    if (!article) return missing();
+    return { view: 'article', title: `${conciseTitle(article.post.title, 47)} | Blog ComparaCel`, description: article.post.description, path: `/blog/${article.post.slug}`, image: article.post.coverUrl, imageAlt: article.post.coverAlt, socialTitle: article.post.title, article: article.post, schemas: [{ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: article.post.title, description: article.post.description, datePublished: article.post.publishAt, dateModified: article.post.updatedAt, author: { '@type': 'Organization', name: article.post.author }, publisher: { '@type': 'Organization', name: 'ComparaCel' }, mainEntityOfPage: absoluteUrl(`/blog/${article.post.slug}`), ...(article.post.coverUrl ? { image: article.post.coverUrl } : {}) }], data: { ...article, renderedIntroduction: renderBlogContent(article.post.introduction, article.post.introductionBlocks), renderedSections: article.post.sections.map(section => ({ ...section, renderedBody: renderBlogContent(section.body, section.blocks) })), allPosts: await getPosts() } };
+  }
+  if (section === 'stories' && parts.length === 1) return { view: 'stories', ...meta('Web Stories: dicas para escolher e comparar', 'Dicas visuais para escolher e comparar produtos antes de comprar.', '/stories'), data: { stories: await getStories() } };
+  if (section === 'marcas' && parts.length === 1) return { view: 'brands', ...meta('Marcas', 'Explore as marcas do Comparacel e compare produtos, fichas técnicas e ofertas.', '/marcas'), data: { brands: await getBrands() } };
+  if (section === 'marca' && parts.length === 2) {
+    const brand = (await getBrands()).find(brand => brand.slug === slug);
+    if (!brand) return missing();
+    return { view: 'catalog', ...meta(`Produtos ${brand.name}`, `Compare produtos ${brand.name}, confira fichas técnicas e encontre ofertas no Comparacel.`, `/marca/${brand.slug}`), ...await shell(), data: { defaultBrand: brand.name }, schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Marcas', path: '/marcas' }, { name: brand.name, path: `/marca/${brand.slug}` }])] };
+  }
+  if (section === 'comunidade' && parts.length === 1) {
+    const comparisons = await getComparisons();
+    return { view: 'community', ...meta('Comparações de produtos: modelos e diferenças', 'Explore comparações reais entre celulares, notebooks, TVs e eletrodomésticos. Confira preços e diferenças dos produtos mais comparados.', '/comunidade'), data: { initial: { comparisons: comparisons.slice(0,24), total: comparisons.length, hasMore: comparisons.length > 24 } } };
+  }
+  if (section === 'mais-acessados' && parts.length === 1) return { view: 'popular', ...meta('50 produtos mais acessados', 'Conheça os 50 produtos com mais visitas no ComparaCel. Veja preços, explore as fichas técnicas e compare os seus favoritos.', '/mais-acessados'), data: { products: await getPopularProducts() } };
+  if (section === 'produto' && parts.length === 2) {
+    const result = preview() ? await resolveProduct(slug) : await (async () => {
+      const { readServerProduct, readMergedProductDestination } = await import('../../../lib/server-product');
+      let product = await readServerProduct(slug);
+      if (!product) { const id = await readMergedProductDestination(slug); if (id) product = await readServerProduct(id); }
+      return product ? { product, redirected: publicProductSlug(product.id) !== slug } : null;
+    })();
+    if (!result) return missing();
+    const product = result.product;
+    const path = `/produto/${publicProductSlug(product.id)}`;
+    if (result.redirected) return { ...missing(), redirect: path, redirectStatus: 308 };
+    let alternatives: Product[] = [], history: PriceHistoryPoint[] = [], historyUnavailable = false;
+    if (!preview()) {
+      alternatives = await (await import('../../../lib/server-comparison-candidates')).comparisonCandidates(product);
+    }
+    try { history = await getProductHistory(product.id); } catch { historyUnavailable = true; }
+    return { view: 'product', ...meta(product.identityReviewRequired ? 'Produto: identificação em revisão' : uniqueProductSearchTitle(product, await getProducts()), product.identityReviewRequired ? 'A identificação do modelo desta ficha está em revisão. Consulte outros produtos e compare modelos com identificação consistente.' : productDescription(product), path), noindex: product.identityReviewRequired, image: product.imageUrl, imageAlt: product.imageAlt, data: { slug: product.id, product, alternatives, history, historyUnavailable }, products: [product, ...alternatives], schemas: [...(!product.identityReviewRequired ? [productSchema(product)] : []), breadcrumbs([{ name: 'Início', path: '/' }, { name: categoryNames[product.category] ?? 'Catálogo', path: `/${product.category}` }, { name: product.name, path }])] };
+  }
+  if (section === 'comparar' && parts.length <= 2) {
+    const catalog = await shell();
+    if (!slug) return { view: 'comparison', ...meta('Comparar produtos', 'Escolha dois produtos e compare suas fichas técnicas, diferenças e ofertas lado a lado no Comparacel.', '/comparar'), ...catalog };
+    const ids = slug.split('-vs-');
+    if (ids.length !== 2 || ids[0] === ids[1] || slug.length > 810 || !/^[a-z0-9-]+$/.test(slug)) return missing();
+    const pair = preview() ? await Promise.all(ids.map(id => resolveProduct(id).then(result => result?.product))) : await (await import('../../../lib/server-catalog')).getComparisonPair(slug).then(pair => pair ? [pair.a, pair.b] : []);
+    const [a, b] = pair;
+    if (!a || !b || a.id === b.id || a.category !== b.category) return missing();
+    const canonicalSlug = comparisonSlug([a.id, b.id]);
+    if (slug !== canonicalSlug) return { ...missing(), redirect: `/comparar/${canonicalSlug}`, redirectStatus: 308 };
+    let seo: SeoFields | null = null;
+    if (!preview()) seo = await (await import('../../../lib/seo-content')).readComparisonSeo(`/comparar/${canonicalSlug}`);
+    const metadata = comparisonMetadata(a,b,`/comparar/${canonicalSlug}`,seo?.metaDescription || `Compare ${a.name} e ${b.name}: diferenças verificáveis nas especificações cadastradas e ofertas das lojas.`);
+    return { view: 'comparison', title: `${metadata.title} | Comparacel`, description: String(metadata.description), path: `/comparar/${canonicalSlug}`, image: a.imageUrl, imageAlt: a.imageAlt, noindex: !comparisonIndexable(a,b), products: [a,b], settings: catalog.settings, data: { slug: canonicalSlug, seo, initialPair: [a,b] }, schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Comparar produtos', path: '/comparar' }, { name: `${a.name} vs ${b.name}`, path: `/comparar/${canonicalSlug}` }]), { '@context': 'https://schema.org', '@type': 'ItemList', name: `${a.name} vs ${b.name}`, itemListElement: [a,b].map((product,index) => ({ '@type': 'ListItem', position: index+1, name: product.name, url: absoluteUrl(`/produto/${publicProductSlug(product.id)}`) })) }] };
+  }
+  if (section === 'catalogo' && parts.length === 1) {
+    const catalog = await shell();
+    const category = search.get('categoria') || undefined;
+    const name = catalog.settings!.categories.find(item => item.id === category)?.name;
+    const q = search.get('q') || '', store = search.get('loja') || '';
+    if (name && !q && !store) return { ...missing(), redirect: `/${category}`, redirectStatus: 308 };
+    return { view: 'catalog', ...meta(name || 'Catálogo de produtos', name ? `Compare ${name}: fichas técnicas, preços e ofertas no Comparacel.` : 'Explore celulares, notebooks, TVs e eletrodomésticos. Compare fichas técnicas e ofertas no Comparacel.', name ? `/${category}` : '/catalogo'), ...catalog, noindex: Boolean(q || store), data: { defaultCategory: name ? category : 'todas', defaultSearch: q, defaultStore: store } };
+  }
+  return missing();
+}
+
+export async function readCategoryPage(category: string, rawPage?: string): Promise<Page> {
+  const catalog = await shell();
+  const name = catalog.settings!.categories.find(item => item.id === category)?.name;
+  const listing = categoryProductPage(catalog.products!, category, rawPage);
+  if (!name || !listing) return missing();
+  if (rawPage === '1') return { ...missing(), redirect: `/${category}`, redirectStatus: 308 };
+  const heading = categoryHeading(category, name), path = categoryPagePath(category, listing.page);
+  const neighbours = [...new Set([1, ...Array.from({length:5},(_,i) => listing.page+i-2), listing.pages])].filter(page => page>0 && page<=listing.pages).sort((a,b) => a-b);
+  return { view: 'catalog', ...meta(listing.page > 1 ? `${name}: página ${listing.page} de produtos` : heading, category === 'celulares' ? 'Compare celulares por modelo, preços e especificações cadastradas de tela, câmeras, memória e bateria. Consulte versões e ofertas de cada loja.' : `Compare ${name}: modelos, especificações cadastradas e ofertas das lojas. Confira a versão e as condições antes de comprar.`, path), ...catalog, products: listing.products, noindex: listing.total === 0, data: { defaultCategory: category, initialPage: { products: listing.products, total: listing.total, heading } }, pagination: listing.pages > 1 ? neighbours.map(page => ({ href: categoryPagePath(category,page), label: String(page), current: page === listing.page })) : [], editorial: { heading: category === 'celulares' ? 'Como comparar celulares para o seu uso' : `Como comparar ${name.toLocaleLowerCase('pt-BR')}`, paragraphs: category === 'celulares' ? ['Comece pelos modelos e pela versão: capacidade de armazenamento, memória e conectividade podem mudar entre anúncios da mesma linha. Abra a ficha de cada celular e selecione dois produtos para comparar lado a lado.', 'Confira o tamanho e a resolução da tela, o processador, as câmeras e a bateria quando essas informações estiverem cadastradas. Mais megapixels ou uma bateria de maior capacidade, isoladamente, não comprovam melhor qualidade de foto ou maior autonomia.', 'O preço anunciado pode depender da forma de pagamento. Verifique disponibilidade, frete e condições na loja antes de concluir a compra.'] : ['Confira o modelo e a versão de cada oferta antes de comparar preços. As fichas mostram as informações cadastradas; capacidade, tamanho e voltagem podem variar entre versões da mesma linha.', 'O preço anunciado pode depender da forma de pagamento. Verifique disponibilidade, frete e condições na loja antes de concluir a compra.'] }, schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name, path }]), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: heading, url: absoluteUrl(path), mainEntity: { '@type': 'ItemList', itemListElement: listing.products.map((product,index) => ({ '@type': 'ListItem', position: (listing.page-1)*24+index+1, name: product.name, url: absoluteUrl(`/produto/${publicProductSlug(product.id)}`) })) } }] };
+}

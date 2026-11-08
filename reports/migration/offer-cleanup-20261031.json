@@ -1,0 +1,47 @@
+{
+  "module": "unavailable-offer-cleanup",
+  "implementation": "native-go-command",
+  "differentialOracle": "lib/admin-unavailable-cleanup.ts",
+  "differentialCasesPassed": 202,
+  "postgresTestsPassed": [
+    "dry-run-without-writes",
+    "bounded-pagination",
+    "atomic-product-and-audit",
+    "cache-outbox-and-projection",
+    "idempotent-replay",
+    "concurrent-offer-recovery"
+  ],
+  "stagingDryRun": {
+    "snapshot": "7d5e45748bf921e85854b7c16ae276038a6498a1a5b197d7b94d4d432560a307",
+    "completedAt": "2026-10-31T15:33:43.020667291Z",
+    "scanned": 8402,
+    "productsChanged": 0,
+    "removed": 0,
+    "dryRun": true
+  },
+  "applyWithWritesDisabledRejected": true,
+  "queuedExecution": {
+    "handlerEnabledByDefault": false,
+    "concurrentEnqueuesTested": 8,
+    "workerConcurrencyTested": 2,
+    "fixedClockAcrossPages": true,
+    "continuationDeduplicated": true,
+    "replayAfterSchedulingPassed": true,
+    "expiredLeaseRecoveryPassed": true,
+    "cacheInvalidationDrained": true
+  },
+  "rollbackFixture": {
+    "postgresToMySQLPassed": true,
+    "cleanupAuditsPreserved": true,
+    "laravelConfirmedExpiredOfferAbsent": true,
+    "raceDetector": true
+  },
+  "productionScheduleChanged": false,
+  "productionCutoverPerformed": false,
+  "limits": [
+    "nonstandard date strings and unsupported malformed input refused",
+    "per-product transactions retain previous commits after interruption",
+    "previous Next cron remains active until an explicit single-writer cutover",
+    "failed jobs remain available for inspection; no automatic reset"
+  ]
+}

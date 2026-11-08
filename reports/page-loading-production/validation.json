@@ -1,0 +1,71 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/",
+      "width": 1440,
+      "status": 200
+    },
+    {
+      "path": "/catalogo",
+      "width": 1440,
+      "status": 200
+    },
+    {
+      "path": "/produto/apple-iphone-16-128-gb-ultramarine-distribuidor-autorizado",
+      "width": 1440,
+      "status": 200
+    },
+    {
+      "path": "/",
+      "width": 390,
+      "status": 200
+    },
+    {
+      "path": "/catalogo",
+      "width": 390,
+      "status": 200
+    },
+    {
+      "path": "/produto/apple-iphone-16-128-gb-ultramarine-distribuidor-autorizado",
+      "width": 390,
+      "status": 200
+    },
+    {
+      "path": "/",
+      "width": 320,
+      "status": 200
+    },
+    {
+      "path": "/catalogo",
+      "width": 320,
+      "status": 200
+    },
+    {
+      "path": "/produto/apple-iphone-16-128-gb-ultramarine-distribuidor-autorizado",
+      "width": 320,
+      "status": 200
+    }
+  ],
+  "imageChecks": [
+    {
+      "width": 1440,
+      "images": 21,
+      "loaded": 21
+    },
+    {
+      "width": 390,
+      "images": 18,
+      "loaded": 18
+    },
+    {
+      "width": 320,
+      "images": 18,
+      "loaded": 18
+    }
+  ],
+  "hydrationErrors": [],
+  "anonymousSession": true,
+  "googleRedirect": true,
+  "interactiveGoogleLogin": "requires user account"
+}

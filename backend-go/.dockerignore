@@ -1,0 +1,7 @@
+.env*
+var
+reports
+**/*_test.go
+tests
+benchmarks
+.git

@@ -1,0 +1,58 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    },
+    {
+      "path": "/catalogo?q=Modelo",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    },
+    {
+      "path": "/produto/phone-0",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    },
+    {
+      "path": "/comparar/phone-0-vs-phone-1",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    },
+    {
+      "path": "/blog/guia-0",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    }
+  ],
+  "requests": [
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW"
+  ],
+  "noscript": true,
+  "adsTxt": true,
+  "errors": [],
+  "externalProviders": "stubbed to avoid test conversions"
+}

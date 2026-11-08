@@ -1,0 +1,62 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageLoadingShell from '../components/PageLoadingShell.astro';
+import Header from '../components/svelte/Header.svelte';
+import Home from '../components/svelte/Home.svelte';
+import SelectionDock from '../components/svelte/SelectionDock.svelte';
+import Footer from '../components/svelte/Footer.svelte';
+
+
+import { getHomeProducts, homeSelection, money, siteLink } from '../lib/catalog';
+import { pageCacheControl } from '../lib/cache-headers';
+
+let products = [] as Awaited<ReturnType<typeof getHomeProducts>>;
+let available = true;
+try { products = await getHomeProducts(); } catch { available = false; Astro.response.status = 503; Astro.response.headers.set('Retry-After', '60'); }
+// Home uses Layout.astro, which sets no headers, so the rule is applied here.
+// A failed catalog read above leaves status 503 and must not be cached.
+Astro.response.headers.set('Cache-Control', pageCacheControl({ view: 'home', status: available ? 200 : 503 }));
+Astro.response.headers.append('Vary', 'Accept-Encoding');
+const featured = homeSelection(products);
+const pool = [...featured];
+const used = new Set(pool.map(product => product.id));
+const groups = new Map<string, typeof products>();
+for (const product of products) {
+  if (used.has(product.id)) continue;
+  const group = groups.get(product.category) || [];
+  group.push(product);
+  groups.set(product.category, group);
+}
+// Mix categories instead of filling the homepage with the cheapest single category.
+for (let offset = 0; pool.length < 72; offset++) {
+  let added = false;
+  for (const group of groups.values()) {
+    const product = group[offset];
+    if (!product || used.has(product.id)) continue;
+    pool.push(product); used.add(product.id); added = true;
+    if (pool.length === 72) break;
+  }
+  if (!added) break;
+}
+const phones = featured.filter(p => p.category === 'celulares').slice(0, 2);
+const pair = phones.length === 2 ? phones : featured.filter(p => p.category === featured[0]?.category).slice(0, 2);
+const notebook = featured.find(p => p.category === 'notebooks');
+const headphones = featured.find(p => p.category === 'fones-de-ouvido');
+const categories = [
+  { label: 'Celulares', icon: 'phone', href: '/celulares', active: true },
+  { label: 'Notebooks', icon: 'laptop', href: '/notebooks' },
+  { label: 'TVs', icon: 'tv', href: '/televisoes' },
+  { label: 'Fones', icon: 'headphones', href: '/fones-de-ouvido' },
+  { label: 'Eletrodomésticos', icon: 'appliance', href: '/catalogo' },
+  { label: 'Smartwatches', icon: 'watch', href: '/smartwatches' },
+  { label: 'Consoles', icon: 'game', href: '/consoles-e-controles' },
+  { label: 'Casa Inteligente', icon: 'home', href: '/rede-e-conectividade' },
+  { label: 'Informática', icon: 'chip', href: '/computadores' },
+  { label: 'Áudio e vídeo', icon: 'headphones', href: '/audio-e-video' },
+  { label: 'Periféricos', icon: 'mouse', href: '/perifericos' },
+  { label: 'Ver mais', icon: 'more', href: '/catalogo' },
+];
+const listData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: pool.slice(0,24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: p.href, name: p.name })) }).replaceAll('<', '\\u003c');
+---
+<Layout title="Comparacel — compare preços e escolha sua próxima compra" description="Compare preços de celulares, notebooks, TVs e muito mais. Veja ofertas de diferentes lojas e compare fichas técnicas lado a lado no Comparacel.">
+<Header client:load /><PageLoadingShell /><Home client:load {featured} {pool} {pair} {notebook} {headphones} {categories} {available} /><Footer /><SelectionDock client:load /><script type="application/ld+json" set:html={listData} /></Layout>

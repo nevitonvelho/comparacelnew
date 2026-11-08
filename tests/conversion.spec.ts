@@ -35,7 +35,8 @@ test('oferta do card preserva URL e registra uma impressão e um clique por inte
   await page.keyboard.press('Enter');
   expect(await events(page, 'affiliate_click')).toHaveLength(2);
   expect((await events(page, 'affiliate_click'))[1].page_type).toBe('search');
-  await page.getByRole('combobox', { name: 'Ordenar', exact: true }).selectOption('price');
+  await page.getByRole('combobox', { name: 'Ordenar', exact: true }).click();
+  await page.getByRole('option', { name: 'Menor preço', exact: true }).click();
   await expect.poll(async () => (await events(page, 'offer_view')).filter(item => item.offer_id === id && item.product_id === productId).length).toBe(1);
 });
 
@@ -53,11 +54,18 @@ test('produto mostra compra, transparência e FAQ; barra mobile cede espaço à 
   const offerId = await page.locator('.detail-purchase-actions a[data-affiliate-link]').getAttribute('data-offer-id');
   await page.locator('#ofertas-produto').scrollIntoViewIfNeeded();
   await expect.poll(async () => (await events(page, 'offer_view')).filter(item => item.offer_id === offerId).length).toBe(1);
-  await page.locator('#duvidas-produto summary').first().click();
-  await expect(page.locator('#duvidas-produto details').first()).toHaveAttribute('open', '');
+  await page.locator('.market-offers-list').screenshot({path:'test-results/cro-offers-mobile.png'});
+  await page.locator('#historico-produto').screenshot({path:'test-results/cro-history-mobile.png'});
+  await page.setViewportSize({width:1440,height:1000});
+  await page.locator('.market-offers-list').screenshot({path:'test-results/cro-offers-desktop.png'});
+  await page.locator('#historico-produto').screenshot({path:'test-results/cro-history-desktop.png'});
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#duvidas-produto').getByRole('button').first().click();
+  await expect(page.locator('#duvidas-produto').getByRole('button').first()).toHaveAttribute('aria-expanded', 'true');
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow at ${width}px`).toBe(true);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Adicionar à comparação', exact: true }).click();
@@ -81,6 +89,7 @@ test('comparação oferece escolha orientada por dados e eventos sem duplicaçã
   expect(await events(page, 'comparison_view')).toHaveLength(1);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow at ${width}px`).toBe(true);
   }
 });

@@ -1,0 +1,49 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    },
+    {
+      "path": "/catalogo",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    },
+    {
+      "path": "/produto/apple-iphone-16-128-gb-ultramarine-distribuidor-autorizado",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": true
+    },
+    {
+      "path": "/blog",
+      "gtm": 1,
+      "adsense": 1,
+      "pageViews": 1,
+      "affiliateEvents": false
+    }
+  ],
+  "requests": [
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW",
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3752361675797235",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-PN53J4BW"
+  ],
+  "noscript": true,
+  "adsTxt": true,
+  "errors": [],
+  "externalProviders": "stubbed to avoid test conversions"
+}

@@ -1,91 +1,71 @@
 # ComparaCel
 
-Next.js com catálogo, filtro por marca, busca e comparação de fichas técnicas. Sem blog.
+Astro SSR com interface Svelte, daisyUI e fonte Manrope: catálogo, filtros,
+comparação de fichas técnicas, blog e Web Stories.
+As APIs executam em `server/api`, no próprio processo Astro, com backend Go.
+A configuração de publicação está em [docs/astro-production.md](docs/astro-production.md).
 
 ## Desenvolvimento
 
 ```sh
 npm install
-cp .env.example .env.local
+npm install --prefix frontend-astro
+cp frontend-astro/.env.example frontend-astro/.env
 npm run dev
 ```
 
-A configuração pública do projeto `comparacel` já está em `.env.example`.
-O catálogo lê apenas produtos ativos do Firestore, em páginas de 100 registros.
-Não usa produtos fictícios quando o banco está vazio ou indisponível.
-Analytics está desativado por padrão; a inicialização opcional só ocorre no navegador
-quando `NEXT_PUBLIC_FIREBASE_ANALYTICS_ENABLED=true`.
+Os adaptadores de catálogo, imagens e dados acessam o backend Go. Configure
+`LARAVEL_BACKEND_URL` e o token privado `LARAVEL_API_TOKEN` no ambiente do servidor.
+Não há produtos fictícios quando o banco está vazio ou indisponível.
 
-## Firebase
+## Serviços atuais e compatibilidade
 
-Crie o Cloud Firestore no console do projeto `comparacel`, se ainda não existir.
-As regras permitem leitura pública dos produtos ativos e bloqueiam escrita pelo navegador.
-As outras coleções são acessíveis apenas ao servidor via Admin SDK.
-Para publicar as regras, com a Firebase CLI instalada e autenticada:
+- Site público: Astro SSR com interface Svelte; login Google e sessão pelo backend Go.
+- Administração: painel servido pelo backend Go em `https://gerencia.comparacel.com.br/painel`.
+- Persistência e arquivos: adaptadores `lib/laravel-database.ts` e `lib/laravel-storage.ts`.
+- APIs do site: `server/api`, executando no próprio processo Astro.
+- Hospedagem: servidor Hetzner, conforme [docs/hetzner-frontend.md](docs/hetzner-frontend.md)
+  e [docs/astro-production.md](docs/astro-production.md). A Vercel não é mais usada;
+  `vercel.json`, `next.config.ts` e `postcss.config.mjs` foram removidos na migração.
+- Analytics do site: Google Tag Manager. A inicialização antiga do Firebase Analytics foi removida.
+- Aplicativo móvel: descontinuado. O projeto Flutter, as rotas `server/api/mobile*`,
+  `lib/mobile-sessions.ts`, a página `/entrar-app` e o SDK cliente `firebase` foram
+  removidos. O pacote `firebase-admin` permanece porque `lib/firebase/admin.ts` ainda
+  verifica tokens de sessão e porque `Timestamp`/`FieldPath` são usados na camada de
+  dados; o armazenamento em si é o backend Go.
 
-```sh
-firebase deploy --only firestore --project comparacel
-```
+Os nomes `laravel-*` e as variáveis `LARAVEL_BACKEND_URL` e `LARAVEL_API_TOKEN` são
+legado da migração e hoje endereçam o backend Go. Onde este documento menciona
+Laravel, trata-se desse serviço, não de uma aplicação PHP. O Laravel foi retirado
+da produção em 01/11/2026; o registro está em
+`reports/migration/laravel-removal-20261101.json`. O overlay `deploy/laravel-admin`
+e os testes diferenciais contra PHP também foram removidos; o Go passa a ser
+verificado apenas pelos próprios testes. O histórico do Git preserva o overlay
+caso alguma divergência precise ser investigada depois.
 
-Este comando publica regras; não publica o site. O painel administrativo está em `/admin` e usa APIs protegidas no servidor.
+O módulo `lib/firebase/admin.ts` mantém os nomes usados pelos serviços existentes,
+mas `getAdminDatabase()` e `getAdminBucket()` delegam ao backend Go. Tipos, timestamps,
+IDs e URLs históricos ainda são reconhecidos para preservar os registros migrados.
 
-## Migração do Django
-
-A exportação preserva produtos, atributos dinâmicos, notas, destaques, ofertas,
-histórico, marcas, categorias, lojas e comparações. Não inclui blog, usuários ou senhas.
-O Django permanece intacto. Os arquivos em `data/` não entram no Git.
-
-```sh
-/home/neviton/code/comparacel/venv/bin/python -B scripts/export-django.py
-node scripts/import-firestore.mjs
-```
-
-A simulação gera `data/firestore-import.json`, sem gravar no Firebase.
-Os preços resumidos são armazenados em centavos. Os campos originais e as relações
-por IDs antigos são preservados, e as fichas completas ficam dentro de cada produto.
-A interface atual mostra apenas um resumo das especificações.
-
-Para importar, configure `GOOGLE_APPLICATION_CREDENTIALS` com o caminho de uma
-credencial administrativa local e execute:
-
-```sh
-node scripts/import-firestore.mjs data/django-export.json --write
-```
-
-A importação usa IDs estáveis e cria documentos sem sobrescrever documentos existentes.
-Se falhar parcialmente, pode ser executada novamente; os já existentes são ignorados.
-Imagens preservam o caminho original em `imagePath` e são migradas ao Storage pelo script abaixo.
-Links de ofertas originais são preservados; as tags de afiliado configuradas no Django
-não são aplicadas por este importador.
+As configurações de deploy de regras Firestore/Storage, emuladores e scripts de
+escrita antigos foram removidos. Não execute deploy de regras por este repositório.
+Exports históricos privados em `data/` e ferramentas de exportação para recuperação
+foram preservados; eles não participam do build ou do atendimento do site.
 
 ## Validação
 
 ```sh
+npm test
 npm run lint
-npx tsc --noEmit
-npx next build --webpack
+npm run typecheck
+npm run build
 ```
 
 ## Imagens
 
-As 245 imagens originais foram migradas ao bucket `comparacel.firebasestorage.app`.
-Cada produto contém `imageUrl` e `imageStoragePath`; os cards e as fichas técnicas
-carregam a foto pelo `next/image`, com proporção preservada, carregamento sob demanda
-e indicação de imagem indisponível em caso de falha.
-
-```sh
-node scripts/migrate-images.mjs
-# Com GOOGLE_APPLICATION_CREDENTIALS configurada:
-node scripts/migrate-images.mjs --upload
-```
-
-A primeira etapa baixa e valida as imagens públicas do Django em `data/media/`.
-A segunda envia os arquivos sem sobrescrever objetos existentes e atualiza apenas
-os campos de imagem no Firestore. O relatório local fica em `data/images-manifest.json`.
-Arquivos e relatório ficam fora do Git. URLs de download permitem acesso às fotos
-sem autenticação. `storage.rules` contém regras para leitura pública somente em
-`products/`, com escrita pelo navegador bloqueada; o arquivo ainda precisa ser
-publicado caso essa forma de acesso ao Storage seja utilizada.
+As imagens cadastradas são servidas pela API Go ou pelas URLs HTTPS das lojas.
+URLs antigas do Storage continuam reconhecidas pelos adaptadores que localizam as
+cópias migradas. Não há upload do site para Firebase Storage.
 
 ## Navegação e comparações
 
@@ -106,11 +86,11 @@ A logo original é usada em `public/brand/comparacel.png`, sem alterar o arquivo
 
 ```sh
 npm test
-# Com o servidor em localhost:3000 e conexão ao Firebase:
+# Com o servidor em 127.0.0.1:4321 e o backend Go configurado:
 npm run test:e2e
 ```
 
-Os testes de navegador consultam o catálogo real sem escrever no Firebase.
+Os testes de navegador consultam o catálogo pelo backend Go.
 Verificam troca de seleção, comparação, navegação, persistência na sessão,
 filtros por categoria e largura da página em uma tela de 390px.
 
@@ -124,13 +104,13 @@ rolagem; filtro de diferenças; ofertas lado a lado e compartilhamento do link.
 A troca de produto na página compartilhável atualiza a URL e salva a nova seleção.
 Grupos explicitamente cadastrados são preservados. O grupo genérico de importação
 “Especificações” é organizado na interface por características de tela, desempenho,
-câmeras, conectividade, energia, software e demais campos, sem alterar o Firestore.
+câmeras, conectividade, energia, software e demais campos, sem alterar os dados armazenados.
 Seções aparecem conforme as características disponíveis na categoria comparada.
 As notas e preços exibidos são os existentes no cadastro; não são importados da referência.
 
 ## Login, favoritos e comparações salvas
 
-O login usa o provedor Google já ativado no Firebase Authentication. O cabeçalho
+O login do site usa Google OAuth e sessão do backend Go. O cabeçalho
 mostra “Entrar com Google” ou “Minha conta”. O login é solicitado também ao clicar
 em um botão de gostar ou salvar sem sessão. Cancelamento, popup bloqueado e falhas
 de rede são tratados com mensagens na interface.
@@ -140,24 +120,14 @@ de rede são tratados com mensagens na interface.
 - Comparações: gostar e salvar são independentes, com remoção pelo mesmo botão.
 
 Os itens ficam em `users/{uid}/likedProducts`, `likedComparisons` e `savedComparisons`,
-com acompanhamento em tempo real. A interface não mostra o cache de outro UID ao
-trocar de conta ou sair. As regras restringem acesso ao dono da conta, validam
+com atualização pela API Go. A interface não mostra o cache de outro UID ao
+trocar de conta ou sair. As políticas da API restringem acesso ao dono da conta, validam
 produtos ativos e exigem dois produtos diferentes da mesma categoria nas comparações.
 Os documentos armazenam referências aos produtos e data de criação; não guardam
 cópias de tokens, senhas ou dados do perfil Google.
 
-Para publicar em outro domínio, adicione esse domínio à lista de domínios autorizados
-no Firebase Authentication. `localhost` já está autorizado no projeto atual.
-
-```sh
-npm run test:rules
-```
-
-Este teste usa Java 21 e o emulador Firestore com o projeto de demonstração
-`demo-comparacel`, sem tocar nos dados reais. Verifica acesso do dono, isolamento
-entre usuários, bloqueio de visitantes, campos permitidos, pares válidos e remoção.
-A regra publicada antes desta mudança está guardada localmente em
-`data/firestore-rules-before-accounts.json`.
+Os domínios e retornos OAuth do site são configurados no backend Go e no projeto
+Google OAuth.
 
 ### Comparações automáticas e conta privada
 
@@ -169,10 +139,11 @@ Páginas de produto e pares de comparação exibem visitas e o total agregado de
 
 `POST /api/engagement` valida produtos ativos e compatibilidade do par, conta por transação e devolve apenas totais. Um cookie assinado, HttpOnly e SameSite=Lax identifica o navegador; a mesma página só registra outra visita após 30 minutos. Pares invertidos compartilham o contador. Sem cookie (ou após apagá-lo), o navegador será considerado novo; este contador não pretende identificar pessoas únicas nem bloquear automação sofisticada.
 
-O servidor precisa de credenciais Firebase Admin (`GOOGLE_APPLICATION_CREDENTIALS` localmente ou `FIREBASE_SERVICE_ACCOUNT_JSON` nos segredos da hospedagem) e `VIEWS_COOKIE_SECRET` aleatório e estável. Nunca use o prefixo `NEXT_PUBLIC_` nesses segredos. A configuração local já usa a credencial fornecida. Em produção, configure essas variáveis antes de publicar.
-
-Os favoritos continuam privados. A API usa consultas agregadas de `likedProducts`/`likedComparisons` com os índices definidos em `firestore.indexes.json`. Recibos de deduplicação privados expiram em sete dias pelo campo `visitors.expiresAt`; a política TTL está no mesmo arquivo. Os totais não expiram. Rode `firebase deploy --only firestore:indexes --project comparacel` ao configurar outro ambiente. Se o servidor ou os índices estiverem indisponíveis, a interface informa a indisponibilidade em vez de mostrar números falsos.
-
+A API usa o token privado do backend Go e um `VIEWS_COOKIE_SECRET` aleatório
+e estável. Os favoritos e recibos de deduplicação são persistidos no PostgreSQL do
+backend Go (o MySQL permanece apenas nas ferramentas de restauração de snapshot), com
+validação e contagem transacional no servidor. Os totais não expiram. Uma falha no
+backend aparece como indisponibilidade, sem apresentar números inventados.
 
 ### Reações da comunidade e selos
 
@@ -184,7 +155,7 @@ Os selos refletem a opinião da comunidade, separados do termômetro de interess
 
 `reactionStats` é público e contém somente contagens. Os votos em `users/{uid}/reactions` só podem ser lidos pelo titular; contagens, votos e limites não aceitam escritas diretas do navegador. Os limites em `reactionBudgets` ficam privados. As regras precisam ser publicadas ao configurar outro ambiente. Os testes do emulador verificam concorrência, troca, retirada, limites, expiração da janela e isolamento. A proteção limita abuso por conta; múltiplas contas ainda exigiriam moderação e controles adicionais se houver ataques coordenados.
 
-A interface usa `@remixicon/react` por meio de `app/components/icons.tsx`. As reações usam os ícones de rosto triste, feliz e sorridente, com as mesmas formas no indicador e nos botões. Ícones decorativos ficam ocultos para leitores de tela; os botões têm rótulos e estado `aria-pressed`.
+A interface usa `@remixicon/react` por meio de `ui/components/icons.tsx`. As reações usam os ícones de rosto triste, feliz e sorridente, com as mesmas formas no indicador e nos botões. Ícones decorativos ficam ocultos para leitores de tela; os botões têm rótulos e estado `aria-pressed`.
 
 ### Índice Comparacel (1 a 10)
 
@@ -204,9 +175,15 @@ O registro ocorre junto à transação do contador de visitas. Cada navegador co
 
 ### SEO, sitemap e Google Tag Manager
 
-O container do projeto Django (`GTM-PN53J4BW`) foi reaproveitado. `NEXT_PUBLIC_GTM_ID` permite trocá-lo e `NEXT_PUBLIC_SITE_URL` define o domínio canônico (padrão `https://comparacel.com.br`). O script e o fallback sem JavaScript estão no layout. A navegação interna envia `comparacel_page_view` ao `dataLayer`, com caminho, URL e título; configurar esse evento como gatilho no painel do GTM depende das tags do container. O Firebase Analytics continua opcional e desativado por padrão.
+O container do projeto Django (`GTM-PN53J4BW`) foi reaproveitado. `NEXT_PUBLIC_GTM_ID` permite trocá-lo e `NEXT_PUBLIC_SITE_URL` define o domínio canônico (padrão `https://comparacel.com.br`). O script e o fallback sem JavaScript estão no layout. A navegação interna envia `comparacel_page_view` ao `dataLayer`, com caminho, URL e título; configurar esse evento como gatilho no painel do GTM depende das tags do container. O Firebase Analytics foi removido do site.
 
-Produtos, categorias e comparações recebem conteúdo inicial pelo servidor, além de título, descrição, canonical, Open Graph e Twitter. O catálogo público usa cache em memória de 60 segundos; somente campos públicos normalizados são enviados ao navegador. Produtos inativos e pares inválidos retornam 404. Pares invertidos redirecionam permanentemente para a ordem canônica. O servidor da hospedagem precisa das credenciais Firebase Admin já documentadas.
+No Astro, `SiteIntegrations.astro` atende os dois layouts e lê o GTM do ambiente
+do servidor em runtime. Inclui também o AdSense `ca-pub-3752361675797235` e a
+verificação HTML do Google quando `GOOGLE_SITE_VERIFICATION` estiver configurado.
+Prévias não carregam scripts de marketing. O `ads.txt` mantém o mesmo publisher.
+Validação e auditoria da migração em `docs/svelte-interface.md`.
+
+Produtos, categorias e comparações recebem conteúdo inicial pelo servidor, além de título, descrição, canonical, Open Graph e Twitter. O catálogo público usa cache em memória de 60 segundos; somente campos públicos normalizados são enviados ao navegador. Produtos inativos e pares inválidos retornam 404. Pares invertidos redirecionam permanentemente para a ordem canônica. O servidor da hospedagem usa as credenciais privadas da API Go.
 
 `/sitemap.xml` lista produtos ativos, categorias, marcas e até 5.000 pares válidos já importados/acessados, sem criar todas as combinações possíveis. `/robots.txt` informa o sitemap e bloqueia APIs, administração e conta privada. As fichas possuem JSON-LD de produto, ofertas cadastradas e breadcrumbs, sem apresentar o índice de popularidade como avaliação de compradores. O blog não foi migrado.
 
@@ -219,9 +196,9 @@ Se a propriedade do Search Console usar verificação por HTML, configure `GOOGL
 
 `/admin` oferece métricas agregadas, busca e filtros do catálogo, cadastro/edição de produtos, ativação/desativação, upload de imagens, ofertas por loja, ficha técnica por grupo, pontos positivos/de atenção, nota editorial e campos SEO. Marcas e lojas podem ser cadastradas para uso nas fichas. As categorias existentes são as 11 categorias do catálogo atual. Novos produtos começam como rascunhos e a URL de produtos existentes permanece fixa.
 
-O acesso exige uma conta Google com e-mail verificado e autorização no servidor: configure `ADMIN_EMAILS` com os e-mails autorizados, separados por vírgula, ou atribua a custom claim `admin: true` via Firebase Admin. Sem uma dessas autorizações, o acesso é negado. `ADMIN_EMAILS` nunca deve receber o prefixo `NEXT_PUBLIC_`. O link para administração aparece na conta após a verificação do servidor. Na hospedagem, configure a mesma lista nos segredos do ambiente.
+O acesso exige uma conta Google com e-mail verificado e autorização no servidor: configure `ADMIN_EMAILS` com os e-mails autorizados, separados por vírgula, ou use as permissões administrativas preservadas na base do backend Go. Sem uma dessas autorizações, o acesso é negado. `ADMIN_EMAILS` nunca deve receber o prefixo `NEXT_PUBLIC_`. O link para administração aparece na conta após a verificação do servidor. Na hospedagem, configure a mesma lista nos segredos do ambiente.
 
-Todas as APIs `/api/admin/*` verificam token, revogação e permissão em cada pedido. Escritas também validam origem, campos, referências e limites. As regras do Firestore e Storage continuam bloqueando escritas diretas; somente o servidor autorizado usa o Firebase Admin. Rascunhos, histórico do painel e auditoria não são disponibilizados nas APIs públicas nem no catálogo enviado ao navegador.
+Todas as APIs `/api/admin/*` verificam token, revogação e permissão em cada pedido. Escritas também validam origem, campos, referências e limites. Não há caminho de escrita direta do navegador: o token privado do backend Go fica somente no servidor, e as regras Firestore/Storage que cumpriam esse papel foram removidas junto com a migração. Rascunhos, histórico do painel e auditoria não são disponibilizados nas APIs públicas nem no catálogo enviado ao navegador.
 
 Cada alteração de produto tem uma versão: se outra edição salvou a ficha antes, o servidor responde 409 e pede para reabri-la. A gravação do produto e do registro privado `adminAudit` ocorre na mesma transação. O menor preço disponível é recalculado ao salvar; mudanças de preços conhecidos registram pontos reais em `priceHistory`. Não há exclusão definitiva de produtos no painel.
 
@@ -247,13 +224,13 @@ Em **Admin → Categorias**, cadastre nome e URL da nova categoria. Ela fica dis
 
 ### Usuários e acessos de funcionários
 
-O painel mostra o total de contas cadastradas no Firebase Authentication (incluindo contas desativadas), e **Usuários e acessos** permite buscar por nome/e-mail e atribuir os perfis Usuário, Funcionário ou Administrador. O funcionário precisa entrar com uma conta Google verificada antes de ser listado. Administradores podem atribuir acessos; funcionários recebem somente as permissões selecionadas para visualizar/cadastrar/editar produtos, importar, gerenciar categorias, cadastrar marcas/lojas ou ver o histórico. Todos os funcionários autorizados podem consultar a visão geral e os dados de referência necessários ao painel. A contagem e a lista de usuários ficam restritas a administradores.
+O painel mostra o total de contas cadastradas no backend Go (incluindo contas desativadas), e **Usuários e acessos** permite buscar por nome/e-mail e atribuir os perfis Usuário, Funcionário ou Administrador. O funcionário precisa entrar com uma conta Google verificada antes de ser listado. Administradores podem atribuir acessos; funcionários recebem somente as permissões selecionadas para visualizar/cadastrar/editar produtos, importar, gerenciar categorias, cadastrar marcas/lojas ou ver o histórico. Todos os funcionários autorizados podem consultar a visão geral e os dados de referência necessários ao painel. A contagem e a lista de usuários ficam restritas a administradores.
 
-As permissões são armazenadas em `adminUserAccess/{uid}` e lidas no servidor em cada requisição. A regra padrão do Firestore bloqueia acesso direto pelo navegador. Remover um acesso bloqueia as próximas requisições; atualizar o painel atualiza o menu. Cadastrar, editar ou importar produtos também concede visualização de produtos. Funcionários não podem atribuir roles ou permissões. Administradores definidos por `ADMIN_EMAILS` ou pela claim `admin` são preservados e não podem ser alterados pela interface; nenhum administrador pode alterar o próprio acesso. Alterações de acesso ficam registradas no histórico.
+As permissões são armazenadas em `adminUserAccess/{uid}` e lidas no servidor em cada requisição. As políticas da API Go bloqueiam acesso direto sem autorização. Remover um acesso bloqueia as próximas requisições; atualizar o painel atualiza o menu. Cadastrar, editar ou importar produtos também concede visualização de produtos. Funcionários não podem atribuir roles ou permissões. Administradores definidos por `ADMIN_EMAILS` ou pela claim `admin` são preservados e não podem ser alterados pela interface; nenhum administrador pode alterar o próprio acesso. Alterações de acesso ficam registradas no histórico.
 
 ### Sugestões de comparação no sino
 
-O avatar abre a conta; o sino sugere comparações para usuários logados com base no produto ou categoria visitados e nos favoritos. Cria somente uma sugestão por vez, com pelo menos dez minutos de intervalo e limite de seis por dia. Um único temporizador pendente é cancelado ao sair da página; não há polling, gravações no Firebase ou envio em segundo plano. Abas ocultas não criam novas mensagens. Os candidatos pertencem à mesma categoria e são priorizados pela proximidade de preço e características.
+O avatar abre a conta; o sino sugere comparações para usuários logados com base no produto ou categoria visitados e nos favoritos. Cria somente uma sugestão por vez, com pelo menos dez minutos de intervalo e limite de seis por dia. Um único temporizador pendente é cancelado ao sair da página; não há polling, gravações no servidor ou envio em segundo plano. Abas ocultas não criam novas mensagens. Os candidatos pertencem à mesma categoria e são priorizados pela proximidade de preço e características.
 
 Os avisos ficam no localStorage por usuário e navegador. Marcar como lido remove imediatamente o registro da mensagem, mantendo apenas o contador diário e os IDs necessários para não repetir a sugestão no dia. Avisos não lidos expiram em 48 horas, com limpeza no próximo acesso, retomada da aba ou vencimento do temporizador. O painel abre automaticamente no primeiro aviso do dia; os próximos incrementam o sino. Limpar os dados do navegador reinicia o histórico e o limite.
 
@@ -261,7 +238,7 @@ Os avisos ficam no localStorage por usuário e navegador. Marcar como lido remov
 
 Use **Atualizar apenas o preço** na extensão, com a página do produto aberta. O link de afiliado, a ficha e as outras ofertas são preservados. O preço coletado é salvo com histórico e auditoria.
 
-### Compatibilidade de autenticação na Vercel
+### Compatibilidade de carregamento do Firebase Admin
 
 O override `jwks-rsa > jose = 5.10.0` mantém o carregamento CommonJS usado pelo Firebase Admin compatível com runtimes sem `require(ESM)`. Sem esse ajuste, o carregamento de `firebase-admin/auth` pode falhar com `ERR_REQUIRE_ESM`, antes de atender páginas ou APIs. Referência: https://github.com/firebase/firebase-admin-node/issues/3181. O teste `tests/firebase-runtime.test.mjs` carrega Auth/App Check com `--no-experimental-require-module` e verifica a conversão de uma chave RSA de JWKS para PEM.
 
@@ -275,24 +252,26 @@ Referências oficiais: [conteúdo obrigatório da política de privacidade](http
 
 ### SEO e desempenho no admin
 
-O módulo **SEO e desempenho** requer `seo.manage` (incluída para administradores). Permite diagnosticar produtos e comparações, sincronizar cliques, impressões, CTR e posição do Search Console e gerar sugestões factuais de título, metadescrição, descrição e temas pelo Gemini. A geração não salva conteúdo público: revise e edite os campos antes de clicar em **Aplicar conteúdo revisado**. O histórico permite carregar a versão anterior e reaplicá-la. Mudanças concorrentes são recusadas; preços, nomes, URLs e especificações não são alterados por esse módulo.
+O módulo **SEO e desempenho** requer `seo.manage` (incluída para administradores). Permite diagnosticar produtos e comparações, sincronizar cliques, impressões, CTR e posição do Search Console e gerar sugestões factuais de título, metadescrição, descrição e temas pela OpenAI. A geração não salva conteúdo público: revise e edite os campos antes de clicar em **Aplicar conteúdo revisado**. O histórico permite carregar a versão anterior e reaplicá-la. Mudanças concorrentes são recusadas; preços, nomes, URLs e especificações não são alterados por esse módulo.
 
 O checklist editorial (0–100) avalia campos próprios, descrição, imagem e especificações. As faixas de tamanho são referências internas, não limites de exibição nem notas do Google. O desempenho usa duas janelas consecutivas de 28 dias, com três dias de defasagem e datas do Pacífico. “Bom desempenho” exige 30 impressões, posição até 10 e CTR de 2%; “Oportunidade” usa posição até 20. São critérios de triagem. Ausência de linhas não comprova falta de indexação, e a API retorna principalmente as principais linhas, sem garantia de cobertura completa. Produtos desativados aparecem identificados. Comparações incluem pares conhecidos, personalizados ou encontrados no relatório; uma comparação válida também pode ser aberta pelo caminho canônico.
 
-**Configuração local:** defina `GEMINI_API_KEY`, `GEMINI_MODEL`, `SEARCH_CONSOLE_PROPERTY` e `SEARCH_CONSOLE_CREDENTIALS_FILE` em `.env.local`. O arquivo de credenciais OAuth identifica o aplicativo, mas não substitui o consentimento da conta com acesso à propriedade. Para autorizar somente leitura:
+**Configuração local:** defina `OPENAI_API_KEY`, `OPENAI_MODEL`, `SEARCH_CONSOLE_PROPERTY` e `SEARCH_CONSOLE_CREDENTIALS_FILE` em `.env.local`. O arquivo de credenciais OAuth identifica o aplicativo, mas não substitui o consentimento da conta com acesso à propriedade. Para autorizar somente leitura:
 
 ```sh
 node --env-file=.env.local scripts/connect-search-console.mjs
 ```
 
-Abra o link exibido e autorize a conta com acesso ao site. O assistente usa callback local, `state` e PKCE, valida a propriedade e grava o refresh token e o JSON do cliente em `.env.local`, sem exibir segredos. Reinicie o servidor local. Para clientes OAuth do tipo web, é necessário cadastrar o URI de retorno permitido; prefira cliente desktop para esse assistente. Em produção, configure `SEARCH_CONSOLE_CREDENTIALS_JSON`, `SEARCH_CONSOLE_REFRESH_TOKEN`, `SEARCH_CONSOLE_PROPERTY`, `GEMINI_API_KEY` e `GEMINI_MODEL` como variáveis privadas da hospedagem. O caminho local de credenciais não existe na Vercel. Aplicativos OAuth em teste podem exigir que a conta conste como usuária de teste e seus tokens podem expirar; revise o status no Google Cloud. Uma conta de serviço também é aceita, desde que seu e-mail tenha acesso à propriedade, sem refresh token. Ative a Search Console API no projeto Google Cloud.
+Abra o link exibido e autorize a conta com acesso ao site. O assistente usa callback local, `state` e PKCE, valida a propriedade e grava o refresh token e o JSON do cliente em `.env.local`, sem exibir segredos. Reinicie o servidor local. Para clientes OAuth do tipo web, é necessário cadastrar o URI de retorno permitido; prefira cliente desktop para esse assistente. Em produção, configure `SEARCH_CONSOLE_CREDENTIALS_JSON`, `SEARCH_CONSOLE_REFRESH_TOKEN`, `SEARCH_CONSOLE_PROPERTY`, `OPENAI_API_KEY` e `OPENAI_MODEL` como variáveis privadas da hospedagem. O caminho local de credenciais não existe no servidor de produção. Aplicativos OAuth em teste podem exigir que a conta conste como usuária de teste e seus tokens podem expirar; revise o status no Google Cloud. Uma conta de serviço também é aceita, desde que seu e-mail tenha acesso à propriedade, sem refresh token. Ative a Search Console API no projeto Google Cloud.
 
-O modelo padrão é `gemini-3.1-flash-lite`, configurável por `GEMINI_MODEL`. O Gemini recebe somente dados de produtos e as principais buscas da página, quando disponíveis. Erros e cota são tratados sem aplicar conteúdo. Há intervalo de 30 segundos entre gerações e limite de 30 por conta/dia; sincronizações têm intervalo global de cinco minutos. `adminSeoLimits` guarda esses controles, `adminSeoReports/latest` o último relatório, `adminSeoHistory` as revisões e `seoPages` o conteúdo das comparações. O banco é o adaptador Laravel/MySQL existente. Conteúdo de produto usa os campos existentes e `seo_tags`; metadados sociais derivam dos mesmos títulos/descrições. Os temas são visíveis e não geram páginas de tags ou meta keywords. Publicação invalida os caches, mas a atualização no Google depende de novo rastreamento.
+O modelo padrão é `gpt-5.4-mini`, configurável por `OPENAI_MODEL`. A OpenAI recebe somente dados de produtos e as principais buscas da página, quando disponíveis. Erros e cota são tratados sem aplicar conteúdo. Há intervalo de 30 segundos entre gerações e limite de 30 por conta/dia; sincronizações têm intervalo global de cinco minutos. `adminSeoLimits` guarda esses controles, `adminSeoReports/latest` o último relatório, `adminSeoHistory` as revisões e `seoPages` o conteúdo das comparações. O banco é o adaptador do backend Go, hoje em PostgreSQL. Conteúdo de produto usa os campos existentes e `seo_tags`; metadados sociais derivam dos mesmos títulos/descrições. Os temas são visíveis e não geram páginas de tags ou meta keywords. Publicação invalida os caches, mas a atualização no Google depende de novo rastreamento.
 
-Referências: [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query), [OAuth para apps desktop](https://developers.google.com/identity/protocols/oauth2/native-app), [saídas estruturadas Gemini](https://ai.google.dev/gemini-api/docs/generate-content/structured-output), [tags suportadas pelo Google](https://developers.google.com/search/docs/crawling-indexing/special-tags).
+Referências: [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query), [OAuth para apps desktop](https://developers.google.com/identity/protocols/oauth2/native-app), [saídas estruturadas OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs), [tags suportadas pelo Google](https://developers.google.com/search/docs/crawling-indexing/special-tags).
 
 #### Autorizar Search Console por botão no admin
 
 O botão **Autorizar Search Console**, disponível para administradores, inicia o OAuth no navegador e retorna a **SEO e desempenho**. Para produção é necessário cliente OAuth do tipo **Aplicativo da Web**, com retorno `https://comparacel.com.br/api/admin/seo/oauth/callback`. Configure seu JSON em `SEARCH_CONSOLE_CREDENTIALS_JSON` e um segredo aleatório estável de no mínimo 32 caracteres em `SEARCH_CONSOLE_TOKEN_SECRET`. O cliente Desktop do assistente local não aceita o retorno HTTPS de produção; esse assistente é apenas uma alternativa de desenvolvimento.
 
 O fluxo usa `state` vinculado a cookie HttpOnly/SameSite, PKCE, validade de dez minutos, consumo único do estado e nova verificação de permissão administrativa no retorno. A propriedade é validada antes de salvar. Tokens renováveis são protegidos por AES-256-GCM em `adminSeoConnections/searchConsole`, nunca enviados ao navegador. `adminSeoOAuth` guarda os estados pendentes. Preserve a chave de proteção entre deploys; ao trocá-la será necessário autorizar novamente. **Desconectar** remove a conexão do site e impede novas consultas; a revogação global do consentimento pode ser feita nas configurações da conta Google. Funcionários com `seo.manage` podem usar a conexão, mas não conectar ou desconectar contas.
+
+A geração de textos do sistema utiliza a OpenAI: blog, SEO, revisão automática de SEO e sugestões de correspondência Awin. `OPENAI_MODEL` define o padrão (`gpt-5.4-mini`); `OPENAI_BLOG_MODEL`, `OPENAI_SEO_MODEL` e `OPENAI_AWIN_MODEL` permitem ajustes por módulo. Capas usam `OPENAI_BLOG_IMAGE_MODEL` (`gpt-image-2.5-flare`). A credencial `OPENAI_API_KEY` é privada e não vai para o navegador.

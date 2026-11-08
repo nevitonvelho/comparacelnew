@@ -1,0 +1,110 @@
+{
+  "snapshot": "7d5e45748bf921e85854b7c16ae276038a6498a1a5b197d7b94d4d432560a307",
+  "buildID": "A7eCoIU8Vgh_kFqerHGhQ",
+  "sameBuild": true,
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "equal": true,
+      "laravelSeconds": 280.78443735999997,
+      "goSeconds": 26.880742440000002,
+      "laravelCache": null,
+      "goCache": null
+    },
+    {
+      "path": "/catalogo",
+      "status": 200,
+      "equal": true,
+      "laravelSeconds": 0.1690316190000158,
+      "goSeconds": 0.16848695900000166,
+      "laravelCache": null,
+      "goCache": null
+    },
+    {
+      "path": "/celulares",
+      "status": 200,
+      "equal": true,
+      "laravelSeconds": 0.2972820729999803,
+      "goSeconds": 0.2060413070000359,
+      "laravelCache": "MISS",
+      "goCache": "MISS"
+    },
+    {
+      "path": "/produto/storage-nas-asustor-lockerstor-intel-atom-c3538-8gb-ddr4-12-baias-as6512rd-awin-115463-d7a2a51facfb",
+      "status": 308,
+      "equal": true,
+      "laravelSeconds": 0.008048775999981444,
+      "goSeconds": 0.0065678869999828745,
+      "laravelCache": null,
+      "goCache": null
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "equal": true,
+      "laravelSeconds": 1.7186310229999944,
+      "goSeconds": 1.6810894810000319,
+      "laravelCache": null,
+      "goCache": null
+    },
+    {
+      "path": "/busca",
+      "status": 308,
+      "equal": true,
+      "laravelSeconds": 0.004939254999975674,
+      "goSeconds": 0.003735352999996394,
+      "laravelCache": null,
+      "goCache": null
+    },
+    {
+      "path": "/compare",
+      "status": 308,
+      "equal": true,
+      "laravelSeconds": 0.0032726540000294333,
+      "goSeconds": 0.0017249839999713005,
+      "laravelCache": null,
+      "goCache": null
+    },
+    {
+      "path": "/comparar/pen-drive-lexar-m900-64gb-usb-3-1-ljdm900064g-bnqnu-awin-115463-adaa755ed7df-vs-storage-nas-asustor-lockerstor-intel-atom-c3538-8gb-ddr4-12-baias-as6512rd-awin-115463-d7a2a51facfb",
+      "status": 200,
+      "equal": true,
+      "laravelSeconds": 0.264553917000012,
+      "goSeconds": 0.22372565599996597,
+      "laravelCache": "MISS",
+      "goCache": "MISS"
+    },
+    {
+      "path": "/produto/storage-nas-asustor-lockerstor-intel-atom-c3538-8gb-ddr4-12-baias-p-62185d125bba",
+      "status": 200,
+      "equal": true,
+      "repeatedProductEqual": true,
+      "laravelSeconds": 0.4539732150000054,
+      "goSeconds": 0.6243306710000034,
+      "laravelCache": "MISS",
+      "goCache": "MISS",
+      "laravelCachedHeader": "HIT",
+      "goCachedHeader": "HIT"
+    },
+    {
+      "path": "/comparar",
+      "status": 200,
+      "equal": true,
+      "laravelSeconds": 0.1724843159999582,
+      "goSeconds": 0.19403400899999543,
+      "laravelCache": "MISS",
+      "goCache": "MISS"
+    }
+  ],
+  "network": {
+    "laravel": {
+      "allowed": 176,
+      "blocked": 0
+    },
+    "go": {
+      "allowed": 176,
+      "blocked": 0
+    }
+  }
+}

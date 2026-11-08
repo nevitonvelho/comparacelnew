@@ -1,0 +1,41 @@
+{
+  "scope": "refresh existing mapped Awin offers",
+  "nativeClientParserServiceCommandAndQueue": true,
+  "defaultWorkerEnabled": false,
+  "workerFlag": "AWIN_SYNC_ENABLED",
+  "typescriptDifferential": {
+    "csvProductUrlAndFreshnessCases": 108,
+    "programmeCases": 27,
+    "feedListCases": 44,
+    "refreshCases": 19,
+    "passed": true
+  },
+  "httpTransport": "offline simulated official destinations",
+  "liveProviderRequests": 0,
+  "tests": {
+    "accountProgrammeDestinationBinding": true,
+    "redirectResponseSizeAndGzipValidation": true,
+    "invalidCatalogueDoesNotHideOffers": true,
+    "undefinedStockDoesNotReactivateHiddenOffer": true,
+    "coalescedRequestsAndBoundedCaches": true,
+    "atomicProductHistoryAuditAndSource": true,
+    "replayDoesNotDuplicateHistory": true,
+    "cancelledAndExpiredLeaseRecovery": true,
+    "concurrentRefreshRejected": true,
+    "eightConcurrentEnqueuesOneJob": true,
+    "realQueueWorker": true,
+    "boundedCursorContinuation": true,
+    "providerClientToPostgresWithSimulatedHttp": true
+  },
+  "limits": {
+    "maxSourcesPerRun": 2000,
+    "processingBudgetSeconds": 220,
+    "documentAndWorkerLeaseSeconds": 330,
+    "workerConcurrency": 1,
+    "maxCachedProductFeeds": 5
+  },
+  "intentionalSafetyDifference": "invalid UTF-8 rejects the whole download rather than replacing product identity bytes",
+  "productionModified": false,
+  "cronActivated": false,
+  "notYetNativeEndToEnd": ["interactive product import", "discovery and variant matching workflow", "affiliate link generation workflow", "live provider certification"]
+}

@@ -35,3 +35,9 @@ test('CTAs identify the merchant without inferring a promotion', () => {
   assert.equal(offerCta('Amazon.com.br'), 'Conferir preço na Amazon');
   assert.equal(offerCta('Loja local'), 'Ver oferta em Loja local');
 });
+
+
+test('model identity under review cannot leak back into public cards or purchase links',()=>{
+ const product={identityReviewRequired:true,offers:[offer('active',100)]};
+ assert.equal(hasActiveOffer(product),false);assert.deepEqual(purchaseOffers(product),[]);
+});

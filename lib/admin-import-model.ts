@@ -1,20 +1,27 @@
 import { AdminError, slugify, type AdminSpec } from "./admin-model";
-export type ImportSource = "amazon" | "mercadolivre" | "shopee";
+export type ImportSource = "amazon" | "mercadolivre" | "shopee" | "magalu";
 export type ImportEntry = { buyUrl: string; productUrl: string; externalId: string; kind?: "catalog" | "item" };
-export type CollectedProduct = { highlights?: {kind:"pro"|"con";text:string}[]; priceCondition?: "pix" | "standard"; attempts?: number; name: string; brand: string; description: string; imageUrl: string; price: number | null; specs: AdminSpec[]; externalId: string; buyUrl: string };
+export type CollectedProduct = { catalogProductId?: string; matchDecisionId?: string; highlights?: {kind:"pro"|"con";text:string}[]; priceCondition?: "pix" | "standard"; attempts?: number; name: string; brand: string; description: string; imageUrl: string; price: number | null; specs: AdminSpec[]; externalId: string; buyUrl: string };
 export function importUrl(raw: string, source: ImportSource) {
   try {
     const url = new URL(raw);
-    const hosts = source === "shopee" ? ["shopee.com.br", "www.shopee.com.br", "s.shopee.com.br", "shope.ee", "shp.ee"] : source === "amazon" ? ["amazon.com.br", "www.amazon.com.br", "amzn.to"] : ["mercadolivre.com.br", "www.mercadolivre.com.br", "produto.mercadolivre.com.br", "meli.la"];
+    const hosts = source === "magalu" ? ["magazinevoce.com.br", "www.magazinevoce.com.br", "magazineluiza.com.br", "www.magazineluiza.com.br"] : source === "shopee" ? ["shopee.com.br", "www.shopee.com.br", "s.shopee.com.br", "shope.ee", "shp.ee"] : source === "amazon" ? ["amazon.com.br", "www.amazon.com.br", "amzn.to"] : ["mercadolivre.com.br", "www.mercadolivre.com.br", "produto.mercadolivre.com.br", "meli.la"];
     if (url.protocol !== "https:" || url.username || url.password || url.port || !hosts.includes(url.hostname)) throw new Error();
     return url;
-  } catch { throw new AdminError(`Use um link https válido ${source === "shopee" ? "da Shopee Brasil ou s.shopee.com.br" : source === "amazon" ? "da Amazon Brasil ou amzn.to" : "do Mercado Livre ou meli.la"}.`); }
+  } catch { throw new AdminError(`Use um link https válido ${source === "magalu" ? "do Magazine Luiza ou Magazine Você" : source === "shopee" ? "da Shopee Brasil ou s.shopee.com.br" : source === "amazon" ? "da Amazon Brasil ou amzn.to" : "do Mercado Livre ou meli.la"}.`); }
 }
 export function parseImportLine(line: string, source: ImportSource): ImportEntry {
   const tokens = line.trim().split(/\s+/);
   if (!line.trim() || tokens.length > (source === "amazon" ? 1 : 2)) throw new AdminError("Formato da linha inválido.");
   const urls = tokens.map(token => importUrl(token, source));
   const buyUrl = urls[0].href;
+  if (source === "magalu") {
+    for(const url of urls){
+      const id=url.pathname.match(/\/p\/([a-z0-9]{6,20})(?:\/|$)/i)?.[1];
+      if(id)return {buyUrl,productUrl:url.href,externalId:`MAG${id.toUpperCase()}`};
+    }
+    throw new AdminError("Use a URL completa do produto Magazine Luiza, com /p/código/.");
+  }
   if (source === "shopee") {
     for(const url of urls) {
       if(!["shopee.com.br","www.shopee.com.br"].includes(url.hostname))continue;

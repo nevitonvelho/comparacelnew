@@ -1,0 +1,6 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import type { Page } from '../lib/pages';
+interface Props { page: Page }
+---
+<PageLayout page={Astro.props.page} />

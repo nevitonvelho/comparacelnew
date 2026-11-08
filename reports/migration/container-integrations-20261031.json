@@ -1,0 +1,24 @@
+{
+  "sharedNamespacePassed": true,
+  "nodeToGoLoopback": true,
+  "goToNodeLoopback": true,
+  "unauthenticatedNodeHealthRejected": true,
+  "peerCannotReachPrivateNodePort": true,
+  "publishedPorts": 0,
+  "databaseWrites": false,
+  "productionModified": false,
+  "scope": "container transport/authentication, not provider or production certification",
+  "fullLocalIntegrationSuitePassed": true,
+  "administrativeGracefulShutdownSeconds": 250,
+  "productionCutoverAuthorized": false,
+  "productionReady": false,
+  "remainingGates": [
+    "decision on temporary private TypeScript service",
+    "live provider and OAuth certification",
+    "actual writer inventory and final freeze",
+    "final snapshot and operational return on destination",
+    "production topology and load budget approval"
+  ],
+  "apiImageID": "sha256:f0d4f4bc3178b101a884303af5e6b4297bef8ffaa7f9f812839d44622d1fffa8",
+  "integrationsImageID": "sha256:be34cadaf2480b499121ba97bc99f7152ce534cf5d448a3abf212fe1b5ae9a0d"
+}

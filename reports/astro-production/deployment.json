@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "date": "2026-11-01",
+  "origin": "https://comparacel.com.br",
+  "defaultFrontend": "astro",
+  "release": "/var/www/comparacel-astro/releases/20261101T042740Z-production",
+  "service": "comparacel-astro-4433.service",
+  "port": 4433,
+  "rollback": "/var/www/comparacel-astro/before-production-20261101T042740Z",
+  "realBackendChecks": ["/", "/catalogo", "/celulares", "/blog", "/sobre", "/minha-conta", "/api/auth/session", "/robots.txt", "/sitemap.xml", "/produto/apple-iphone-16-128-gb-ultramarine-distribuidor-autorizado"],
+  "checksPassedBeforeAndAfterTrafficSwitch": true,
+  "previewRequired": false,
+  "publicIndexingEnabled": true,
+  "legacyNextApiRequired": true,
+  "publicBrowserChecks": 24,
+  "hydrationErrors": [],
+  "browserValidation": "passed",
+  "interactiveGoogleLogin": "not executed with a real user account"
+}

@@ -1,12 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Comparacel — Importador de produtos",
-  "version": "1.5.3",
-  "description": "Importa produtos e ofertas da Amazon, Mercado Livre e Shopee para o Comparacel.",
+  "name": "ComparaCel — Importador de produtos",
+  "version": "1.13.4",
+  "description": "Importa produtos e ofertas da Amazon, Mercado Livre, Magazine Luiza e Shopee para o ComparaCel.",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
+    "storage",
+    "sidePanel",
+    "power",
+    "unlimitedStorage"
   ],
   "optional_host_permissions": [
     "https://*/*"
@@ -22,11 +25,23 @@
     "https://lista.mercadolivre.com.br/*",
     "https://produto.mercadolivre.com.br/*",
     "https://shopee.com.br/*",
-    "https://www.shopee.com.br/*"
+    "https://www.shopee.com.br/*",
+    "https://magazinevoce.com.br/*",
+    "https://www.magazinevoce.com.br/*",
+    "https://magazineluiza.com.br/*",
+    "https://www.magazineluiza.com.br/*",
+    "https://www.kabum.com.br/*",
+    "https://kabum.com.br/*",
+    "https://affiliate.shopee.com.br/*"
   ],
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "Coletar produto para o Comparacel"
+    "default_title": "Abrir painel do ComparaCel",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
+    }
   },
   "background": {
     "service_worker": "background.js"
@@ -48,6 +63,32 @@
         "listing.css"
       ],
       "run_at": "document_idle"
+    }
+  ],
+  "minimum_chrome_version": "116",
+  "side_panel": {
+    "default_path": "popup.html"
+  },
+  "short_name": "ComparaCel",
+  "icons": {
+    "16": "assets/icon-16.png",
+    "32": "assets/icon-32.png",
+    "48": "assets/icon-48.png",
+    "128": "assets/icon-128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/InterVariable.woff2"
+      ],
+      "matches": [
+        "https://amazon.com.br/*",
+        "https://www.amazon.com.br/*",
+        "https://mercadolivre.com.br/*",
+        "https://www.mercadolivre.com.br/*",
+        "https://lista.mercadolivre.com.br/*",
+        "https://produto.mercadolivre.com.br/*"
+      ]
     }
   ]
 }

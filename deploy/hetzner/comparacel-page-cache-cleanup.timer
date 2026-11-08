@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep ComparaCel regenerated page cache within storage budget
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=comparacel-page-cache-cleanup.service
+
+[Install]
+WantedBy=timers.target

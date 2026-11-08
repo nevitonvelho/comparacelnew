@@ -1,0 +1,36 @@
+# Overlay for local candidate rehearsal. Both processes share the API network
+# namespace, so the administrative service remains bound to loopback only.
+services:
+  api:
+    image: comparacel-go-candidate:20261031
+    environment:
+      ADMIN_MVC_ENABLED: "true"
+      ADMIN_NATIVE_PRODUCTS_ENABLED: "true"
+      ADMIN_NATIVE_CATEGORIES_ENABLED: "true"
+      ADMIN_SERVICE_URL: http://127.0.0.1:3011
+      ADMIN_SERVICE_TOKEN: ${ADMIN_SERVICE_TOKEN:?set a private 40-byte service token}
+    stop_grace_period: 250s
+  integrations:
+    image: comparacel-admin-candidate:20261031
+    profiles: ["app"]
+    network_mode: service:api
+    depends_on:
+      api: {condition: service_started}
+    environment:
+      NODE_ENV: production
+      ADMIN_SERVICE_TOKEN: ${ADMIN_SERVICE_TOKEN:?set a private 40-byte service token}
+      LARAVEL_BACKEND_URL: http://127.0.0.1:8080
+      LARAVEL_API_TOKEN: ${FRONTEND_SERVICE_TOKEN:?set a private frontend service token}
+      LARAVEL_SESSION_COOKIE: comparacel_backend_session
+      ADMIN_CACHE_URL: ${CACHE_INVALIDATION_URL:?set the explicit cache endpoint}
+      ADMIN_CACHE_TOKEN: ${CACHE_INVALIDATION_TOKEN:?set the private cache token}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      OPENSEARCH_ENABLED: "false"
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes: ["integration_state:/state"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    stop_grace_period: 250s
+volumes:
+  integration_state:

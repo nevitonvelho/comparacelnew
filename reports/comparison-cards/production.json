@@ -1,0 +1,32 @@
+[
+  {
+    "width": 1769,
+    "cards": 24,
+    "aligned": true,
+    "vsCentered": true
+  },
+  {
+    "width": 1440,
+    "cards": 24,
+    "aligned": true,
+    "vsCentered": true
+  },
+  {
+    "width": 768,
+    "cards": 24,
+    "aligned": true,
+    "vsCentered": true
+  },
+  {
+    "width": 390,
+    "cards": 24,
+    "aligned": true,
+    "vsCentered": true
+  },
+  {
+    "width": 320,
+    "cards": 24,
+    "aligned": true,
+    "vsCentered": true
+  }
+]

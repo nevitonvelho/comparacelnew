@@ -11,7 +11,7 @@ const parserUrl = url(compile(await readFile('lib/admin-import-parser.ts', 'utf8
 const { parseAmazonProduct, parseMercadoProduct } = await import(parserUrl);
 const fetchUrl = url(compile(await readFile('lib/admin-import-fetch.ts', 'utf8')).replace('"./admin-model"', JSON.stringify(adminUrl)));
 const { allowedImportFetchUrl, fetchImportResource } = await import(fetchUrl);
-const storeUrl = url(compile(await readFile('lib/admin-import-store.ts', 'utf8')).replace('"./admin-model"', JSON.stringify(adminUrl)).replace('"./admin-store"', JSON.stringify(url('export function adminProductFromData(){};export function createAdminReference(){};export function saveAdminProduct(){};'))));
+const storeUrl = url(compile(await readFile('lib/admin-import-store.ts', 'utf8')).replace(/from [\"']\.\/product-family[\"']/g,'from '+JSON.stringify(url(compile(await readFile('lib/product-family.ts','utf8'))))).replace(/from [\"']\.\/catalog-matching[\"']/g,'from '+JSON.stringify(url('export async function matchCatalogListing(){};export function pendingMatchError(){};'))).replace('"./admin-model"', JSON.stringify(adminUrl)).replace('"./admin-store"', JSON.stringify(url('export function adminProductFromData(){};export function createAdminReference(){};export function saveAdminProduct(){};'))));
 const { mergeImportedProduct } = await import(storeUrl);
 test('import lists preserve affiliate links, remove duplicates and reject arbitrary hosts', () => {
   const line = 'https://www.amazon.com.br/dp/B012345678?tag=owner-20';
@@ -48,6 +48,13 @@ test('import updates preserve manual edits, publication, images, offers and edit
 test('network fetch blocks off-domain redirects and excessive response bodies', async () => {
   for (const address of ['https://127.0.0.1/a','https://m.media-amazon.com.evil.test/a','https://m.media-amazon.com:444/a','https://user@http2.mlstatic.com/a']) assert.throws(() => allowedImportFetchUrl(address,'image'));
   assert.equal(allowedImportFetchUrl('http://http2.mlstatic.com/image.jpg','image').protocol,'https:');
+  for (const host of ['images.kabum.com.br', 'images0.kabum.com.br', 'images9.kabum.com.br']) {
+    assert.equal(allowedImportFetchUrl(`http://${host}/produtos/fotos/test.jpg`, 'image').protocol, 'https:');
+  }
+  assert.throws(() => allowedImportFetchUrl('http://images0.kabum.com.br.evil.test/test.jpg', 'image'));
+  assert.equal(allowedImportFetchUrl('https://d296pbmv9m7g8v.cloudfront.net/Custom/Content/Products/photo.webp', 'image').hostname, 'd296pbmv9m7g8v.cloudfront.net');
+  assert.throws(() => allowedImportFetchUrl('https://other.cloudfront.net/photo.webp', 'image'));
+  assert.throws(() => allowedImportFetchUrl('https://d296pbmv9m7g8v.cloudfront.net.evil.test/photo.webp', 'image'));
   const original = globalThis.fetch;
   try {
     let calls=0;
@@ -250,7 +257,7 @@ test('extension price-only updates preserve affiliate, specifications and other 
   const collected={name:'Remote',brand:'Remote',description:'Remote',price:90,specs:[],externalId:'B012345678',buyUrl:'https://www.amazon.com.br/dp/B012345678'};
   const result=mergeImportedProduct(collected,existing,'outro','outro','amazon','new','price');
   assert.deepEqual({...result,offers:existing.offers},existing);
-  assert.deepEqual(result.offers.find(offer=>offer.storeId==='amazon'),{...existing.offers[0],price:90,available:true});
+  assert.deepEqual(result.offers.find(offer=>offer.storeId==='amazon'),{...existing.offers[0],variantName:'Remote',price:90,available:true});
   assert.deepEqual(result.offers.find(offer=>offer.storeId==='mercado-livre'),existing.offers[1]);
   assert.throws(()=>mergeImportedProduct(collected,{...existing,offers:[]},'outro','marca','amazon','','price'),/ainda não está vinculado/);
 });
@@ -301,4 +308,23 @@ test('Mercado Livre seller offers in the same catalog retain separate affiliate 
   assert.equal(parseImportLine('https://www.mercadolivre.com.br/p/MLB99999?wid=MLB33333','mercadolivre').externalId, 'MLB33333');
   assert.equal(parseImportLine('https://www.mercadolivre.com.br/p/MLB99999#wid=MLB44444','mercadolivre').externalId, 'MLB44444');
   assert.equal(parseImportLine('https://www.mercadolivre.com.br/p/MLB99999','mercadolivre').externalId, 'MLB99999');
+});
+
+test('price refresh changes only the targeted affiliate URL when explicitly requested', () => {
+ const existing={id:'phone',offers:[{id:'a',storeId:'amazon',externalId:'B012345678',url:'https://amzn.to/old',price:10,available:true},{id:'b',storeId:'other',url:'https://other.test',price:20,available:true}]};
+ const collected={externalId:'B012345678',buyUrl:'https://www.amazon.com.br/dp/B012345678?tag=new-20',price:12};
+ const kept=mergeImportedProduct(collected,existing,'phones','brand','amazon','','price');
+ assert.equal(kept.offers.find(o=>o.id==='a').url,'https://amzn.to/old');
+ const updated=mergeImportedProduct(collected,existing,'phones','brand','amazon','','price',true);
+ assert.equal(updated.offers.find(o=>o.id==='a').url,collected.buyUrl);
+ assert.equal(updated.offers.find(o=>o.id==='a').price,12);
+ assert.deepEqual(updated.offers.find(o=>o.id==='b'),existing.offers[1]);
+ assert.equal(existing.offers[0].url,'https://amzn.to/old');
+});
+
+
+test('Gigantec feed images are allowed only on the confirmed HTTPS shop domains',()=>{
+ for(const host of ['www.gigantec.com.br','gigantec.com.br'])assert.equal(allowedImportFetchUrl(`https://${host}/media/catalog/product/s/w/switch.jpg`,'image').hostname,host);
+ for(const value of ['https://www.gigantec.com.br.evil.test/media/photo.jpg','http://www.gigantec.com.br/media/photo.jpg','https://user@www.gigantec.com.br/media/photo.jpg'])assert.throws(()=>allowedImportFetchUrl(value,'image'));
+ assert.throws(()=>allowedImportFetchUrl('https://www.gigantec.com.br/media/photo.jpg','amazon'));
 });

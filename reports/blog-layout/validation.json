@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "width": 1440,
+      "cardHeight": 444.375,
+      "status": "passed"
+    },
+    {
+      "width": 1920,
+      "cardHeight": 444.375,
+      "status": "passed"
+    },
+    {
+      "width": 390,
+      "cardHeight": 520.25,
+      "status": "passed"
+    },
+    {
+      "width": 320,
+      "cardHeight": 537.84375,
+      "status": "passed"
+    }
+  ],
+  "errors": []
+}

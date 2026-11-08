@@ -10,7 +10,7 @@ function valid(condition: unknown, message = "Pedido inválido.", status = 400):
 const safeId = (value: unknown): value is string => typeof value === "string" && /^[a-zA-Z0-9:_-]{1,400}$/.test(value);
 
 export async function executeClientData(db: Firestore, identity: Identity, input: Input) {
-  valid(input && ["read", "readMany", "set", "create", "delete"].includes(input.action));
+  valid(input && ["read", "readMany", "set", "create", "delete", "toggle"].includes(input.action));
   if (input.action === "readMany") {
     valid(Array.isArray(input.references) && input.references.length > 0 && input.references.length <= 100);
     const paths = input.references.map(reference => {
@@ -62,18 +62,19 @@ export async function executeClientData(db: Firestore, identity: Identity, input
   valid(identity, "Entre com Google para continuar.", 401);
   valid(data && typeof data === "object" && !Array.isArray(data));
   valid(reference.type === "document");
-  valid(library && parts.length === 4 && ["set", "delete"].includes(action)
+  valid(library && parts.length === 4 && ["set", "delete", "toggle"].includes(action)
     || root === "profiles" && parts.length === 2 && id === identity.uid && action === "set"
     || root === "socialPosts" && parts.length === 2 && ["create", "delete"].includes(action), "Acesso não permitido.", 403);
   const ref = db.doc(reference.path);
   const now = Timestamp.now();
-  if (library && parts.length === 4 && ["set", "delete"].includes(action)) {
+  if (library && parts.length === 4 && ["set", "delete", "toggle"].includes(action)) {
     if (action === "delete") { await ref.delete(); return { documents: [] }; }
     const ids = kind === "likedProducts" ? [data.productId] : data.productIds;
     valid(Array.isArray(ids) && ids.length === (kind === "likedProducts" ? 1 : 2) && ids.every(safeId) && new Set(ids).size === ids.length);
     const sorted = [...ids].sort();
     valid(parts[3] === sorted.join("-vs-"));
     await db.runTransaction(async tx => {
+      if (action === "toggle" && (await tx.get(ref)).exists) { tx.delete(ref); return; }
       const products = await tx.getAll(...sorted.map(product => db.doc(`products/${product}`)), { fieldMask: ["isActive", "categorySlug"] });
       valid(products.every(product => product.data()?.isActive === true) && (products.length === 1 || products[0].data()?.categorySlug === products[1].data()?.categorySlug), "Produto indisponível.", 404);
       tx.set(ref, { ...(kind === "likedProducts" ? { productId: sorted[0] } : { productIds: sorted }), createdAt: now });

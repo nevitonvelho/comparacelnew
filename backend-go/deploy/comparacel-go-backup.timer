@@ -1,0 +1,11 @@
+[Unit]
+Description=ComparaCel Go daily backup
+
+[Timer]
+OnCalendar=*-*-* 03:24:00 UTC
+Persistent=true
+RandomizedDelaySec=5m
+Unit=comparacel-go-backup.service
+
+[Install]
+WantedBy=timers.target

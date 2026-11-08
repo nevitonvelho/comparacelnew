@@ -1,0 +1,13 @@
+[Unit]
+Description=ComparaCel search index synchronization
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/var/www/comparacel-frontend/current
+EnvironmentFile=/var/www/comparacel-frontend/shared/production.env
+ExecStart=/usr/local/bin/node /var/www/comparacel-frontend/shared/catalog-search-sync.mjs
+TimeoutStartSec=60
+NoNewPrivileges=true
+PrivateTmp=true

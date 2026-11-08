@@ -1,0 +1,51 @@
+---
+import '../styles/global.css';
+import Analytics from '../components/svelte/Analytics.svelte';
+import SiteIntegrations from '../components/SiteIntegrations.astro';
+import PageLoadingShell from '../components/PageLoadingShell.astro';
+import '../styles/svelte-pages.css';
+import PageRouter from '../components/svelte/PageRouter.svelte';
+import Header from '../components/svelte/Header.svelte';
+import Footer from '../components/svelte/Footer.svelte';
+import SelectionDock from '../components/svelte/SelectionDock.svelte';
+import { catalogSummary } from '../../../lib/catalog-summary';
+import { siteOrigin } from '../lib/catalog';
+import { pageCacheControl } from '../lib/cache-headers';
+interface Props { page: any }
+const { page } = Astro.props;
+
+const browserProducts = page.view === 'catalog' ? page.products?.map(catalogSummary) : page.products;
+const preview = (process.env.PREVIEW_MODE || import.meta.env.PREVIEW_MODE) !== 'false';
+const canonical = new URL(page.path || Astro.url.pathname, siteOrigin).href;
+const robots = preview || page.status >= 400 ? 'noindex, nofollow' : page.noindex ? `noindex, ${page.nofollow ? 'nofollow' : 'follow'}` : 'index, follow';
+const image = new URL(page.image || '/brand/comparacel-social.png', siteOrigin).href;
+const socialTitle = page.socialTitle || page.title;
+const organization = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Comparacel', url: siteOrigin, logo: new URL('/brand/comparacel-user-logo.png', siteOrigin).href };
+const serialize = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
+Astro.response.status = page.status || 200;
+Astro.response.headers.set('Cache-Control', pageCacheControl(page));
+Astro.response.headers.append('Vary', 'Accept-Encoding');
+if (page.status === 503) Astro.response.headers.set('Retry-After', '60');
+---
+<!doctype html>
+<html lang="pt-BR"><head>
+
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<SiteIntegrations placement="head" />
+<title>{page.title}</title><meta name="description" content={page.description} /><meta name="robots" content={robots} />
+<style is:global>
+
+
+.logo img { object-fit: contain !important; transform: none !important; }
+</style>
+<link rel="preload" href="/brand/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="canonical" href={canonical} /><link rel="icon" href="/brand/favicon.svg" /><meta name="theme-color" content="#473bf0" />
+<meta property="og:type" content={page.article ? 'article' : 'website'} /><meta property="og:locale" content="pt_BR" /><meta property="og:site_name" content={page.article ? 'Blog ComparaCel' : 'Comparacel'} />
+<meta property="og:title" content={socialTitle} /><meta property="og:description" content={page.description} /><meta property="og:url" content={canonical} /><meta property="og:image" content={image} /><meta property="og:image:alt" content={page.imageAlt || 'Comparacel'} />
+<meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content={socialTitle} /><meta name="twitter:description" content={page.description} /><meta name="twitter:image" content={image} />
+{page.article && <><meta property="article:published_time" content={page.article.publishAt} /><meta property="article:modified_time" content={page.article.updatedAt} /><meta property="article:author" content={page.article.author} /></>}
+<script type="application/ld+json" set:html={serialize(organization)} />
+{page.schemas?.map((schema: unknown) => <script type="application/ld+json" set:html={serialize(schema)} />)}
+</head><body><SiteIntegrations placement="body" /><a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<Header client:load /><PageLoadingShell label={page.view==='catalog'?'Carregando catálogo…':'Carregando página…'} /><PageRouter client:load page={{...page,products:browserProducts}} search={Astro.url.search} /><Footer /><SelectionDock client:load />
+<Analytics client:load /></body></html>

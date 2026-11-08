@@ -35,7 +35,7 @@ const keys=new Map();let accountDisabled=false;let permission=true;
 globalThis.extensionTest={db:{doc:path=>({set:async data=>keys.set(path,data)}),collection:()=>({where:(_field,_operator,hash)=>({limit:()=>({get:async()=>({docs:[...keys.entries()].filter(([,data])=>data.hash===hash).map(([path,data])=>({id:path.split('/').at(-1),data:()=>data}))})})})})},auth:{getUser:async uid=>({uid,disabled:accountDisabled,emailVerified:true,email:'test@example.com',providerData:[{providerId:'google.com'}]})},access:()=>({permissions:permission?['import.manage']:[]})};
 const firebaseUrl=url('export const getAdminDatabase=()=>globalThis.extensionTest.db; export const getAdminAuth=()=>globalThis.extensionTest.auth;');
 const apiUrl=url('export const getStaffAccess=async()=>globalThis.extensionTest.access();');
-const authUrl=url(compile(await readFile('lib/extension-auth.ts','utf8')).replace('import "server-only";','').replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-api"',JSON.stringify(apiUrl)).replace('"./firebase/admin"',JSON.stringify(firebaseUrl)));
+const authUrl=url(compile(await readFile('lib/extension-auth.ts','utf8')).replace('import "server-only";','').replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-api"',JSON.stringify(apiUrl)).replace('"./firebase/admin"',JSON.stringify(firebaseUrl)).replace('"./laravel-identity"',JSON.stringify(url('export const getApplicationUser=uid=>globalThis.extensionTest.auth.getUser(uid);'))));
 const {createExtensionKey,requireExtension,extensionHeaders}=await import(authUrl);
 const request=key=>({headers:new Headers({origin:'chrome-extension://'+'a'.repeat(32),authorization:`Bearer ${key}`})});
 test('Extension keys are hashed, replaceable, revocable and checked against current permissions',async()=>{
@@ -59,7 +59,7 @@ test('Extension keys are hashed, replaceable, revocable and checked against curr
 
 const productStubUrl=url('export const adminProductFromData=(id,data)=>({...data,id});');
 const freshnessUrl=url(compile(await readFile("lib/admin-price-freshness.ts","utf8")));
-const extensionProductsUrl=url(compile(await readFile('lib/extension-products.ts','utf8')).replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-import-model"',JSON.stringify(modelUrl)).replace('"./admin-store"',JSON.stringify(productStubUrl)).replace('"./admin-price-freshness"',JSON.stringify(freshnessUrl)));
+const extensionProductsUrl=url(compile(await readFile('lib/extension-products.ts','utf8')).replace('"./catalog-search"',JSON.stringify(url('export async function searchCatalogIndex(){return null;}'))).replace('"./catalog-curation"',JSON.stringify(url(compile(await readFile('lib/catalog-curation.ts','utf8'))))).replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-import-model"',JSON.stringify(modelUrl)).replace('"./admin-store"',JSON.stringify(productStubUrl)).replace('"./admin-price-freshness"',JSON.stringify(freshnessUrl)));
 const {lookupExtensionListing,extensionPriceQueue,validateExtensionBatchOffer,extensionProductIdentity,offerMatchesIdentity,lookupExtensionProduct,lookupExtensionProductWithSuggestions,searchExtensionProducts,extensionProductSimilarity,suggestExtensionProducts}=await import(extensionProductsUrl);
 function productDatabase(records,mappings={}) {
   const snapshot=(id,data)=>({id,exists:!!data,data:()=>data});
@@ -107,26 +107,35 @@ test('extension mappings recognize cross-store links and search includes drafts 
   assert.equal((await searchExtensionProducts(db,'outro modelo')).length,0);
 });
 
-const mergeStoreUrl=url(compile(await readFile('lib/admin-import-store.ts','utf8')).replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-store"',JSON.stringify(url('export function adminProductFromData(){};export function createAdminReference(){};export function saveAdminProduct(){};'))));
+const mergeStoreUrl=url(compile(await readFile('lib/admin-import-store.ts','utf8'))
+ .replace(/from ["']\.\/product-family["']/g,'from '+JSON.stringify(url(compile(await readFile('lib/product-family.ts','utf8')))))
+ .replace(/from ["']\.\/catalog-matching["']/g,'from '+JSON.stringify(url('export async function matchCatalogListing(){};export function pendingMatchError(){};')))
+ .replace('"./admin-model"',JSON.stringify(adminUrl))
+ .replace('"./admin-store"',JSON.stringify(url('export function adminProductFromData(){};export function createAdminReference(){};export function saveAdminProduct(){};'))));
 const {mergeImportedProduct}=await import(mergeStoreUrl);
 const routeDependencies={
+  '@/lib/automatic-capture': url('export const automaticCaptureCategory=()=>"cafeteiras";'),
+  "@/lib/product-family": url(compile(await readFile("lib/product-family.ts","utf8"))),
+  '@/lib/catalog-curation': url(compile(await readFile('lib/catalog-curation.ts','utf8'))),
+  '@/lib/catalog-maintenance': url('export const maintainExistingOffer=async()=>({});export const finalizeMaintenanceProduct=async()=>({});export const recordMaintenanceAddedOffer=async()=>{};export const validateMaintenanceRun=()=>{};'),
   'node:crypto': 'node:crypto',
   '@/lib/laravel-storage': url('export const getDownloadURL=async()=>"";'),
-  'next/server': url('export class NextResponse extends Response {static json(body,options){return new NextResponse(JSON.stringify(body),options);}}'),
+  '@/lib/http': url('export class ServerResponse extends Response {static json(body,options){return new ServerResponse(JSON.stringify(body),options);}}'),
   '@/lib/extension-auth': url('export const extensionHeaders=()=>({});export const requireExtension=async()=>({uid:"user"});'),
   '@/lib/admin-model': adminUrl,
   '@/lib/admin-api': url('export const readAdminJson=async request=>request.body;'),
   '@/lib/firebase/admin': url('export const getAdminDatabase=()=>globalThis.extensionRoute.db;export const getAdminBucket=()=>{throw new Error("Unexpected image upload")};'),
   '@/lib/product-capture': captureUrl,
-  '@/lib/admin-import-store': url('export const persistImportedProduct=async(...args)=>globalThis.extensionRoute.persist(...args);'),
+  '@/lib/extension-offer-verification': url('export const verifyExtensionOffer=async()=>({verified:false,searchAvailable:true,decision:{relation:"insufficient"}});'),
+  '@/lib/admin-import-store': url('export const findImportProduct=async()=>null;export const persistImportedProduct=async(...args)=>globalThis.extensionRoute.persist(...args);'),
   '@/lib/admin-import-fetch': url('export const fetchImportResource=async()=>{throw new Error("Unexpected image fetch")};'),
   '@/lib/admin-image': url('export const inspectAdminImage=async()=>{};'),
-  '@/lib/server-catalog': url('export const invalidateServerCatalog=()=>{};'),
+  '@/lib/server-catalog': url('export const invalidateServerCatalog=()=>{};export const getServerProducts=async()=>[];'),
   '@/lib/admin-store': productStubUrl,
   '@/lib/extension-products': extensionProductsUrl,
-  'next/cache': url('export const revalidatePath=()=>{};'),
+  '@/lib/server-cache': url('export const revalidatePath=()=>{};'),
 };
-let routeSource=compile(await readFile('app/api/extension/import/route.ts','utf8'));
+let routeSource=compile(await readFile('server/api/extension/import/route.ts','utf8'));
 for(const [specifier,replacement] of Object.entries(routeDependencies))routeSource=routeSource.replaceAll(JSON.stringify(specifier),JSON.stringify(replacement));
 const {GET:extensionGet,POST:extensionPost}=await import(url(routeSource));
 function routeFixture() {
@@ -135,8 +144,9 @@ function routeFixture() {
   const collection=db.collection;
   db.collection=kind=>kind==='categories'?{where:()=>({limit:()=>({get:async()=>({empty:false})})}),get:async()=>({docs:[{id:'lavadoras',data:()=>({slug:'lavadoras',name:'Lavadoras'})}]})}:collection(kind);
   db.runTransaction=async run=>run({get:async()=>({data:()=>({})}),set:()=>{},update:()=>{}});
-  globalThis.extensionRoute={db,persist:async(_db,_actor,source,collected,existing,category,image,mode)=>{
-    const product=mergeImportedProduct(collected,existing,category,'marca',source==='shopee'?'shopee':source==='amazon'?'amazon':'mercado-livre',image,mode);
+  globalThis.extensionRoute={db,persist:async(_db,_actor,source,collected,existing,category,image,mode,_targetStoreId,refreshAffiliate,_refreshSpecs,publishNew)=>{
+    const product=mergeImportedProduct(collected,existing,category,'marca',source==='magalu'?'magazine-luiza':source==='shopee'?'shopee':source==='amazon'?'amazon':'mercado-livre',image,mode,refreshAffiliate);
+    if(publishNew && !existing)product.isActive=true;
     product.offers.find(offer=>offer.externalId===collected.externalId).externalId=collected.externalId;
     records[product.id]=product;return {product,created:!existing};
   }};
@@ -165,7 +175,7 @@ test('extension API links Mercado to an Amazon product, then recognizes and upda
   const {record,records}=routeFixture();
   const added=await sendExtension({capture,mode:'offer',productId:'lavadora',affiliateUrl:'https://meli.la/owner'});
   assert.equal(added.status,200);assert.equal(records.lavadora.offers.length,2);assert.deepEqual(records.lavadora.offers[0],record.offers[0]);assert.equal(records.lavadora.name,'Manual');
-  const identified=await extensionGet({nextUrl:new URL(`https://example.test/api/extension/import?${new URLSearchParams({source:'mercadolivre',pageUrl:capture.pageUrl})}`)});
+  const identified=await extensionGet({urlInfo:new URL(`https://example.test/api/extension/import?${new URLSearchParams({source:'mercadolivre',pageUrl:capture.pageUrl})}`)});
   assert.equal((await identified.json()).product.id,'lavadora');
   const updated=await sendExtension({capture:{...capture,price:80},mode:'price',productId:'lavadora'});
   assert.equal(updated.status,200);assert.equal(records.lavadora.offers.find(offer=>offer.storeId==='mercado-livre').price,80);assert.equal(records.lavadora.offers.find(offer=>offer.storeId==='mercado-livre').url,'https://meli.la/owner');assert.equal(records.lavadora.name,'Manual');
@@ -196,7 +206,7 @@ test('automatic suggestions recognize store title variations and reject differen
 });
 test('extension API provides automatic cross-store suggestions from the captured title',async()=>{
   const {records}=routeFixture();records.lavadora.name='Lavadora Electrolux 18 kg';
-  const response=await extensionGet({nextUrl:new URL(`https://example.test/api/extension/import?${new URLSearchParams({source:'mercadolivre',pageUrl:capture.pageUrl,name:'Electrolux Lavadora 18kg Branca'})}`)});
+  const response=await extensionGet({urlInfo:new URL(`https://example.test/api/extension/import?${new URLSearchParams({source:'mercadolivre',pageUrl:capture.pageUrl,name:'Electrolux Lavadora 18kg Branca'})}`)});
   const data=await response.json();
   assert.equal(data.product,null);assert.equal(data.suggestions[0].id,'lavadora');
 });
@@ -212,7 +222,7 @@ test('exact screenshot titles identify ME23B across stores despite Amazon descri
   assert.equal(extensionProductSimilarity(amazon,mercado.replace('23L','31L')),0);
   const {records}=routeFixture();
   records.lavadora.name=mercado;records.lavadora.offers=[{storeId:'mercado-livre',externalId:'MLB19617679',url:'https://meli.la/owner',price:671.90}];
-  const response=await extensionGet({nextUrl:new URL(`https://example.test/api/extension/import?${new URLSearchParams({source:'amazon',pageUrl:'https://www.amazon.com.br/dp/B0B8KWNK12',name:amazon})}`)});
+  const response=await extensionGet({urlInfo:new URL(`https://example.test/api/extension/import?${new URLSearchParams({source:'amazon',pageUrl:'https://www.amazon.com.br/dp/B0B8KWNK12',name:amazon})}`)});
   const data=await response.json();assert.equal(data.product,null);assert.equal(data.suggestions[0].id,'lavadora');assert.equal(data.automaticSuggestions,true);
 });
 
@@ -364,4 +374,123 @@ test('Shopee import adds an offer to the selected cross-marketplace product and 
  const queue=extensionPriceQueue([records.lavadora]);
  const item=queue.find(item=>item.source==='shopee');assert.equal(item.pageUrl,shopee.pageUrl);assert.equal(item.identity,'SHP528144318-58253377016');
  validateExtensionBatchOffer(records.lavadora,'shopee',item.identity,{mode:'price',storeId:'shopee',offerUrl:item.offerUrl});
+});
+
+test('Mercado Livre accepts an item redirect within the saved catalog only',()=>{
+ const name='Britânia BAS1295P Aspirador de Pó 2 em 1 1250W Preto';
+ const product={name,offers:[{storeId:'ml',url:'https://meli.la/saved',externalId:'MLB25860033'}]};
+ const input={mode:'price',storeId:'ml',offerUrl:'https://meli.la/saved',expectedIdentity:'MLB25860033',capture:{pageUrl:'https://www.mercadolivre.com.br/britania/p/MLB25860033?pdp_filters=item_id:MLB7607292884'}};
+ assert.equal(validateExtensionBatchOffer(product,'mercadolivre','item-MLB7607292884',input,name).catalogRedirect,true);
+ assert.throws(()=>validateExtensionBatchOffer(product,'mercadolivre','item-MLB7607292884',{...input,capture:{pageUrl:'https://www.mercadolivre.com.br/p/MLB99999999?pdp_filters=item_id:MLB7607292884'}},name));
+ assert.throws(()=>validateExtensionBatchOffer(product,'mercadolivre','item-MLB7607292884',input,'Samsung Galaxy A55 128GB'));
+});
+
+test('batch updates price for a catalog redirect without disabling or duplicating the offer',async()=>{
+ const {record,records}=routeFixture();
+ const name='Britânia BAS1295P Aspirador de Pó 2 em 1 1250W Preto';
+ record.name=name;
+ record.offers=[{id:'ml-offer',storeId:'mercado-livre',externalId:'MLB25860033',url:'https://meli.la/saved',price:180,available:true}];
+ const response=await sendExtension({mode:'price',batch:true,productId:record.id,storeId:'mercado-livre',offerUrl:'https://meli.la/saved',expectedIdentity:'MLB25860033',affiliateUrl:'https://meli.la/new',capture:{...capture,name,price:149,pageUrl:'https://www.mercadolivre.com.br/britania/p/MLB25860033?pdp_filters=item_id:MLB7607292884'}});
+ assert.equal(response.status,200);
+ assert.equal(records.lavadora.offers.length,1);
+ assert.equal(records.lavadora.offers[0].price,149);
+ assert.equal(records.lavadora.offers[0].available,true);
+});
+
+test('Philips TV URL keeps catalog and seller item distinct but accepts a same-catalog batch redirect',()=>{
+ const name='Smart TV Philips 50 4K 50PUG7300 Comando de Voz Bluetooth';
+ const pageUrl='https://www.mercadolivre.com.br/smart-tv-philips-50-4k-50pug7300-comando-de-voz-bluetooth/p/MLB57723340?pdp_filters=item_id:MLB4516658475';
+ const identity=extensionProductIdentity(pageUrl,'mercadolivre');
+ assert.equal(identity,'item-MLB4516658475');
+ const product={name,offers:[{storeId:'ml',url:'https://meli.la/philips',externalId:'MLB57723340'}]};
+ assert.equal(validateExtensionBatchOffer(product,'mercadolivre',identity,{mode:'price',storeId:'ml',offerUrl:'https://meli.la/philips',expectedIdentity:'MLB57723340',capture:{pageUrl}},name).catalogRedirect,true);
+});
+
+test('Amazon batch persists the new full affiliate URL and returns it to the extension',async()=>{
+ const {record,records}=routeFixture();
+ const old=record.offers[0].url;
+ const affiliateUrl='https://www.amazon.com.br/dp/B012345678?tag=comparacel06-20&linkId=new';
+ const response=await sendExtension({mode:'price',batch:true,productId:record.id,storeId:'amazon',offerUrl:old,expectedIdentity:'B012345678',affiliateUrl,capture:{...capture,source:'amazon',pageUrl:'https://www.amazon.com.br/dp/B012345678',price:105}});
+ assert.equal(response.status,200);
+ assert.equal(records.lavadora.offers[0].url,affiliateUrl);
+ assert.equal((await response.json()).product.offers[0].url,affiliateUrl);
+});
+
+test('Amazon batch refuses an old tracking tag before saving',async()=>{
+ const {record,records}=routeFixture();
+ const response=await sendExtension({mode:'price',batch:true,productId:record.id,storeId:'amazon',offerUrl:record.offers[0].url,expectedIdentity:'B012345678',affiliateUrl:'https://www.amazon.com.br/dp/B012345678?tag=comparacel-20',capture:{...capture,source:'amazon',pageUrl:'https://www.amazon.com.br/dp/B012345678',price:105}});
+ assert.equal(response.status,400);
+ assert.match((await response.json()).error,/comparacel06-20/);
+ assert.equal(records.lavadora.offers[0].price,100);
+});
+
+test('Amazon references without tracking tags remain in the refresh queue while hidden',()=>{
+ const product={id:'amazon-pending',name:'Produto Amazon',offers:[{id:'pending',storeId:'amazon',externalId:'B0HKTSBGK4',url:'https://www.amazon.com.br/dp/B0HKTSBGK4',price:1500,available:false}]};
+ const queue=extensionPriceQueue([product]);
+ assert.equal(queue.length,1);
+ assert.equal(queue[0].identity,'B0HKTSBGK4');
+ assert.equal(queue[0].offerUrl,product.offers[0].url);
+ const restored=mergeImportedProduct({externalId:'B0HKTSBGK4',buyUrl:'https://www.amazon.com.br/dp/B0HKTSBGK4?tag=comparacel06-20&linkId=new',price:1400},product,'ar-condicionado','brand','amazon','','price',true);
+ assert.equal(restored.offers.length,1);
+ assert.equal(restored.offers[0].available,true);
+ assert.match(restored.offers[0].url,/tag=comparacel06-20/);
+});
+
+test('extension API advertises batch affiliate refresh before the extension starts',async()=>{
+ routeFixture();
+ const response=await extensionGet({urlInfo:new URL('https://comparacel.com.br/api/extension/import?capabilities=1')});
+ assert.equal(response.status,200);
+ assert.deepEqual((await response.json()).capabilities,{batchAffiliateRefresh:true,amazonAffiliateTag:'comparacel06-20'});
+});
+
+const magaluPage='https://www.magazinevoce.com.br/magazinecomparacel/geladeira-refrigerador-midea-frost-free-duplex-inox-394l-mdrt533evd462/p/240733300/ed/ref2/?seller_id=magazineluiza';
+test('Magazine Voce captures preserve the complete storefront and seller URL',()=>{
+ const parsed=validateProductCapture({...capture,source:'magalu',pageUrl:magaluPage});
+ assert.equal(extensionProductIdentity(parsed.pageUrl,'magalu'),'MAG240733300');
+ const collected=collectedFromProductCapture(parsed,magaluPage+' '+magaluPage);
+ assert.equal(collected.buyUrl,magaluPage);
+ assert.equal(collected.externalId,'MAG240733300');
+ assert.throws(()=>validateProductCapture({...capture,source:'magalu',pageUrl:magaluPage.replace('magazinevoce.com.br','magazinevoce.com.br.evil.test')}));
+});
+test('Magazine Luiza offer is attached without overwriting other stores or editorial fields',async()=>{
+ const {records}=routeFixture();
+ const response=await sendExtension({mode:'offer',productId:'lavadora',affiliateUrl:magaluPage,capture:{...capture,source:'magalu',pageUrl:magaluPage,price:1999.9}});
+ assert.equal(response.status,200);
+ assert.equal(records.lavadora.offers.length,2);
+ const offer=records.lavadora.offers.find(offer=>offer.storeId==='magazine-luiza');
+ assert.equal(offer.url,magaluPage);assert.equal(offer.externalId,'MAG240733300');assert.equal(records.lavadora.name,'Manual');
+ assert.equal(extensionPriceQueue([records.lavadora]).filter(item=>item.source==='magalu').length,1);
+});
+test('Magazine Luiza rejects a different affiliate storefront or product',async()=>{
+ routeFixture();
+ for(const affiliateUrl of [magaluPage.replace('/magazinecomparacel/','/magazineoutraconta/'),magaluPage.replace('240733300','240733301')]){
+  const response=await sendExtension({mode:'offer',productId:'lavadora',affiliateUrl,capture:{...capture,source:'magalu',pageUrl:magaluPage,price:1999.9}});
+  assert.equal(response.status,400);
+ }
+});
+
+test('verified automatic refresh updates collected technical fields while keeping missing fields, editorial metadata and other stores',()=>{
+ const original={id:'product',name:'Manual',description:'Editorial',revision:1,brandId:'samsung',category:'celulares',specs:[{slug:'peso',name:'Peso',group:'Manual',display:'100 g',value_text:'100 g',order:0,higherIsBetter:false},{slug:'garantia',name:'Garantia',group:'Manual',display:'12 meses',order:1}],offers:[{id:'old',storeId:'amazon',externalId:'B012345678',price:200,url:'https://www.amazon.com.br/dp/B012345678?tag=old-20'},{id:'other',storeId:'magalu',price:250,url:'https://example.test'}],metaTitle:'SEO manual'};
+ const collected={externalId:'B012345678',buyUrl:'https://www.amazon.com.br/dp/B012345678?tag=comparacel06-20',price:180,specs:[{slug:'peso',name:'Peso',group:'Coletado',display:'110 g',value_text:'110 g',order:0,higherIsBetter:true},{slug:'altura',name:'Altura',group:'Coletado',display:'15 cm',order:1}]};
+ const result=mergeImportedProduct(collected,original,'celulares','samsung','amazon','','offer',false,true);
+ assert.equal(result.specs.find(s=>s.slug==='peso').display,'110 g');assert.equal(result.specs.find(s=>s.slug==='peso').higherIsBetter,false);assert.equal(result.specs.find(s=>s.slug==='peso').group,'Manual');
+ assert.equal(result.specs.find(s=>s.slug==='garantia').display,'12 meses');assert.equal(result.specs.length,3);assert.equal(result.metaTitle,'SEO manual');assert.equal(result.name,'Manual');assert.equal(result.offers.find(o=>o.id==='other').price,250);
+ assert.equal(mergeImportedProduct(collected,original,'celulares','samsung','amazon','','offer').specs[0].display,'100 g');
+});
+
+
+test('manual extension import publishes new products with valid offers immediately',async()=>{
+ const {records}=routeFixture();
+ const response=await sendExtension({capture,mode:'import',category:'lavadoras',affiliateUrl:'https://meli.la/new-published'});
+ assert.equal(response.status,200);
+ const result=await response.json();assert.equal(result.created,true);
+ assert.equal(records[result.product.id].isActive,true);
+ assert(records[result.product.id].offers.some(offer=>offer.available&&offer.price>0));
+ assert.match(result.message,/publicado/);assert.match(result.message,/vitrine/);
+});
+test('importing another offer never publishes an existing unpublished product',async()=>{
+ const {record,records}=routeFixture();record.isActive=false;
+ const response=await sendExtension({capture,mode:'import',productId:record.id,category:'lavadoras',affiliateUrl:'https://meli.la/keep-unpublished'});
+ assert.equal(response.status,200);assert.equal((await response.json()).created,false);
+ assert.equal(records[record.id].isActive,false);
 });

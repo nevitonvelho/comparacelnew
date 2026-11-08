@@ -1,0 +1,15 @@
+[Unit]
+Description=ComparaCel PostgreSQL and referenced media backup
+After=comparacel-go.service
+Requires=comparacel-go.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /var/www/comparacel-go/current/scripts/backup-go-runtime.py --environment /var/www/comparacel-go/shared/release.env --compose /var/www/comparacel-go/current/deploy/compose.go-only.yaml --destination /var/backups/comparacel-go
+UMask=0077
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+

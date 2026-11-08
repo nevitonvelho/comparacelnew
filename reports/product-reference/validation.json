@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "width": 1440,
+      "status": 200,
+      "offers": 4,
+      "history": 8,
+      "product": "Celular Modelo 00"
+    },
+    {
+      "width": 390,
+      "status": 200,
+      "offers": 4,
+      "history": 8,
+      "product": "Celular Modelo 00"
+    },
+    {
+      "width": 320,
+      "status": 200,
+      "offers": 4,
+      "history": 8,
+      "product": "Celular Modelo 00"
+    }
+  ],
+  "errors": []
+}

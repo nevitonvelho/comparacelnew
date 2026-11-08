@@ -1,0 +1,29 @@
+{
+  "name": "comparacel-astro",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4321",
+    "build": "astro build",
+    "preview": "HOST=127.0.0.1 PORT=4321 node dist/server/entry.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "prebuild": "node scripts/sync-assets.mjs",
+    "predev": "node scripts/sync-assets.mjs",
+    "test:visual": "node tests/catalog.browser.mjs",
+    "start": "node dist/server/entry.mjs",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.1.9",
+    "@astrojs/svelte": "9.1.2",
+    "@tailwindcss/vite": "4.3.3",
+    "astro": "7.4.4",
+    "daisyui": "5.7.50",
+    "svelte": "5.57.3",
+    "tailwindcss": "4.3.3"
+  },
+  "devDependencies": {
+    "svelte-check": "4.7.7"
+  }
+}

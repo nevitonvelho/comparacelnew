@@ -1,0 +1,545 @@
+{
+  "source": "/home/neviton/code/backcomparacel",
+  "localRoutes": 42,
+  "deployedAdditionalRoutes": [
+    "POST /api/v1/internal/catalog-match-awin"
+  ],
+  "files": [
+    {
+      "path": "app/Console/Commands/ImportFirebase.php",
+      "lines": 52,
+      "sha256": "9acb2090baff40aad37b1c089f1ede4187526d2fa4b7ec481a7d057e5726186f"
+    },
+    {
+      "path": "app/Console/Commands/LinkGoogleIdentities.php",
+      "lines": 90,
+      "sha256": "00c2cbb0c07d5191bc54b0e5bc8ebbe1beca082ace1c347eb3ebc9f55a6c8ad7"
+    },
+    {
+      "path": "app/Console/Commands/SyncCatalogMatchingIndex.php",
+      "lines": 28,
+      "sha256": "ccdc0466162555f736806a0839e8cf67dd3889bfb5dda0998bd1e240fe1f67e7"
+    },
+    {
+      "path": "app/Console/Commands/VerifyFirebase.php",
+      "lines": 115,
+      "sha256": "5972f8e949cf6d3eacc496f740510f36ea2edc080ab24485e3caf0bcc2fd5d0d"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/CatalogMatchReviewController.php",
+      "lines": 42,
+      "sha256": "ec836ce436f0a527685127c63fa173ce755072f6cbc414b24f6db5e0e204aaa3"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/DashboardController.php",
+      "lines": 16,
+      "sha256": "b73330c2a0d27040b977a137d8d5afe0f9c45610b82ec18e468d8c0113aabe9f"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/DomainController.php",
+      "lines": 38,
+      "sha256": "46c92146d712c4072181a813ad356941296fb493e14c10d9d6763be61e50d9e7"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/ModuleController.php",
+      "lines": 58,
+      "sha256": "22435651fb455097d143048218dcf966fbca3722c0ea58fee3cab4ef760422e7"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/ProductController.php",
+      "lines": 83,
+      "sha256": "9296f21dafafb8bbcd018e8f51522f4ebcdfd1568ae4ec5d3f21cc8345326ff2"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/ServiceController.php",
+      "lines": 38,
+      "sha256": "c46182f833e7eec1500fcb690493b21fee3799a532df045ed6b2530b95d0211a"
+    },
+    {
+      "path": "app/Http/Controllers/Admin/SessionController.php",
+      "lines": 92,
+      "sha256": "f37492b61f4eea00cd18d4d7e5c9674487f4baa10d5f944fb6acc2aabc02193b"
+    },
+    {
+      "path": "app/Http/Controllers/CatalogMatchController.php",
+      "lines": 30,
+      "sha256": "815df124d656696f9e78044fcac8113fe42ba79fa285a20048955d69e936f691"
+    },
+    {
+      "path": "app/Http/Controllers/Controller.php",
+      "lines": 8,
+      "sha256": "25d1c1ef8e6cc8a376553faacfba2b07d9dfaee9bdbb84f14f77517580e9deb1"
+    },
+    {
+      "path": "app/Http/Controllers/DataController.php",
+      "lines": 93,
+      "sha256": "0dde0ab5c71be9a54fed96bec1005a8a2a6dfc32578fa02d0f5bff09101fa156"
+    },
+    {
+      "path": "app/Http/Controllers/GoogleOAuthController.php",
+      "lines": 55,
+      "sha256": "4d74010b9e1c355ddf367dd6b99f2fa622197f259a437659757dc6514c42a097"
+    },
+    {
+      "path": "app/Http/Controllers/GoogleSessionController.php",
+      "lines": 98,
+      "sha256": "8cdb5c941cc15d7d17103bf611f7103e97555faf82aaad18cdc073cd28bcb046"
+    },
+    {
+      "path": "app/Http/Controllers/InternalAuthController.php",
+      "lines": 44,
+      "sha256": "ef8360a203f9a6b6d356dc65623f76f90567accb385271ffe6de44101bb2658b"
+    },
+    {
+      "path": "app/Http/Middleware/AdminAccess.php",
+      "lines": 28,
+      "sha256": "31dffaa4e2e65d435231bb99835ce8f50400deeb12280c2158972bf176cbfa54"
+    },
+    {
+      "path": "app/Http/Middleware/AdminResponseHeaders.php",
+      "lines": 25,
+      "sha256": "4da5e622b0cd3bc9527b55c3486b1d5ac8eb30a5a192513bb0a0a9b552fdf8a2"
+    },
+    {
+      "path": "app/Http/Requests/Admin/ProductRequest.php",
+      "lines": 30,
+      "sha256": "e347a8f938c88790b9323748e47a08e694e6a6a8d50ad40e610a9c77c5394e28"
+    },
+    {
+      "path": "app/Http/Requests/CatalogMatchRequest.php",
+      "lines": 46,
+      "sha256": "0a4d72a9c0e9e9fc0d6eb597866258a7ef66ab9d89c4ce61dc17c3d54a481220"
+    },
+    {
+      "path": "app/Models/User.php",
+      "lines": 32,
+      "sha256": "1dca1344e88308fe405ae050f02bd65081a649de65ec86f2ee2beabbb4706afa"
+    },
+    {
+      "path": "app/Providers/AppServiceProvider.php",
+      "lines": 24,
+      "sha256": "caf306ef6a25a547bbb7edd5508a39b51c365083eb6dd58378cf2242018e94c7"
+    },
+    {
+      "path": "app/Support/Admin/AdminAccess.php",
+      "lines": 42,
+      "sha256": "49630b8da308c5b261dd577d414ac311a0e802ad60000ee9f26f57e5589a9e22"
+    },
+    {
+      "path": "app/Support/Admin/CatalogRepository.php",
+      "lines": 128,
+      "sha256": "cbee0ecaf74b11ed90aaeb8142a2f1e0cf52e8ba0b9ba7897cbd0a9b5b9bcd49"
+    },
+    {
+      "path": "app/Support/Admin/LoginHandoff.php",
+      "lines": 33,
+      "sha256": "e96a3bb89c69773151ace55cfb3f84f7aecd5bcffaccd3fcfcf039cd4e342d69"
+    },
+    {
+      "path": "app/Support/Admin/ModuleApi.php",
+      "lines": 54,
+      "sha256": "31f1fd5e3f8b39c2d9b60fecbb9a9f100e1bc9d4974a0e9a12ca97d3f3d34d91"
+    },
+    {
+      "path": "app/Support/Auth/GoogleAccountLinker.php",
+      "lines": 41,
+      "sha256": "af4327d7177fa08bfb2ed46ac2b6c0fdbfd036cf13c24ab68e98fbfae983b52b"
+    },
+    {
+      "path": "app/Support/Auth/GoogleIdentityVerifier.php",
+      "lines": 71,
+      "sha256": "afb9f6a8be2cc103d056037e7fc0be2e08a5d2e59500b063dd535d2148cefab5"
+    },
+    {
+      "path": "app/Support/Auth/UserIdentity.php",
+      "lines": 29,
+      "sha256": "3c0f7a4c5f1a96ded2b9e6b4c49132d08754693b5245682c9ef4b16442be2614"
+    },
+    {
+      "path": "app/Support/CatalogMatching/CandidateSearch.php",
+      "lines": 66,
+      "sha256": "f174cf7d29e4763bcf83eef808f0546a89d30dc026ee28dab4e614c15d9b7c7f"
+    },
+    {
+      "path": "app/Support/CatalogMatching/MatchingRepository.php",
+      "lines": 130,
+      "sha256": "ebe29a8a4391252c14ef54b36d1a223a56eae24cf45764c8d4f04c57d01d9a82"
+    },
+    {
+      "path": "app/Support/CatalogMatching/ProductComparator.php",
+      "lines": 203,
+      "sha256": "e5098a3715522a40188e22bddeae9344a9215e4d8c590d61985bec07155a5dfc"
+    },
+    {
+      "path": "app/Support/CatalogMatching/ProductIdentity.php",
+      "lines": 211,
+      "sha256": "d0fb9a1dbf06e52352a07d18339c79bf05cb5763034c4c28208e99a3669efb8a"
+    },
+    {
+      "path": "app/Support/CatalogMatching/ProductMatchingService.php",
+      "lines": 163,
+      "sha256": "3a9065b1e9405b196e02c647628e60b267b8cf69e12b751a2c75e804d670f486"
+    },
+    {
+      "path": "app/Support/CatalogMatching/PythonMatcher.php",
+      "lines": 23,
+      "sha256": "52a70d7426a0dfedb1249e9b60d8a9f6e837c144d8698a7265a41c3958ed49c6"
+    },
+    {
+      "path": "app/Support/DocumentStore.php",
+      "lines": 308,
+      "sha256": "5cbb3efc29cb6ee977aec756a0271f9f20e174b686b44a8099ed1264c717663f"
+    },
+    {
+      "path": "app/Support/FirebaseMigration/FirebaseArchive.php",
+      "lines": 79,
+      "sha256": "12e0262787ebc1a1489be7005a8df3061b91625b0a2bc5f4f632cd6f7aa57523"
+    },
+    {
+      "path": "app/Support/FirebaseMigration/FirebaseImporter.php",
+      "lines": 144,
+      "sha256": "04f3c9452f2c5e80703dbe60993552a99b830a2d0d382c72e7710331d6cefe89"
+    },
+    {
+      "path": "app/Support/FirebaseMigration/FirebaseValueDecoder.php",
+      "lines": 42,
+      "sha256": "12b8db2b0676b9a5f7e2f4ac1488c5e4447ef2672042f4970e1f2f13d0b39d0d"
+    },
+    {
+      "path": "routes/admin.php",
+      "lines": 48,
+      "sha256": "a7a10f7cb718e2cb87f1147a73e86991214ffcb0ce5315d5f949f26040f0552d"
+    },
+    {
+      "path": "routes/api.php",
+      "lines": 13,
+      "sha256": "f7bb07b2b2711491b89ac1d0f89549a71ac7276e789c500364eeb5fcd235dbb0"
+    },
+    {
+      "path": "routes/console.php",
+      "lines": 8,
+      "sha256": "9adccc33e7dd400683e434774077c7fdb2f299c5712cedf16a43fdf56f2850fa"
+    },
+    {
+      "path": "routes/web.php",
+      "lines": 19,
+      "sha256": "7d1847b19e39962b0f4d9a8e35e8b66e54959f7ccce961aa209f67e42627c1dd"
+    },
+    {
+      "path": "config/admin.php",
+      "lines": 10,
+      "sha256": "61a4e411f3c33a01e1253285623d52b411c593bb3ed66ee4778c93e9f21178c1"
+    },
+    {
+      "path": "config/app.php",
+      "lines": 126,
+      "sha256": "b4b25e15efa76846a7f2e19fd1044fec4945e4e928c4098126a2b0042b034383"
+    },
+    {
+      "path": "config/auth.php",
+      "lines": 117,
+      "sha256": "c7e204e9785c9f596d66fb884b493f658f2327f157646bdb4088efd6b3a7773f"
+    },
+    {
+      "path": "config/cache.php",
+      "lines": 136,
+      "sha256": "5030cdf171704e58b96f2cf17f1c6d5921b27d5c63c2cefb730eeb2da49a8240"
+    },
+    {
+      "path": "config/catalog_matching.php",
+      "lines": 18,
+      "sha256": "ddb3d519d41ef3adcf7e412755ea0284c493e0f2f86790db375adc76edcd5584"
+    },
+    {
+      "path": "config/cors.php",
+      "lines": 12,
+      "sha256": "de2286e071826ffaed4250e09cd360c3b4cd3e5f36edd2c983ca40611754903e"
+    },
+    {
+      "path": "config/database.php",
+      "lines": 184,
+      "sha256": "02cd62f589b43d33f9ceac740705dac1dec9740eb2bb9e6e202d4b66a15244cf"
+    },
+    {
+      "path": "config/filesystems.php",
+      "lines": 80,
+      "sha256": "ba7060d7a23e490c3ce830656f6d24ad3ccf5b868e3293f2a12e411959dc5635"
+    },
+    {
+      "path": "config/firebase.php",
+      "lines": 5,
+      "sha256": "b30feabd3fb49c562bcb300ba545edffc6fd8e3877da121ea3de4444c994358a"
+    },
+    {
+      "path": "config/logging.php",
+      "lines": 140,
+      "sha256": "beb1ffd0db910f6f0b4f75214c3d5aa385d692733ece8a450f4c169d2c99ce38"
+    },
+    {
+      "path": "config/mail.php",
+      "lines": 118,
+      "sha256": "c43ff49a31c5f32ce21eb7159f2a4b3cd2f4074eaed5838d265646dbfedd3474"
+    },
+    {
+      "path": "config/queue.php",
+      "lines": 129,
+      "sha256": "6101774da7c8b79af46d0028f2b8b31a484c3f7eda10b76e5b27b6093ad364a4"
+    },
+    {
+      "path": "config/services.php",
+      "lines": 44,
+      "sha256": "ca8dff67588866bf3fe8035bd6bcba756108be33eb4496117e78c3fc2f2922e5"
+    },
+    {
+      "path": "config/session.php",
+      "lines": 233,
+      "sha256": "64272cfbef6f47c65bf857f1c5b1e853700c0d0278de46b86663fd83ef4aeed8"
+    },
+    {
+      "path": "database/migrations/0001_01_01_000000_create_users_table.php",
+      "lines": 49,
+      "sha256": "10d79883bc08ce46510f9ad8b1830b4d06d586dc56ae2c8bac3b3e491f69a90f"
+    },
+    {
+      "path": "database/migrations/0001_01_01_000001_create_cache_table.php",
+      "lines": 35,
+      "sha256": "fbb4665e5a977e71df4e74ec75b3c06ca4f17ad0de7138fe9786639189978e77"
+    },
+    {
+      "path": "database/migrations/0001_01_01_000002_create_jobs_table.php",
+      "lines": 59,
+      "sha256": "df4910687180313a14a3f96a8bddd808ae145ed1b107cd772caf865c0dc2b746"
+    },
+    {
+      "path": "database/migrations/2026_10_14_234233_create_firebase_migration_tables.php",
+      "lines": 86,
+      "sha256": "ba1bbae4b97899339670d9669df47e8f2c642f1560ecfb256cd8f90714881132"
+    },
+    {
+      "path": "database/migrations/2026_10_23_213416_add_google_subject_to_users_table.php",
+      "lines": 28,
+      "sha256": "6381e2968d4ea8dc6b652841e76a1aa922129050e7ff2930892ed8b7477ea0aa"
+    },
+    {
+      "path": "database/migrations/2026_10_25_100648_create_catalog_matching_tables.php",
+      "lines": 55,
+      "sha256": "7853d32f62fff04e26e54cbb3a72454d605508b9c73d36854709c87a3a2b4fed"
+    },
+    {
+      "path": "deployed-overlay/app/Support/CatalogMatching/AwinIdentity.php",
+      "lines": 72,
+      "sha256": "a82248841a7e0f3077063ab880a427e06493acafc8da5d9b4182dbfd173d3863"
+    },
+    {
+      "path": "deployed-overlay/app/Http/Controllers/CatalogMatchController.php",
+      "lines": 62,
+      "sha256": "ca27f482bceee7da41c6942270c7e88999bcf70308c7f9348e2b65de3292b9a3"
+    },
+    {
+      "path": "deployed-overlay/routes/api.php",
+      "lines": 14,
+      "sha256": "2c14b7e7e501ac3eef14b080049b6042eb33d41785ae771df075c50450f60913"
+    }
+  ],
+  "nextRoutes": [
+    "app/api/admin/awin/feed/route.ts",
+    "app/api/admin/awin/route.ts",
+    "app/api/admin/blog/generate/route.ts",
+    "app/api/admin/blog/image/route.ts",
+    "app/api/admin/blog/products/route.ts",
+    "app/api/admin/blog/route.ts",
+    "app/api/admin/catalog-search/route.ts",
+    "app/api/admin/categories/route.ts",
+    "app/api/admin/dashboard/route.ts",
+    "app/api/admin/extension/route.ts",
+    "app/api/admin/import/route.ts",
+    "app/api/admin/products/[id]/price/route.ts",
+    "app/api/admin/products/[id]/route.ts",
+    "app/api/admin/products/[id]/status/route.ts",
+    "app/api/admin/products/reload-preview/route.ts",
+    "app/api/admin/products/route.ts",
+    "app/api/admin/references/route.ts",
+    "app/api/admin/seo/audit/route.ts",
+    "app/api/admin/seo/generate/route.ts",
+    "app/api/admin/seo/oauth/callback/route.ts",
+    "app/api/admin/seo/oauth/route.ts",
+    "app/api/admin/seo/optimize/route.ts",
+    "app/api/admin/seo/page/route.ts",
+    "app/api/admin/seo/route.ts",
+    "app/api/admin/session/route.ts",
+    "app/api/admin/stories/generate/route.ts",
+    "app/api/admin/stories/poster/route.ts",
+    "app/api/admin/stories/route.ts",
+    "app/api/admin/upload/route.ts",
+    "app/api/admin/users/route.ts",
+    "app/api/auth/google/callback/route.ts",
+    "app/api/auth/google/route.ts",
+    "app/api/auth/session/route.ts",
+    "app/api/blog/route.ts",
+    "app/api/catalog/route.ts",
+    "app/api/cron/awin/route.ts",
+    "app/api/cron/catalog-search/route.ts",
+    "app/api/cron/cleanup-unavailable-offers/route.ts",
+    "app/api/data/route.ts",
+    "app/api/engagement/route.ts",
+    "app/api/extension/import/route.ts",
+    "app/api/internal/catalog-cache/route.ts",
+    "app/api/mobile/route.ts",
+    "app/api/mobile-auth/route.ts",
+    "app/api/popular-comparisons/route.ts",
+    "app/api/product-metrics/route.ts",
+    "app/api/reactions/route.ts"
+  ],
+  "overlayFiles": [
+    {
+      "path": "deploy/laravel-admin/app/Console/Commands/SyncCatalogMatchingIndex.php",
+      "lines": 29,
+      "sha256": "ccdc0466162555f736806a0839e8cf67dd3889bfb5dda0998bd1e240fe1f67e7"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/Admin/CatalogMatchReviewController.php",
+      "lines": 43,
+      "sha256": "ec836ce436f0a527685127c63fa173ce755072f6cbc414b24f6db5e0e204aaa3"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/Admin/DashboardController.php",
+      "lines": 17,
+      "sha256": "b73330c2a0d27040b977a137d8d5afe0f9c45610b82ec18e468d8c0113aabe9f"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/Admin/DomainController.php",
+      "lines": 39,
+      "sha256": "46c92146d712c4072181a813ad356941296fb493e14c10d9d6763be61e50d9e7"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/Admin/ModuleController.php",
+      "lines": 59,
+      "sha256": "22435651fb455097d143048218dcf966fbca3722c0ea58fee3cab4ef760422e7"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/Admin/ProductController.php",
+      "lines": 84,
+      "sha256": "9296f21dafafb8bbcd018e8f51522f4ebcdfd1568ae4ec5d3f21cc8345326ff2"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/Admin/ServiceController.php",
+      "lines": 39,
+      "sha256": "3e6b195af6833b97d5cfa8e73fe75988694926fed38d9c49f10ec8c5e69aa75f"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/Admin/SessionController.php",
+      "lines": 93,
+      "sha256": "f37492b61f4eea00cd18d4d7e5c9674487f4baa10d5f944fb6acc2aabc02193b"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/CatalogMatchController.php",
+      "lines": 63,
+      "sha256": "ca27f482bceee7da41c6942270c7e88999bcf70308c7f9348e2b65de3292b9a3"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Controllers/GoogleOAuthController.php",
+      "lines": 56,
+      "sha256": "4d74010b9e1c355ddf367dd6b99f2fa622197f259a437659757dc6514c42a097"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Middleware/AdminAccess.php",
+      "lines": 29,
+      "sha256": "31dffaa4e2e65d435231bb99835ce8f50400deeb12280c2158972bf176cbfa54"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Middleware/AdminResponseHeaders.php",
+      "lines": 26,
+      "sha256": "8dd6ecfcbe7752833446105363b1d17919d104ac6199ea411bdabee0fa640eb2"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Requests/Admin/ProductRequest.php",
+      "lines": 31,
+      "sha256": "e347a8f938c88790b9323748e47a08e694e6a6a8d50ad40e610a9c77c5394e28"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Http/Requests/CatalogMatchRequest.php",
+      "lines": 47,
+      "sha256": "0a4d72a9c0e9e9fc0d6eb597866258a7ef66ab9d89c4ce61dc17c3d54a481220"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/Admin/AdminAccess.php",
+      "lines": 43,
+      "sha256": "49630b8da308c5b261dd577d414ac311a0e802ad60000ee9f26f57e5589a9e22"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/Admin/CatalogRepository.php",
+      "lines": 129,
+      "sha256": "cbee0ecaf74b11ed90aaeb8142a2f1e0cf52e8ba0b9ba7897cbd0a9b5b9bcd49"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/Admin/LoginHandoff.php",
+      "lines": 34,
+      "sha256": "e96a3bb89c69773151ace55cfb3f84f7aecd5bcffaccd3fcfcf039cd4e342d69"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/Admin/ModuleApi.php",
+      "lines": 55,
+      "sha256": "2253f6110df88da13602e30a5c79b619c29c039598879bd5b5002e607890b65e"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/AwinIdentity.php",
+      "lines": 73,
+      "sha256": "a82248841a7e0f3077063ab880a427e06493acafc8da5d9b4182dbfd173d3863"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/CandidateSearch.php",
+      "lines": 67,
+      "sha256": "f174cf7d29e4763bcf83eef808f0546a89d30dc026ee28dab4e614c15d9b7c7f"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/MatchingRepository.php",
+      "lines": 131,
+      "sha256": "ebe29a8a4391252c14ef54b36d1a223a56eae24cf45764c8d4f04c57d01d9a82"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/ProductComparator.php",
+      "lines": 217,
+      "sha256": "02e83d34152bce5d4f77e67da726808b89a4ebaccf09c3d47386b7fad31893ba"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/ProductFamily.php",
+      "lines": 86,
+      "sha256": "1cd0a549f857f86f54ebb389f3e02a222dd16c454a446335ddc9c1acaf88430a"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/ProductIdentity.php",
+      "lines": 212,
+      "sha256": "8cfe85f0203f936793626b1489cb1ca55740702bc5092ffe055f94880c9c4c68"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/ProductMatchingService.php",
+      "lines": 164,
+      "sha256": "3a9065b1e9405b196e02c647628e60b267b8cf69e12b751a2c75e804d670f486"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/CatalogMatching/PythonMatcher.php",
+      "lines": 24,
+      "sha256": "52a70d7426a0dfedb1249e9b60d8a9f6e837c144d8698a7265a41c3958ed49c6"
+    },
+    {
+      "path": "deploy/laravel-admin/app/Support/DocumentStore.php",
+      "lines": 309,
+      "sha256": "5cbb3efc29cb6ee977aec756a0271f9f20e174b686b44a8099ed1264c717663f"
+    },
+    {
+      "path": "deploy/laravel-admin/routes/admin.php",
+      "lines": 49,
+      "sha256": "a7a10f7cb718e2cb87f1147a73e86991214ffcb0ce5315d5f949f26040f0552d"
+    },
+    {
+      "path": "deploy/laravel-admin/routes/api.php",
+      "lines": 15,
+      "sha256": "2c14b7e7e501ac3eef14b080049b6042eb33d41785ae771df075c50450f60913"
+    },
+    {
+      "path": "deploy/laravel-admin/routes/web.php",
+      "lines": 20,
+      "sha256": "7d1847b19e39962b0f4d9a8e35e8b66e54959f7ccce961aa209f67e42627c1dd"
+    }
+  ]
+}

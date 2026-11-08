@@ -1,0 +1,9 @@
+---
+import PageRoute from "../../components/PageRoute.astro";
+import { resolvePage } from "../../lib/route";
+const page = await resolvePage(Astro.url, Astro.params.category);
+if (page.redirect) return Astro.redirect(page.redirect, page.redirectStatus || 308);
+Astro.response.status = page.status || 200;
+if (page.status === 503) Astro.response.headers.set('Retry-After', '60');
+---
+<PageRoute page={page} />

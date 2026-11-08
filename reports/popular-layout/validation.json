@@ -1,0 +1,36 @@
+{
+  "origin": "http://127.0.0.1:14321",
+  "checks": [
+    {
+      "width": 1769,
+      "overflow": false,
+      "cards": 4
+    },
+    {
+      "width": 1440,
+      "overflow": false,
+      "cards": 4
+    },
+    {
+      "width": 1200,
+      "overflow": false,
+      "cards": 4
+    },
+    {
+      "width": 768,
+      "overflow": false,
+      "cards": 4
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "cards": 4
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "cards": 4
+    }
+  ],
+  "errors": []
+}

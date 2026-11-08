@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
-import { NextRequest } from 'next/server.js';
+import { ServerRequest } from './helpers/http.mjs';
 const compile = source => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+const curationUrl = url(compile(await readFile('lib/catalog-curation.ts', 'utf8')));
 const modelUrl = url(compile(await readFile('lib/admin-model.ts', 'utf8')));
 const { validateAdminProduct, isAdministrator } = await import(modelUrl);
 const account = { uid: 'owner', email: 'owner@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } };
@@ -31,23 +32,25 @@ test('product input rejects path traversal, unsafe links, arbitrary images and d
 const permissionsUrl = url(compile(await readFile("lib/admin-permissions.ts","utf8")).replace('"./admin-model"',JSON.stringify(modelUrl)));
 const {validateStaffAccess}=await import(permissionsUrl);
 const authUrl = url('export function getAdminDatabase(){return {doc:()=>({get:async()=>({data:()=>globalThis.adminStaffAccess})})};}export function getAdminAuth(){return {verifyIdToken: async (token, revoked) => {globalThis.adminCheckedRevoked=revoked;if(token!=="valid")throw new Error("invalid");return globalThis.adminVerifiedAccount;}}}');
-const apiSource = compile(await readFile('lib/admin-api.ts', 'utf8')).replace('import "server-only";', '').replace('"next/server"', JSON.stringify(import.meta.resolve('next/server.js'))).replaceAll('"./firebase/admin"', JSON.stringify(authUrl)).replace('"./admin-permissions"',JSON.stringify(permissionsUrl)).replace('"./admin-model"', JSON.stringify(modelUrl));
-const { requireAdministrator, readAdminBytes } = await import(url(apiSource));
+const identityUrl = url(compile(await readFile("lib/laravel-identity.ts", "utf8")).replace('import "server-only";', "").replace('"./firebase/admin"', JSON.stringify(authUrl)).replace('"./admin-model"', JSON.stringify(modelUrl)).replace('"./laravel-api"', JSON.stringify(url('export class BackendError extends Error{constructor(status,message){super(message);this.status=status;}}export const backendUrl=path=>new URL(path,"https://backend.test");export const backendRequest=async()=>{throw new Error("Unexpected backend request");};'))));
+const apiSource = compile(await readFile('lib/admin-api.ts', 'utf8')).replace('import "server-only";', '').replace('"@/lib/http"', JSON.stringify(import.meta.resolve('./helpers/http.mjs'))).replaceAll('"./firebase/admin"', JSON.stringify(authUrl)).replace('"./laravel-identity"', JSON.stringify(identityUrl)).replace('"./admin-permissions"',JSON.stringify(permissionsUrl)).replace('"./admin-model"', JSON.stringify(modelUrl));
+const originUrl = url(compile(await readFile('lib/request-origin.ts', 'utf8')));
+const { requireAdministrator, readAdminBytes } = await import(url(apiSource.replace('"./request-origin"', JSON.stringify(originUrl))));
 test('API verifies revoked tokens, rejects unauthenticated calls and cross-origin writes', async () => {
   const previous = process.env.ADMIN_EMAILS;
   process.env.ADMIN_EMAILS = 'owner@example.com';
   globalThis.adminVerifiedAccount = account;
   try {
-    await assert.rejects(requireAdministrator(new NextRequest('http://localhost/api/admin/products')), error => error.status === 401);
-    await assert.rejects(requireAdministrator(new NextRequest('http://localhost/api/admin/products', { headers: { Authorization: 'Bearer invalid' } })), error => error.status === 401);
+    await assert.rejects(requireAdministrator(new ServerRequest('http://localhost/api/admin/products')), error => error.status === 401);
+    await assert.rejects(requireAdministrator(new ServerRequest('http://localhost/api/admin/products', { headers: { Authorization: 'Bearer invalid' } })), error => error.status === 401);
     const headers = { Authorization: 'Bearer valid', Origin: 'https://foreign.example' };
-    await assert.rejects(requireAdministrator(new NextRequest('http://localhost/api/admin/products', { method: 'POST', headers })), error => error.status === 403);
-    const result = await requireAdministrator(new NextRequest('http://localhost/api/admin/products', { method: 'POST', headers: { ...headers, Origin: 'http://localhost' } }));
+    await assert.rejects(requireAdministrator(new ServerRequest('http://localhost/api/admin/products', { method: 'POST', headers })), error => error.status === 403);
+    const result = await requireAdministrator(new ServerRequest('http://localhost/api/admin/products', { method: 'POST', headers: { ...headers, Origin: 'http://localhost' } }));
     assert.equal(result.uid, 'owner');
     assert.equal(globalThis.adminCheckedRevoked, true);
     globalThis.adminVerifiedAccount = { ...account, email: 'ordinary@example.com' };
-    await assert.rejects(requireAdministrator(new NextRequest('http://localhost/api/admin/products', { headers: { Authorization: 'Bearer valid' } })), error => error.status === 403);
-    await assert.rejects(readAdminBytes(new NextRequest('http://localhost/api/admin/products', { method: 'POST', body: '123456' }), 5), error => error.status === 413);
+    await assert.rejects(requireAdministrator(new ServerRequest('http://localhost/api/admin/products', { headers: { Authorization: 'Bearer valid' } })), error => error.status === 403);
+    await assert.rejects(readAdminBytes(new ServerRequest('http://localhost/api/admin/products', { method: 'POST', body: '123456' }), 5), error => error.status === 413);
   } finally { if (previous === undefined) delete process.env.ADMIN_EMAILS; else process.env.ADMIN_EMAILS = previous; delete globalThis.adminVerifiedAccount; delete globalThis.adminCheckedRevoked; }
 });
 
@@ -66,7 +69,7 @@ test('uploads verify actual image data instead of trusting a MIME type', async (
  const old=process.env.ADMIN_EMAILS;process.env.ADMIN_EMAILS='';
  globalThis.adminVerifiedAccount={...account,email:'staff@example.com'};
  globalThis.adminStaffAccess={role:'employee',permissions:['products.view','products.edit','users.manage','unknown']};
- const req=new NextRequest('http://localhost/api/admin/products',{headers:{Authorization:'Bearer valid'}});
+ const req=new ServerRequest('http://localhost/api/admin/products',{headers:{Authorization:'Bearer valid'}});
  try {
   assert.equal((await requireAdministrator(req,'products.edit')).access.role,'employee');
   await assert.rejects(requireAdministrator(req,'categories.manage'),error=>error.status===403);
@@ -83,8 +86,8 @@ test('uploads verify actual image data instead of trusting a MIME type', async (
  assert.deepEqual(validateStaffAccess({role:'employee',permissions:['products.edit']}).permissions,['products.edit','products.view']);
  });
 
-const statusStoreSource=compile(await readFile('lib/admin-store.ts','utf8')).replace('"firebase-admin/firestore"',JSON.stringify(import.meta.resolve('firebase-admin/firestore'))).replace('"./admin-model"',JSON.stringify(modelUrl)).replace('"./category-settings"',JSON.stringify(url('export async function readCategorySettings(){return {categories:[],homeLimit:0};}')));
-const statusSource=compile(await readFile("lib/admin-product-status.ts","utf8")).replace('"firebase-admin/firestore"',JSON.stringify(import.meta.resolve("firebase-admin/firestore"))).replace('"./admin-model"',JSON.stringify(modelUrl)).replace('"./admin-store"',JSON.stringify(url(statusStoreSource)));
+const statusStoreSource=compile(await readFile('lib/admin-store.ts','utf8')).replace('"./catalog-curation"',JSON.stringify(curationUrl)).replace('"firebase-admin/firestore"',JSON.stringify(import.meta.resolve('firebase-admin/firestore'))).replace('"./admin-model"',JSON.stringify(modelUrl)).replace('"./category-settings"',JSON.stringify(url('export async function readCategorySettings(){return {categories:[],homeLimit:0};}')));
+const statusSource=compile(await readFile("lib/admin-product-status.ts","utf8")).replace('"./catalog-curation"',JSON.stringify(curationUrl)).replace('"firebase-admin/firestore"',JSON.stringify(import.meta.resolve("firebase-admin/firestore"))).replace('"./admin-model"',JSON.stringify(modelUrl)).replace('"./admin-store"',JSON.stringify(url(statusStoreSource)));
 const {setAdminProductActive}=await import(url(statusSource));
 test('status toggle preserves product data, rejects stale revisions and records audit',async()=>{
  let data={name:'Produto',adminRevision:2,isActive:false,is_active:false,imageUrl:'legacy-image',offers:[{id:'offer',priceCents:1000,is_available:true}],specs:[],categorySlug:'celulares',meta_title:'SEO'};
@@ -97,6 +100,9 @@ test('status toggle preserves product data, rejects stale revisions and records 
  await assert.rejects(setAdminProductActive(db,{uid:'owner'},'product',{revision:2,isActive:false}),error=>error.status===409);
  assert.equal(data.isActive,true);assert.equal(audits.length,1);
  await assert.rejects(setAdminProductActive(db,{uid:'owner'},'product',{revision:3,isActive:'true'}));
+ data={...data,name:'Suporte para Notebook',isActive:false};
+ await assert.rejects(setAdminProductActive(db,{uid:'owner'},'product',{revision:3,isActive:true}),/fora do recorte/);
+ assert.equal(data.isActive,false);assert.equal(audits.length,1);
 });
 
 const priceSource=compile(await readFile('lib/admin-price-update.ts','utf8')).replace('"firebase-admin/firestore"',JSON.stringify(import.meta.resolve('firebase-admin/firestore'))).replace('"./admin-model"',JSON.stringify(modelUrl));
@@ -121,8 +127,11 @@ test('replacement source identifiers survive validation and reject invalid ident
  assert.equal(validateAdminProduct({...product,offers:[{...offer,externalId:'item-MLB5210551559'}]}).offers[0].externalId,'item-MLB5210551559');
  assert.throws(()=>validateAdminProduct({...product,offers:[{...offer,externalId:'../bad'}]}));
 });
-const storeSource=compile(await readFile('lib/admin-store.ts','utf8')).replace('"firebase-admin/firestore"',JSON.stringify(import.meta.resolve('firebase-admin/firestore'))).replace('"./admin-model"',JSON.stringify(modelUrl)).replace('"./category-settings"',JSON.stringify(url('export function readCategorySettings(){return {};}')));
+const storeSource=compile(await readFile('lib/admin-store.ts','utf8')).replace('"./catalog-curation"',JSON.stringify(curationUrl)).replace('"firebase-admin/firestore"',JSON.stringify(import.meta.resolve('firebase-admin/firestore'))).replace('"./admin-model"',JSON.stringify(modelUrl)).replace('"./category-settings"',JSON.stringify(url('export function readCategorySettings(){return {};}')));
 const {saveAdminProduct,deleteAdminProduct}=await import(url(storeSource));
+test('excluded accessories cannot be published through the full product editor',async()=>{
+ await assert.rejects(saveAdminProduct({}, {uid:'owner'}, {...product,name:'Adaptador HP USB-C para VGA',isActive:true},true),/fora do recorte/);
+});
 test('saving replacement keeps product identity and other offers, updates source and price history',async()=>{
  let data={adminRevision:0,name:'Old',offers:[{id:'a',storeId:'amazon',url:'https://www.amazon.com.br/dp/B000000001',external_id:'B000000001',priceCents:1000,is_available:true},{id:'b',storeId:'other',url:'https://shop.example/product',priceCents:1200,is_available:true}]};
  const histories=[];

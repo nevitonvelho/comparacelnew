@@ -1,0 +1,192 @@
+{
+  "productionCutoverComplete": true,
+  "publicApplicationStillUsesLaravel": false,
+  "candidatePhpRuntimeServices": 0,
+  "candidateMysqlRuntimeServices": 0,
+  "sourceSnapshotIsFinal": false,
+  "snapshot": "ae4b7b5e920711834987d9a43bfe9713ca4c7a439e359acf7e5c55e6f5514f91",
+  "snapshotRows": {
+    "firebaseDocuments": 179393,
+    "products": 8402,
+    "users": 3,
+    "sessions": 81,
+    "mediaObjects": 9318,
+    "jobs": 0,
+    "failedJobs": 0
+  },
+  "serverImport": {
+    "rehearsalImportPassed": true,
+    "elapsedSeconds": 399.45,
+    "sourceSnapshot": "ae4b7b5e920711834987d9a43bfe9713ca4c7a439e359acf7e5c55e6f5514f91",
+    "finalSnapshot": false,
+    "sourceModified": false
+  },
+  "httpParity": {
+    "httpSnapshotParityPassed": true,
+    "exactDataAndVersions": true,
+    "documentsByCollection": {
+      "products": 8402,
+      "brands": 611,
+      "blogPosts": 8,
+      "categories": 29,
+      "webStories": 8
+    },
+    "reference": "offline actual Laravel decoder; no source database access",
+    "snapshot": "ae4b7b5e920711834987d9a43bfe9713ca4c7a439e359acf7e5c55e6f5514f91",
+    "snapshotIsFinal": false,
+    "productionTrafficModified": false
+  },
+  "runtimeHttp": {
+    "mediaHttpGetHeadAndRangePassed": true,
+    "distinctImageTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ],
+    "checkedImages": 3,
+    "candidateWritesBlocked": true,
+    "productionModified": false
+  },
+  "load": {
+    "readOnlyCandidateLoad": true,
+    "rounds": [
+      {
+        "concurrency": 1,
+        "failures": 0,
+        "latency": {
+          "get": {
+            "requests": 41,
+            "p50ms": 7.32,
+            "p95ms": 9.34,
+            "maxMs": 10.33
+          },
+          "query": {
+            "requests": 41,
+            "p50ms": 120.09,
+            "p95ms": 141.66,
+            "maxMs": 529.59
+          },
+          "count": {
+            "requests": 41,
+            "p50ms": 13.87,
+            "p95ms": 19.94,
+            "maxMs": 35.12
+          }
+        }
+      },
+      {
+        "concurrency": 5,
+        "failures": 0,
+        "latency": {
+          "get": {
+            "requests": 205,
+            "p50ms": 8.55,
+            "p95ms": 60.61,
+            "maxMs": 100.4
+          },
+          "query": {
+            "requests": 205,
+            "p50ms": 111.08,
+            "p95ms": 156.73,
+            "maxMs": 181.19
+          },
+          "count": {
+            "requests": 205,
+            "p50ms": 13.29,
+            "p95ms": 32.44,
+            "maxMs": 52.76
+          }
+        }
+      },
+      {
+        "concurrency": 10,
+        "failures": 0,
+        "latency": {
+          "get": {
+            "requests": 295,
+            "p50ms": 37.01,
+            "p95ms": 96.78,
+            "maxMs": 130.93
+          },
+          "query": {
+            "requests": 295,
+            "p50ms": 141.43,
+            "p95ms": 226.97,
+            "maxMs": 372.31
+          },
+          "count": {
+            "requests": 295,
+            "p50ms": 37.94,
+            "p95ms": 132.36,
+            "maxMs": 214.73
+          }
+        }
+      }
+    ],
+    "allRequestsPassed": true,
+    "publicTrafficChanged": false
+  },
+  "identityAuditPassedWithoutCommitting": true,
+  "sourceSessionKeyAndCookiePreserved": true,
+  "integrationHealthPassed": true,
+  "existingSearchThroughPrivateBridgePassed": true,
+  "candidateBoundOnlyToHostLoopback": true,
+  "candidateWritesEnabled": false,
+  "mediaAllChecksumsVerified": true,
+  "verifiedMediaBytes": 509038277,
+  "backup": {
+    "consistentSnapshotPassed": true,
+    "localFixtureRestoreWithConcurrentWritePassed": true,
+    "postgresDumpBytes": 343132240,
+    "mediaArchiveBytes": 525752320,
+    "requiredFourteenDayBytes": 12164383840,
+    "localReserveBytes": 1073741824,
+    "retentionDays": 14,
+    "fullServerDumpLocalRestorePending": false,
+    "fullServerDumpRestoredInIsolatedDatabase": {
+      "realServerPostgresBackupRestored": true,
+      "counts": {
+        "documents": 179393,
+        "products": 8402,
+        "users": 3,
+        "googleSubjects": 3,
+        "mediaObjects": 9318,
+        "sessions": 81
+      },
+      "restoreElapsedSeconds": 26.53,
+      "isolatedLocalDatabase": "comparacel_server_backup_test",
+      "serverModified": false
+    },
+    "restoredMetadataVerifiedAgainstAll9318KnownMediaFiles": true,
+    "verifiedRestoredMediaBytes": 509038277,
+    "fourteenDayRetentionGuardsTested": true,
+    "periodicBackupRetentionExplicitlyWaivedByUser": true
+  },
+  "storage": {
+    "rootDiskBytes": 40961572864,
+    "rootFreeBytesAfterRehearsalBackup": 1489563648,
+    "additionalDiskAttached": false,
+    "requiredDecision": null,
+    "additionalStorageRequiredForCutover": false
+  },
+  "cutoverRemaining": [],
+  "candidateDataPersistedAfterContainerRecreation": true,
+  "productionServicesHealthyAfterCandidateRecreation": true,
+  "healthAndRestartPoliciesValidated": true,
+  "deploymentToolsArchiveSHA256": "b6f7f28676496055d8bde64cdace27c28f0e44c65df1f5681d1c79cdb8049e05",
+  "cutoverInProgress": false,
+  "periodicBackupsWillBeEnabled": false,
+  "userConfirmedNoBackupRetentionRequired": true,
+  "finalCutoverSnapshot": "2fbba734f708d08cc1da9c9f1868b5e9fff67b1f18977f0dd42f274d03bdbd04",
+  "finalCutoverSnapshotRows": {
+    "firebaseDocuments": 179156,
+    "products": 8402,
+    "users": 3,
+    "sessions": 3,
+    "mediaObjects": 9318,
+    "jobs": 0,
+    "failedJobs": 0
+  },
+  "finalSourceFrozenAndSnapshotCountsVerified": true,
+  "supersededByProductionReport": "production-cutover-20261101.json"
+}

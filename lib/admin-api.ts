@@ -1,18 +1,16 @@
 import "server-only";
-import { NextRequest, NextResponse } from "next/server";
+import { ServerRequest, ServerResponse } from "@/lib/http";
 import { getAdminDatabase } from "./firebase/admin";
 import { permissionLabels, type Permission, type StaffAccess } from "./admin-permissions";
-import { getAdminAuth } from "./firebase/admin";
+import { getSessionAccount } from "./laravel-identity";
+import { requestOrigin } from "./request-origin";
 import { AdminError, isAdministrator } from "./admin-model";
 export const adminHeaders = { "Cache-Control": "no-store, private", "X-Robots-Tag": "noindex, nofollow" };
-export async function requireAdministrator(request: NextRequest, permission?: Permission | "users.manage") {
+export async function requireAdministrator(request: ServerRequest, permission?: Permission | "users.manage") {
   const origin = request.headers.get("origin");
-  if ((!["GET", "HEAD"].includes(request.method) || origin) && origin !== request.nextUrl.origin) throw new AdminError("Origem inválida.", 403);
-  const bearer = request.headers.get("authorization");
-  if (!bearer?.startsWith("Bearer ")) throw new AdminError("Entre com Google para acessar o painel.", 401);
-  let account;
-  try { account = await getAdminAuth().verifyIdToken(bearer.slice(7), true); }
-  catch { throw new AdminError("Sua sessão expirou. Entre novamente.", 401); }
+  if ((!["GET", "HEAD"].includes(request.method) || origin) && origin !== requestOrigin(request)) throw new AdminError("Origem inválida.", 403);
+  const account = await getSessionAccount(request);
+  if (!account) throw new AdminError("Entre com Google para acessar o painel.", 401);
   const access = await getStaffAccess(account);
   if (access.role === "user" || permission === "users.manage" && access.role !== "administrator" || permission && permission !== "users.manage" && !access.permissions.includes(permission)) throw new AdminError("Sua conta não tem permissão para este módulo.", 403);
   return { ...account, access };
@@ -25,7 +23,7 @@ export async function getStaffAccess(account: Parameters<typeof isAdministrator>
   const permissions: Permission[] = data?.role === "employee" && Array.isArray(data.permissions) ? data.permissions.filter((value: unknown): value is Permission => typeof value === "string" && Object.hasOwn(permissionLabels,value)) : [];
   return {role:permissions.length ? "employee":"user",owner:false,permissions};
 }
-export async function readAdminBytes(request: NextRequest, maximum = 400000) {
+export async function readAdminBytes(request: ServerRequest, maximum = 400000) {
   if (Number(request.headers.get("content-length") ?? 0) > maximum) throw new AdminError("Arquivo ou formulário muito grande.", 413);
   if (!request.body) throw new AdminError("Pedido vazio.");
   const reader = request.body.getReader();
@@ -42,13 +40,13 @@ export async function readAdminBytes(request: NextRequest, maximum = 400000) {
   } finally { reader.releaseLock(); }
   return Buffer.concat(chunks);
 }
-export async function readAdminJson(request: NextRequest) {
+export async function readAdminJson(request: ServerRequest) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) throw new AdminError("Formato inválido.");
   try { return JSON.parse((await readAdminBytes(request)).toString("utf8")); }
   catch (error) { if (error instanceof AdminError) throw error; throw new AdminError("JSON inválido."); }
 }
 export function adminFailure(error: unknown) {
-  if (error instanceof AdminError) return NextResponse.json({ error: error.message }, { status: error.status, headers: adminHeaders });
+  if (error instanceof AdminError) return ServerResponse.json({ error: error.message, ...(error.retryAfterMs ? { retryAfterMs: error.retryAfterMs } : {}) }, { status: error.status, headers: { ...adminHeaders, ...(error.retryAfterMs ? { "Retry-After": String(Math.ceil(error.retryAfterMs / 1000)) } : {}) } });
   console.error("Falha no painel administrativo", error instanceof Error ? error.message : "erro desconhecido");
-  return NextResponse.json({ error: "Não foi possível concluir a operação. Tente novamente." }, { status: 503, headers: adminHeaders });
+  return ServerResponse.json({ error: "Não foi possível concluir a operação. Tente novamente." }, { status: 503, headers: adminHeaders });
 }

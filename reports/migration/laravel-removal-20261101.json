@@ -1,0 +1,27 @@
+{
+  "apply": true,
+  "legacyRoot": "/var/www/comparacel-api",
+  "goHealthyBeforeRemoval": true,
+  "liveLegacyReferences": 0,
+  "mysqlDatabasesModified": false,
+  "goDataAndMediaModified": false,
+  "sharedPhpAndMysqlKept": true,
+  "removed": [
+    "/etc/php/8.5/fpm/pool.d/comparacel-admin.conf",
+    "/etc/systemd/system/comparacel-backup.service",
+    "/etc/systemd/system/comparacel-backup.timer",
+    "/etc/systemd/system/comparacel-admin-integrations.service",
+    "/usr/local/sbin/comparacel-backup",
+    "/var/www/comparacel-api"
+  ],
+  "legacyRootAbsent": true,
+  "rootFreeBytes": 3280842752,
+  "postRemovalProductionChecksPassed": true,
+  "postRemovalCounts": {
+    "products": 8402,
+    "accounts": 3,
+    "mediaObjects": 9318
+  },
+  "goOnlyDeploymentTemplatesVerified": true,
+  "legacyPhpPublicationScriptRemoved": true
+}

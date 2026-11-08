@@ -82,3 +82,73 @@ test('AI generation and Search Console synchronization have server-side cooldown
  await claimSeoAction(db,'owner','sync',now);
  await assert.rejects(claimSeoAction(db,'other','sync',now+1000),error=>error.status===429);
 });
+
+test('extended SEO fields validate image descriptions and preserve editorial keyword',()=>{
+ const extras={...fields,focusKeyword:'Produto teste',imageAlts:['Produto teste frontal']};
+ assert.deepEqual(validateSeoFields(extras),{...extras,description:extras.description.trim()});
+ for(const patch of [{focusKeyword:'x'.repeat(121)},{imageAlts:['<b>Produto</b>']},{imageAlts:['x'.repeat(251)]},{imageAlts:['A','B','C']},{imageAlts:'A'}]) assert.throws(()=>validateSeoFields({...fields,...patch}));
+});
+test('SEO checklist updates for keyword terms and each comparison image',async()=>{
+ const {seoChecklist}=await import(workbenchUrl);
+ const draft={...fields,focusKeyword:'Produto teste',imageAlts:['Produto A','Produto B']};
+ assert(seoChecklist(draft,2).find(check=>check.label.includes('no título')).pass);
+ assert(seoChecklist(draft,2).find(check=>check.label.includes('cada produto')).pass);
+ assert(!seoChecklist({...draft,imageAlts:['Produto A']},2).find(check=>check.label.includes('cada produto')).pass);
+ assert(!seoChecklist({...draft,focusKeyword:''},2).find(check=>check.label.includes('no título')).pass);
+});
+test('saved image SEO and focus keyword survive reopening a product',async()=>{
+ const {db,values}=database(); const target=await readSeoTarget(db,'/produto/a');
+ await saveSeoFields(db,{uid:'owner'},'/produto/a',target.page.fingerprint,{...fields,focusKeyword:'Produto teste',imageAlts:['Produto teste']});
+ assert.equal(values.get('products/a').image_alt,'Produto teste');
+ const reopened=await readSeoTarget(db,'/produto/a');
+ assert.equal(reopened.page.fields.focusKeyword,'Produto teste');
+ assert.deepEqual(reopened.page.fields.imageAlts,['Produto teste']);
+});
+
+test('structured editorial fields reject markup and unsafe destinations',()=>{
+ const draft={...fields,sections:[{heading:'Como comparar',body:'Considere as características cadastradas.'}],internalLinks:[{path:'/catalogo',label:'Ver catálogo'}]};
+ assert.equal(validateSeoFields(draft).sections[0].heading,'Como comparar');
+ for(const patch of [{sections:[{heading:'<h2>Teste</h2>',body:'Texto'}]},{sections:Array(5).fill({heading:'Teste',body:'Texto'})},{internalLinks:[{path:'//evil.test',label:'Clique'}]}]) {
+  assert.throws(()=>validateSeoFields({...fields,...patch}));
+ }
+});
+test('publication accepts only internal destinations derived from target facts',async()=>{
+ const {db,writes}=database(); const target=await readSeoTarget(db,'/produto/a');
+ await assert.rejects(saveSeoFields(db,{uid:'owner'},'/produto/a',target.page.fingerprint,{...fields,internalLinks:[{path:'/admin',label:'Admin'}]}));
+ assert.equal(writes.length,0);
+ await saveSeoFields(db,{uid:'owner'},'/produto/a',target.page.fingerprint,{...fields,sections:[{heading:'Critérios',body:'Confira os dados cadastrados.'}],internalLinks:[{path:'/catalogo',label:'Ver catálogo'}]});
+ const reopened=await readSeoTarget(db,'/produto/a');assert.equal(reopened.page.fields.sections[0].heading,'Critérios');
+ assert.equal(reopened.page.fields.internalLinks[0].path,'/catalogo');
+});
+
+test('catalog duplicate checks report exact matches and incomplete scan coverage',async()=>{
+ const {catalogSeoChecks}=await import(moduleUrl(source));
+ const doc=(id,data)=>({id,data:()=>data});
+ const lists={products:{size:2,docs:[doc('a',{meta_title:fields.title,meta_description:fields.metaDescription}),doc('b',{meta_title:fields.title,meta_description:'Outro resumo'})]},seoPages:{size:0,docs:[]}};
+ const db={collection:name=>({select:()=>({limit:()=>({get:async()=>lists[name]})})})};
+ let checks=await catalogSeoChecks(db,'/produto/a',fields);
+ assert.equal(checks.find(c=>c.id==='duplicate-title').status,'issue');
+ assert.equal(checks.find(c=>c.id==='duplicate-metaDescription').status,'pass');
+ lists.products.size=501;
+ checks=await catalogSeoChecks(db,'/produto/a',{...fields,title:'Título exclusivo'});
+ assert.equal(checks.find(c=>c.id==='duplicate-title').status,'unknown');
+});
+
+test('generation cooldown is per page while usage counts remain shared',async()=>{
+ const {db}=database(); const now=Date.parse('2026-10-17T12:00:00Z');
+ await claimSeoAction(db,'owner','generate',now,'/produto/a');
+ await claimSeoAction(db,'owner','generate',now+1000,'/produto/b');
+ await assert.rejects(claimSeoAction(db,'owner','generate',now+2000,'/produto/a'),error=>error.status===429&&error.retryAfterMs===28000);
+ await claimSeoAction(db,'owner','generate',now+31000,'/produto/a');
+});
+
+test('existing daily usage above 30 does not prevent more SEO generations',async()=>{
+ const {db,values}=database();const now=Date.parse('2026-10-17T12:00:00Z');
+ const key='adminSeoLimits/owner';
+ values.set(key,{day:'2026-10-17',count:300,lastAt:now-1000});
+ await claimSeoAction(db,'owner','generate',now,'/produto/a');
+ assert.equal(values.get(key).count,301);
+ await claimSeoAction(db,'owner','generate',now+1000,'/produto/b');
+ assert.equal(values.get(key).count,302);
+ await assert.rejects(claimSeoAction(db,'owner','generate',now+2000,'/produto/a'),error=>error.status===429&&error.retryAfterMs===28000);
+});

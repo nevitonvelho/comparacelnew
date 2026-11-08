@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-01",
+  "oldFrontendRelease": "20261030-awin-identity",
+  "oldServerJavaScriptFilesAudited": 204,
+  "gtm": {
+    "containerId": "GTM-PN53J4BW",
+    "httpStatus": 200,
+    "measurementIdInPublicContainer": "G-L77LG1KMS4",
+    "tagTypes": ["__googtag"],
+    "customHtmlHosts": []
+  },
+  "adsense": {
+    "clientId": "ca-pub-3752361675797235",
+    "httpStatus": 200,
+    "adsTxtPreserved": true
+  },
+  "firebaseAnalyticsEnabledInOldEnvironment": false,
+  "googleSiteVerificationConfiguredInOldEnvironment": false,
+  "method": "Read-only audit and HTTP downloads; no provider scripts executed and no tracking container changed"
+}

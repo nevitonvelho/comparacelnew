@@ -1,0 +1,12 @@
+[Unit]
+Description=Activate ComparaCel management hostname when DNS is ready
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/comparacel/activate-management-domain.py
+TimeoutStartSec=240
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true

@@ -1,0 +1,32 @@
+{
+  "nativeCategoryMutation": true,
+  "featureFlag": "ADMIN_NATIVE_CATEGORIES_ENABLED",
+  "defaultEnabled": false,
+  "originalNextRouteDifferentialCases": 58,
+  "differentialPassed": true,
+  "operations": [
+    "create",
+    "home-limit",
+    "home-order",
+    "home-visibility",
+    "representative-product"
+  ],
+  "checks": {
+    "reservedUrlsAndSlugNormalization": true,
+    "representativeActiveWithImageInSameCategory": true,
+    "concurrentRepresentativeChangeRejectsWholeSave": true,
+    "atomicAuditAndSettings": true,
+    "settingsOnlyCacheOutbox": true,
+    "httpWithoutTypeScriptRuntime": true,
+    "permissionCsrfOriginAndWriteGate": true,
+    "browserCreateSaveAndReload": true
+  },
+  "productionModified": false,
+  "migrationComplete": false,
+  "fullIntegrationSuiteWithRaceDetectorPassed": true,
+  "goVetPassed": true,
+  "nativeBrowserEnabled": true,
+  "candidateImage": "comparacel-go-candidate:20261031",
+  "candidateImageID": "sha256:24d169cf5ae04635f1b33732a70165d93c90673485375920977267dadbed4313",
+  "candidateImageBuildPassed": true
+}

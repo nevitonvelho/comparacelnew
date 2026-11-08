@@ -45,13 +45,13 @@ test('anonymous logout does not create a backend session',async()=>{
   assert.deepEqual((await laravelAuth('DELETE','')).body,{enabled:true,user:null});
 });
 
-let route = compile(await readFile('app/api/auth/session/route.ts','utf8'));
+let route = compile(await readFile('server/api/auth/session/route.ts','utf8'));
 route=route.replace('"@/lib/laravel-auth"',JSON.stringify(moduleUrl));
-route=route.replace('"next/server"',JSON.stringify(url('export const NextResponse={json:(body,options)=>({...options,body,headers:new Headers(options?.headers)})};')));
+route=route.replace('"@/lib/http"',JSON.stringify(url('export const ServerResponse={json:(body,options)=>({...options,body,headers:new Headers(options?.headers)})};')));
 const {POST}=await import(url(route));
 test('cross-origin login and invalid JSON are rejected before accessing the backend',async()=>{
   globalThis.fetch=()=>{throw new Error('Unexpected backend request');};
-  const request=(origin,text)=>({headers:new Headers({origin}),nextUrl:{origin:'https://comparacel.test'},text:async()=>text});
+  const request=(origin,text)=>({headers:new Headers({origin}),urlInfo:{origin:'https://comparacel.test'},text:async()=>text});
   assert.equal((await POST(request('https://other.test','{}'))).status,403);
   assert.equal((await POST(request('https://comparacel.test','invalid'))).status,400);
   assert.equal((await POST(request('https://comparacel.test','null'))).status,400);
@@ -60,29 +60,21 @@ test('browser origin is compared to the actual Host when Next uses an internal l
   process.env.LARAVEL_BACKEND_URL='http://127.0.0.1:8000';
   globalThis.fetch=async(_endpoint,options)=>options.method==='POST'
     ?response({user:{uid:'test-uid'}}):response({csrfToken:'test-csrf',user:null});
-  const result=await POST({headers:new Headers({origin:'http://127.0.0.1:3200',host:'127.0.0.1:3200'}),nextUrl:{origin:'http://localhost:3200'},text:async()=>JSON.stringify({idToken:'test-token'})});
+  const result=await POST({headers:new Headers({origin:'http://127.0.0.1:3200',host:'127.0.0.1:3200'}),urlInfo:{origin:'http://localhost:3200'},text:async()=>JSON.stringify({idToken:'test-token'})});
   assert.equal(result.status,200);
   assert.equal(result.body.user.uid,'test-uid');
 });
 
 const client=await import(url(compile(await readFile('lib/laravel-auth-client.ts','utf8'))));
-test('duplicate login syncs share one request and logout waits for the pending login',async()=>{
-  let release;
+test('logout deletes the Laravel session and reports backend failure',async()=>{
   const calls=[];
-  globalThis.fetch=async(_url,options)=>{
-    calls.push(options.method);
-    if(options.method==='POST')await new Promise(resolve=>{release=resolve;});
-    return response({enabled:true,user:{uid:'test-uid'}});
-  };
-  const user={uid:'test-uid',getIdToken:async()=> 'test-token'};
-  const first=client.syncLaravelSession(user);
-  assert.equal(client.syncLaravelSession(user),first);
-  await new Promise(resolve=>setImmediate(resolve));
-  const logout=client.endLaravelSession();
-  assert.deepEqual(calls,['POST']);
-  release();
-  await Promise.all([first,logout]);
-  assert.deepEqual(calls,['POST','DELETE']);
+  globalThis.fetch=async(path,options)=>{calls.push({path,options});return response({enabled:true,user:null});};
+  await client.endLaravelSession();
+  assert.equal(calls[0].path,'/api/auth/session');
+  assert.equal(calls[0].options.method,'DELETE');
+  assert.equal(calls[0].options.cache,'no-store');
+  globalThis.fetch=async()=>({ok:false});
+  await assert.rejects(client.endLaravelSession(),/encerrar a sessão/);
 });
 test.after(()=>{
   globalThis.fetch=originalFetch;

@@ -41,17 +41,18 @@ export function reconcileUnavailableOffers(data: Record<string, unknown>, now: n
 }
 
 export async function removeExpiredUnavailableOffers(db: Firestore, now = Date.now()) {
-  const snapshot = await db.collection("products").select("offers", "isActive", "is_active", "bestPriceCents").get();
+  const snapshot = await db.collection("products").select("offers", "isActive", "is_active", "bestPriceCents", "mergedInto").get();
   let removed = 0;
   let productsChanged = 0;
   for (const document of snapshot.docs) {
-    if (!reconcileUnavailableOffers(document.data(), now).changed) continue;
+    if (document.data().mergedInto || !reconcileUnavailableOffers(document.data(), now).changed) continue;
     const ref = db.collection("products").doc(document.id);
     const audit = db.collection("adminAudit").doc();
     const result = await db.runTransaction(async tx => {
       const current = await tx.get(ref);
       if (!current.exists) return null;
       const data = current.data()!;
+      if (data.mergedInto) return null;
       const {changed, removed: deletedCount, ...patch} = reconcileUnavailableOffers(data, now);
       if (!changed) return null;
       tx.update(ref, {
