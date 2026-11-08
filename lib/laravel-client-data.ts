@@ -1,8 +1,10 @@
 "use client";
 
-import type { DocumentData } from "firebase/firestore";
 import { currentSessionUser } from "./session-client";
 import { decodeValues } from "./laravel-values";
+
+// Document shape kept from the migrated records; the Firebase SDK is no longer a dependency.
+type DocumentData = Record<string, unknown>;
 
 type Constraint = { field?: string; operator?: string; value?: unknown; direction?: string; maximum?: number };
 type DocumentRef = { type: "document"; path: string; id: string };

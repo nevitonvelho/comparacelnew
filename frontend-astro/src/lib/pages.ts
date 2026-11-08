@@ -41,7 +41,6 @@ export async function readPage(url: URL): Promise<Page> {
   }
   if (section === 'blog' && slug === 'sobre' && parts.length === 2) return { view: 'blog-about', ...meta('Sobre o blog e critérios editoriais', 'Como o Blog ComparaCel produz e revisa guias de compra e comparativos.', '/blog/sobre') };
   if (section === 'minha-conta' && parts.length === 1) return { view: 'account', ...meta('Minha conta', 'Acesse seus favoritos e suas comparações salvas no Comparacel.', '/minha-conta'), noindex: true, nofollow: true };
-  if (section === 'entrar-app' && parts.length === 1) return { view: 'mobile', ...meta('Entrar no aplicativo', 'Conecte sua conta ao aplicativo Comparacel.', '/entrar-app'), noindex: true, nofollow: true, data: { requestId: /^[a-f0-9-]{36}$/.test(search.get('request') || '') ? search.get('request') : '' } };
   if (section === 'blog' && parts.length === 1) {
     const posts = await getPosts();
     const category = search.get('categoria') || undefined;

@@ -26,11 +26,13 @@ Não há produtos fictícios quando o banco está vazio ou indisponível.
 - APIs do site: `server/api`, executando no próprio processo Astro.
 - Hospedagem: servidor Hetzner, conforme [docs/hetzner-frontend.md](docs/hetzner-frontend.md)
   e [docs/astro-production.md](docs/astro-production.md). A Vercel não é mais usada;
-  `vercel.json` e `next.config.ts` foram removidos na migração.
-
+  `vercel.json`, `next.config.ts` e `postcss.config.mjs` foram removidos na migração.
 - Analytics do site: Google Tag Manager. A inicialização antiga do Firebase Analytics foi removida.
-- Aplicativo móvel existente: Firebase Authentication ainda é necessário. Os SDKs
-  `firebase` e `firebase-admin` e suas credenciais permanecem para esse fluxo.
+- Aplicativo móvel: descontinuado. O projeto Flutter, as rotas `server/api/mobile*`,
+  `lib/mobile-sessions.ts`, a página `/entrar-app` e o SDK cliente `firebase` foram
+  removidos. O pacote `firebase-admin` permanece porque `lib/firebase/admin.ts` ainda
+  verifica tokens de sessão e porque `Timestamp`/`FieldPath` são usados na camada de
+  dados; o armazenamento em si é o backend Go.
 
 Os nomes `laravel-*` e as variáveis `LARAVEL_BACKEND_URL` e `LARAVEL_API_TOKEN` são
 legado da migração e hoje endereçam o backend Go. Onde este documento menciona
@@ -123,7 +125,7 @@ Os documentos armazenam referências aos produtos e data de criação; não guar
 cópias de tokens, senhas ou dados do perfil Google.
 
 Os domínios e retornos OAuth do site são configurados no backend Go e no projeto
-Google OAuth. A compatibilidade Firebase do app móvel permanece separada.
+Google OAuth.
 
 ### Comparações automáticas e conta privada
 
@@ -220,13 +222,13 @@ Em **Admin → Categorias**, cadastre nome e URL da nova categoria. Ela fica dis
 
 ### Usuários e acessos de funcionários
 
-O painel mostra o total de contas cadastradas no Firebase Authentication (incluindo contas desativadas), e **Usuários e acessos** permite buscar por nome/e-mail e atribuir os perfis Usuário, Funcionário ou Administrador. O funcionário precisa entrar com uma conta Google verificada antes de ser listado. Administradores podem atribuir acessos; funcionários recebem somente as permissões selecionadas para visualizar/cadastrar/editar produtos, importar, gerenciar categorias, cadastrar marcas/lojas ou ver o histórico. Todos os funcionários autorizados podem consultar a visão geral e os dados de referência necessários ao painel. A contagem e a lista de usuários ficam restritas a administradores.
+O painel mostra o total de contas cadastradas no backend Go (incluindo contas desativadas), e **Usuários e acessos** permite buscar por nome/e-mail e atribuir os perfis Usuário, Funcionário ou Administrador. O funcionário precisa entrar com uma conta Google verificada antes de ser listado. Administradores podem atribuir acessos; funcionários recebem somente as permissões selecionadas para visualizar/cadastrar/editar produtos, importar, gerenciar categorias, cadastrar marcas/lojas ou ver o histórico. Todos os funcionários autorizados podem consultar a visão geral e os dados de referência necessários ao painel. A contagem e a lista de usuários ficam restritas a administradores.
 
 As permissões são armazenadas em `adminUserAccess/{uid}` e lidas no servidor em cada requisição. As políticas da API Go bloqueiam acesso direto sem autorização. Remover um acesso bloqueia as próximas requisições; atualizar o painel atualiza o menu. Cadastrar, editar ou importar produtos também concede visualização de produtos. Funcionários não podem atribuir roles ou permissões. Administradores definidos por `ADMIN_EMAILS` ou pela claim `admin` são preservados e não podem ser alterados pela interface; nenhum administrador pode alterar o próprio acesso. Alterações de acesso ficam registradas no histórico.
 
 ### Sugestões de comparação no sino
 
-O avatar abre a conta; o sino sugere comparações para usuários logados com base no produto ou categoria visitados e nos favoritos. Cria somente uma sugestão por vez, com pelo menos dez minutos de intervalo e limite de seis por dia. Um único temporizador pendente é cancelado ao sair da página; não há polling, gravações no Firebase ou envio em segundo plano. Abas ocultas não criam novas mensagens. Os candidatos pertencem à mesma categoria e são priorizados pela proximidade de preço e características.
+O avatar abre a conta; o sino sugere comparações para usuários logados com base no produto ou categoria visitados e nos favoritos. Cria somente uma sugestão por vez, com pelo menos dez minutos de intervalo e limite de seis por dia. Um único temporizador pendente é cancelado ao sair da página; não há polling, gravações no servidor ou envio em segundo plano. Abas ocultas não criam novas mensagens. Os candidatos pertencem à mesma categoria e são priorizados pela proximidade de preço e características.
 
 Os avisos ficam no localStorage por usuário e navegador. Marcar como lido remove imediatamente o registro da mensagem, mantendo apenas o contador diário e os IDs necessários para não repetir a sugestão no dia. Avisos não lidos expiram em 48 horas, com limpeza no próximo acesso, retomada da aba ou vencimento do temporizador. O painel abre automaticamente no primeiro aviso do dia; os próximos incrementam o sino. Limpar os dados do navegador reinicia o histórico e o limite.
 

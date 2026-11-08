@@ -1,7 +1,6 @@
 import "server-only";
-import { readMobileSession } from "./mobile-sessions";
 import type { ServerRequest } from "@/lib/http";
-import { BackendError, backendRequest, backendUrl } from "./laravel-api";
+import { backendRequest, backendUrl } from "./laravel-api";
 import { getAdminAuth } from "./firebase/admin";
 import { AdminError, type AdminIdentity } from "./admin-model";
 
@@ -18,16 +17,6 @@ export function accountIdentity(user: UserRecord): AdminIdentity {
 
 export async function getSessionAccount(request: ServerRequest): Promise<AdminIdentity | null> {
   const bearer = request.headers.get("authorization");
-  if (bearer?.startsWith("Bearer cm1_")) {
-    // Consumer app sessions never authorize the administrative API.
-    if (!["/api/data", "/api/reactions"].includes(request.urlInfo.pathname)) throw new AdminError("Acesso não permitido.", 403);
-    const session = await readMobileSession(request);
-    let user: UserRecord;
-    try { user = await getApplicationUser(session.uid); }
-    catch (error) { if (error instanceof BackendError && [401, 403, 404].includes(error.status)) throw new AdminError("Sua sessão expirou ou foi revogada. Entre novamente.", 401); throw error; }
-    if (user.disabled || !user.emailVerified || !user.providerData.some(provider => provider.providerId === "google.com")) throw new AdminError("Sua conta está indisponível. Entre novamente.", 401);
-    return { uid: user.uid, email_verified: true, firebase: { sign_in_provider: "google.com" } };
-  }
   if (bearer) {
     if (!bearer.startsWith("Bearer ")) throw new AdminError("Sessão inválida.", 401);
     try { return await getAdminAuth().verifyIdToken(bearer.slice(7), true); }

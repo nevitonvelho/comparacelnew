@@ -60,8 +60,7 @@ const identityUrl = url(compile(await readFile('lib/laravel-identity.ts', 'utf8'
   .replace('import "server-only";', '')
   .replace('"./admin-model"', JSON.stringify(modelUrl))
   .replace('"./firebase/admin"', JSON.stringify(url('export const getAdminAuth=()=>({verifyIdToken:async(token,revoked)=>{globalThis.revocationChecked=revoked;if(token!=="valid")throw new Error("Invalid");return {uid:"legacy-app"};}});')))
-  .replace('"./laravel-api"', JSON.stringify(url('export class BackendError extends Error{constructor(status,message){super(message);this.status=status;}}export const backendUrl=path=>new URL(path,"https://backend.test");export const backendRequest=async()=>({});')))
-  .replace('"./mobile-sessions"', JSON.stringify(url('export const readMobileSession=async()=>{throw new Error("Unexpected mobile session read");};'))));
+  .replace('"./laravel-api"', JSON.stringify(url('export class BackendError extends Error{constructor(status,message){super(message);this.status=status;}}export const backendUrl=path=>new URL(path,"https://backend.test");export const backendRequest=async()=>({});'))));
 const { getSessionAccount } = await import(identityUrl);
 test('session identity uses the private backend endpoint and rechecks disabled and expired accounts', async () => {
   const previous = { fetch: globalThis.fetch, token: process.env.LARAVEL_API_TOKEN };
