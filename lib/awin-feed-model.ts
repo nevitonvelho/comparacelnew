@@ -57,7 +57,10 @@ export function awinFeedProduct(row: Record<string, string>, feed: AwinFeed, pro
     return text.replace(/\s+/g, " ").trim().slice(0, max);
   };
   return { id: row.aw_product_id, name: clean(row.product_name, 300), brand: clean(row.brand_name, 120), description: clean(row.description, 40000), category: clean(row.merchant_category || row.category_name), productUrl, affiliateUrl,
-    imageUrl: row.merchant_image_url || "", price: Number.isFinite(number) && number > 0 && number <= 100000000 ? Math.round(number * 100) / 100 : null,
+    // Prefer Awin's own image CDN over the merchant's: it serves every advertiser
+    // from one host, so the import fetch allowlist stays a single known pattern
+    // instead of growing a CDN per store. The merchant URL remains the fallback.
+    imageUrl: row.aw_image_url || row.merchant_image_url || "", price: Number.isFinite(number) && number > 0 && number <= 100000000 ? Math.round(number * 100) / 100 : null,
     inStock: ["1", "true", "yes", "in stock", "em estoque"].includes(stock) ? true : ["0", "false", "no", "out of stock", "sem estoque"].includes(stock) ? false : null,
     ean: clean(row.ean || row.product_GTIN, 50), mpn: clean(row.mpn, 100), model: clean(row.model_number, 100) };
 }

@@ -71,7 +71,11 @@ export async function importAwinFeedProduct(db: Firestore, actor: { uid: string;
   const specs: AdminSpec[] = [["ean", "EAN / GTIN", row.ean], ["mpn", "Código do fabricante", row.mpn], ["modelo", "Modelo", row.model ?? ""]].filter(item => item[2]).map(([slug, name, value], order) => ({ slug, name, value, group: "Identificação", type: "text", unit: "", higherIsBetter: null, order }));
   const technical = extractAwinSpecifications(row, category);
   specs.push(...technical.specs.map(spec => ({ ...spec, order: specs.length + spec.order })));
-  const product: AdminProduct = existing ?? { id: `${slugify(row.name).slice(0, 150).replace(/-$/, "")}-awin-${programme.id}-${identity.externalId.slice(-12)}`, revision: 0, name: row.name, description: row.description, brandId, category, imageUrl, isActive: false, overallScore: 0, metaTitle: "", metaDescription: "", specs, offers: [], highlights: [] };
+  // A new sheet is published straight away only when it has everything a visitor
+  // needs to compare: a picture, technical specifications and an available price.
+  // Anything thinner stays a draft for review instead of becoming an empty page.
+  const publishable = Boolean(imageUrl) && technical.specs.length > 0 && price !== null;
+  const product: AdminProduct = existing ?? { id: `${slugify(row.name).slice(0, 150).replace(/-$/, "")}-awin-${programme.id}-${identity.externalId.slice(-12)}`, revision: 0, name: row.name, description: row.description, brandId, category, imageUrl, isActive: publishable, overallScore: 0, metaTitle: "", metaDescription: "", specs, offers: [], highlights: [] };
   const value = { ...product, offers: [...product.offers.filter(offer => offer.id !== offerId), { id: offerId, storeId, price, available: price !== null, url: row.affiliateUrl }] };
   const saved = await saveAdminProduct(db, actor, value, creating, Date.now(), { key: identity.key, externalId: identity.externalId, storeId, offerId, awinFeed: { advertiserId: programme.id, feedId: feed.id, productId: row.id, destinationUrl: row.productUrl, updatedAt: feed.updatedAt, ...(creating ? { specEvidence: technical.evidence } : {}) } });
   return { product: saved, created: creating, warnings };

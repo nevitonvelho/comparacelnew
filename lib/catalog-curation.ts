@@ -9,7 +9,10 @@ export function curateCatalogProduct(name: string, category: string, strict = fa
   const types: [RegExp, string][] = [
     [/^(?:apple watch|smart ?watch|relogio inteligente)\b/, "smartwatches"],
     [/^(?:fone(?:s)?(?: de ouvido)?|headset|headphone|earphone)\b/, "fones-de-ouvido"],
-    [/^(?:memoria(?: ram)?|processador|placa[ -]mae|placa de video|fonte(?: de alimentacao)?|air cooler|water ?cooler|gabinete)\b/, "componentes-de-computador"],
+    // "Processador de alimentos" is a kitchen appliance, not a CPU: the catalogue
+    // has no category for it, so leaving the title unmatched keeps it out of the
+    // showcase instead of filing a blender under computer parts.
+    [/^(?:memoria(?: ram)?|processador(?! de alimentos)|placa[ -]mae|placa de video|fonte(?: de alimentacao)?|air cooler|water ?cooler|gabinete)\b/, "componentes-de-computador"],
     [/^(?:ssd|hd(?: externo| interno)?|disco rigido|cartao (?:de memoria|micro ?sd|samsung|sandisk)|micro ?sd|storage|pen ?drive|armazenamento)\b/, "armazenamento"],
     [/^(?:notebook|macbook|laptop)\b/, "notebooks"],
     [/^(?:ipad|tablet|kindle)\b/, "tablets"],

@@ -328,3 +328,18 @@ test('Gigantec feed images are allowed only on the confirmed HTTPS shop domains'
  for(const value of ['https://www.gigantec.com.br.evil.test/media/photo.jpg','http://www.gigantec.com.br/media/photo.jpg','https://user@www.gigantec.com.br/media/photo.jpg'])assert.throws(()=>allowedImportFetchUrl(value,'image'));
  assert.throws(()=>allowedImportFetchUrl('https://www.gigantec.com.br/media/photo.jpg','amazon'));
 });
+
+test('Awin serves every advertiser image from its own CDN, and only that one', () => {
+  // Product images used to be taken from each merchant's CDN, so a newly connected
+  // advertiser always failed the allowlist and its sheets were created without a
+  // picture. Awin's numbered CDN covers every programme with a single pattern.
+  for (const host of ['images2.productserve.com', 'images17.productserve.com']) {
+    assert.equal(allowedImportFetchUrl(`https://${host}/foto.jpg`, 'image').hostname, host);
+  }
+  // The pattern must stay anchored: a lookalike domain is still an outside address.
+  for (const address of ['https://evil.productserve.com.attacker.test/a.jpg', 'https://productserve.com/a.jpg', 'https://images2.productserve.com.evil.test/a.jpg']) {
+    assert.throws(() => allowedImportFetchUrl(address, 'image'), undefined, address);
+  }
+  // It is an image host only; it must not become a scraping source.
+  assert.throws(() => allowedImportFetchUrl('https://images2.productserve.com/a.jpg', 'amazon'));
+});

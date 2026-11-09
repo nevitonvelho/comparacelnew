@@ -16,3 +16,17 @@ test('primary type wins over compatibility words and variants keep their categor
  assert.equal(curate('Ar-condicionado LG 9000 BTUs','celulares',true).category,'ar-condicionado');
  assert.equal(curate('Micro-ondas Panasonic 34L','celulares',true).category,'micro-ondas');
 });
+
+test('a food processor is not filed as a computer part', () => {
+  // "Processador" matched the CPU rule, so a Polishop food processor was imported
+  // into componentes-de-computador. The catalogue has no appliance category for it,
+  // so it must stay out of the showcase rather than land in the wrong one.
+  const kitchen = curate('Processador de Alimentos Power Nutri Machine iCHEF Polishop 127V', '', true);
+  assert.equal(kitchen.eligible, false);
+  assert.notEqual(kitchen.category, 'componentes-de-computador');
+
+  for (const name of ['Processador AMD Ryzen 7 5700X', 'Processador Intel Core i5-12400F']) {
+    assert.equal(curate(name, '', true).category, 'componentes-de-computador', name);
+  }
+  assert.equal(curate('Liquidificador Power Nutri 220V', '', true).category, 'liquidificador');
+});
