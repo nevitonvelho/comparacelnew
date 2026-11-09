@@ -1,5 +1,7 @@
+import { frontendOrigin } from "./frontend-origin.mjs";
+
 if (!process.env.CRON_SECRET) throw new Error("CRON_SECRET ausente");
-const response = await fetch("https://comparacel.com.br/api/cron/cleanup-unavailable-offers", {
+const response = await fetch(`${frontendOrigin()}/api/cron/cleanup-unavailable-offers`, {
   headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
   signal: AbortSignal.timeout(120000),
 });
