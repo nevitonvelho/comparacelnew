@@ -80,3 +80,13 @@ export function publicProductSlug(id: string): string {
   const prefix = readable.slice(0, 69).replace(/-[^-]*$/, '').replace(/-+$/, '');
   return `${prefix}-p-${hash}`;
 }
+
+/** Readable product name for headings: the part before the first comma or dash, capped near 60 characters. */
+export function shortProductName(name: string, max = 60): string {
+  const clean = name.replace(/\s+/g, " ").trim();
+  const head = clean.split(/,|\s[-–|]\s/)[0].trim();
+  const base = head.length >= 12 ? head : clean;
+  if (base.length <= max) return base;
+  const cut = base.slice(0, max);
+  return cut.slice(0, cut.lastIndexOf(" ") > 30 ? cut.lastIndexOf(" ") : max).replace(/[\s,.;:-]+$/, "") + "…";
+}

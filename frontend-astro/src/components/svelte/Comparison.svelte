@@ -25,6 +25,6 @@
 <style>
  .comparison-page{padding-top:16px;padding-bottom:48px}
  .comparison-page:has(:global(.comparison-detail)){min-height:70vh}
- .comparison-page:has(:global(.comparison-detail))>.breadcrumbs{font-size:10px;color:#848ba5;margin-bottom:10px}
+ .comparison-page:has(:global(.comparison-detail))>.breadcrumbs{font-size:12px;color:#848ba5;margin-bottom:10px}
  :global(body:has(.comparison-detail)){background:#fbf8ff}
 </style>
