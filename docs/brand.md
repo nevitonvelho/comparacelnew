@@ -1,5 +1,33 @@
 # Identidade visual ComparaCel
 
+## Identidade 2026-11 (site público)
+
+Logo com dois carrinhos e setas de troca, em preto `#0b0a12` e roxo `#5702e1`,
+e tipografia Plus Jakarta Sans. O mesmo padrão é usado no app (`appcomparacel`).
+
+- Cabeçalho branco com `public/brand/comparacel-logo.png` (logo escura, 640×102).
+- Rodapé preto com `public/brand/comparacel-logo-light.png` (texto branco, símbolo roxo).
+- Favicon `public/brand/comparacel-icon-2026-11.svg`, `frontend-astro/public/favicon.ico`,
+  `icon.svg` e `apple-icon.png` com o símbolo dos carrinhos.
+- Imagem de compartilhamento `public/brand/comparacel-social-2026-11.png` (1200×630).
+- Fonte `public/brand/plus-jakarta-sans-latin.woff2` (variável 400–800, subconjunto latino, OFL).
+
+Os nomes de arquivo novos evitam o cache de uma semana dos assets de marca.
+
+| Cor | Valor | Uso |
+| --- | --- | --- |
+| Roxo | `#5702e1` | Ações principais, links, foco e destaques |
+| Roxo escuro | `#4500b5` | Interação das ações principais |
+| Lavanda | `#f2ebff` | Fundos suaves e navegação selecionada |
+| Preto | `#0b0a12` | Texto principal, rodapé e botões secundários |
+| Cinza | `#6a6875` | Texto de apoio |
+
+Verde e vermelho continuam indicando estados funcionais (preço, sucesso e erro).
+O mascote robô foi removido da home, de `/mais-acessados` e do topo das páginas de descoberta.
+Painel de gerenciamento e extensão do Chrome ainda usam a identidade anterior, descrita abaixo.
+
+## Identidade anterior (até 2026-10)
+
 A identidade atual usa a logo branca e lima com duas setas, sobre fundo violeta. O arquivo oficial é preservado, sem redesenhar o símbolo ou alterar o nome. O site e o painel de gerenciamento compartilham as mesmas cores e a tipografia Inter local.
 
 Desde a publicação do Astro em 01/11/2026, o site usa a imagem fornecida em

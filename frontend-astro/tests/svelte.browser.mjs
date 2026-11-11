@@ -18,14 +18,14 @@ try{
    console.log(JSON.stringify({path,width,phase:'loading'}));
    const response=await page.goto('http://127.0.0.1:14321'+path,{waitUntil:'domcontentloaded'});assert.equal(response.status(),200,path);
    await page.waitForFunction(()=>[...document.querySelectorAll('astro-island')].every(island=>!island.hasAttribute('ssr')));
-   await page.locator('main h1').waitFor({timeout:10000});await page.evaluate(()=>scrollTo(0,0));await page.evaluate(()=>document.fonts.load('400 16px Manrope'));
+   await page.locator('main h1').waitFor({timeout:10000});await page.evaluate(()=>scrollTo(0,0));await page.evaluate(()=>document.fonts.load('400 16px "Plus Jakarta Sans"'));
    assert.equal(await page.locator('.site-header').count(),1,path);assert.equal(await page.locator('.site-footer').count(),1,path);
    assert.equal(await page.locator('astro-island[renderer-url*=react]').count(),0,path);
-   assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Manrope/,path);
+   assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Plus Jakarta Sans/,path);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,path+': overflow at '+width);
    const header=await page.locator('.site-header').boundingBox();const title=await page.locator('main h1').boundingBox();
    assert.ok(title.y>=header.y+header.height,path+': title covered');headerHeight??=header.height;assert.equal(header.height,headerHeight,path+': header changed');
-   checks.push({path,width,status:response.status(),headerHeight:header.height,font:'Manrope',svelte:true});
+   checks.push({path,width,status:response.status(),headerHeight:header.height,font:'Plus Jakarta Sans',svelte:true});
    if(['/','/comunidade','/produto/phone-0','/comparar/phone-0-vs-phone-1','/blog/guia-0','/sobre'].includes(path))await page.screenshot({path:new URL((path==='/'?'home':path.replaceAll('/','_'))+'-'+width+'.png',destination).pathname});
   }
   console.log(JSON.stringify({width,pages:paths.length,status:'passed'}));

@@ -25,10 +25,6 @@ $: shown=candidates.slice(0,visibleCount);
             <li><Icon name="chart" size={16} />Especificações completas</li>
           </ul>
         </div>
-        <div class="hero-mascot">
-          <img src="/images/mascot-shopping.webp" alt="Mascote do Comparacel sorrindo, segurando um celular e fazendo sinal de positivo" width="900" height="900" fetchpriority="high" />
-        </div>
-        <div class="mascot-speech" aria-hidden="true">Compare preços<br /> e encontre a<br /><strong>melhor oferta!</strong><span>↳</span></div>
         {#if pair.length === 2}<aside class="card hero-comparison" aria-label="Uma comparação para começar">
           <div class="comparison-items">{#each pair as p}<a href={p.href} class="mini-product"><img src={p.imageUrl} alt={p.name} width="125" height="135" decoding="async" /><Icon name="heart" size={17} class="mini-heart" /><strong title={p.name}>{p.name}</strong><b>{p.price===null?'Consultar preço':money(p.price)}</b><span>{p.bestOffer.store}</span></a>{/each}</div>
           <button class="btn hero-compare-button" data-compare-pair onclick={()=>{selection.set(pair.map(p=>p.id));notice.set('Produtos selecionados. Abra a comparação abaixo.');}}>Comparar produtos<Icon name="arrow" size={17} /></button>

@@ -11,7 +11,7 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
   const {get}=preview;
   const html=async path=>{const response=await get(path);assert.equal(response.status,200,`${path}\n${preview.logs()}`);return load(await response.text());};
   try {
-    assert.deepEqual(Buffer.from(await (await get('/brand/comparacel-user-logo.png')).arrayBuffer()), await readFile(new URL('../../logocomparacel.png', import.meta.url)));
+    assert.deepEqual(Buffer.from(await (await get('/brand/comparacel-logo.png')).arrayBuffer()), await readFile(new URL('../../public/brand/comparacel-logo.png', import.meta.url)));
     const routes=['/','/catalogo','/celulares','/celulares/pagina/2','/marcas','/marca/marca','/comparar','/comparar/phone-0-vs-phone-1','/produto/phone-0','/comunidade','/mais-acessados','/minha-conta','/sobre','/contato','/politica-de-privacidade','/politica-de-cookies','/termos-de-uso','/transparencia','/blog','/blog?pagina=2','/blog/sobre','/blog/guia-0','/stories'];
     for(const path of routes){const $=await html(path);if(path === '/minha-conta') assert.equal($('main [role="status"][aria-busy="true"]').length,1,path); else assert.equal($('h1').length,1,path);assert.ok($('title').text(),path);assert.ok($('meta[name="description"]').attr('content'),path);assert.equal($('meta[name="robots"]').attr('content'),'noindex, nofollow',path);assert.ok($('main#conteudo').length,path);assert.match($('link[rel="canonical"]').attr('href'),/^https:\/\/comparacel.com.br\//,path);}
     // SSR alone cannot detect broken islands, hooks, or account session loading.
@@ -19,7 +19,8 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
       const $ = await html(path);
       const logos = $('header img[src*="comparacel"], footer img[src*="comparacel"]');
       assert.ok(logos.length >= 2, path);
-      logos.each((_, logo) => assert.equal($(logo).attr('src'), '/brand/comparacel-user-logo.png', path));
+      assert.equal($('header img[src*="comparacel"]').attr('src'), '/brand/comparacel-logo.png', path);
+      assert.equal($('footer img[src*="comparacel"]').attr('src'), '/brand/comparacel-logo-light.png', path);
     }
     const browser = await chromium.launch({ executablePath: await packaged.executablePath(), headless: true, args: packaged.args.filter(arg => arg !== '--disable-web-security') });
     try {
@@ -42,7 +43,7 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
         assert.equal(await page.locator('.site-header').count(),1,path);
         assert.equal(await page.locator('.site-footer').count(),1,path);
         assert.equal(await page.locator('.material-site-header').count(),0,path);
-        assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Manrope/,path);
+        assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Plus Jakarta Sans/,path);
         const heading=await page.locator('main h1').boundingBox();
         const header=await page.locator('.site-header').boundingBox();
         assert.ok(heading.y>=header.y+header.height,path+': heading behind header');

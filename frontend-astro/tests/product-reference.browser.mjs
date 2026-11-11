@@ -23,7 +23,7 @@ try{
   await page.setViewportSize({width,height:1100});
   const response=await page.goto('http://127.0.0.1:14321/produto/'+publicProductSlug(product.id),{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);
   await page.waitForFunction(()=>[...document.querySelectorAll('astro-island')].every(island=>!island.hasAttribute('ssr')));
-  await page.evaluate(()=>document.fonts.load('400 16px Manrope'));
+  await page.evaluate(()=>document.fonts.load('400 16px "Plus Jakarta Sans"'));
   assert.equal(await page.locator('main h1').count(),1);
   assert.equal(await page.locator('.market-thumbnails button').count(),product.imageUrl?1:0);
   assert.equal(await page.locator('.market-quick-offer').count(),Math.min(3,new Set(offers.filter(offer=>offer.store!==offers[0]?.store).map(offer=>offer.store)).size));

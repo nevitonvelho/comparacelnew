@@ -6,7 +6,7 @@ const categories = [['Celulares', '/celulares'], ['Notebooks', '/notebooks'], ['
 </script>
 <header id="topo" class="site-header">
   <div class="container navbar main-header">
-    <a href="/" class="brand-link" aria-label="Comparacel — início"><img src="/brand/comparacel-user-logo.png" width="2172" height="724" alt="comparacel.com.br" fetchpriority="high" /></a>
+    <a href="/" class="brand-link" aria-label="Comparacel — início"><img src="/brand/comparacel-logo.png" width="640" height="102" alt="comparacel.com.br" fetchpriority="high" /></a>
     <form action={siteLink('/catalogo')} class="search-bar" role="search" aria-label="Buscar no catálogo">
       <Icon name="search" size={20} />
       <input class="input" type="search" name="q" placeholder="Busque produtos, marcas ou modelos..." aria-label="Busque produtos, marcas ou modelos" maxlength="200" required />

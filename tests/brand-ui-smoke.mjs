@@ -134,7 +134,7 @@ try {
   await visit(mainOrigin,'/blog','blog-desktop');
   assert.equal(await page.locator('header.material-site-header').count(),1);
   await page.locator('.site-footer').screenshot({path:'test-results/brand/blog-footer.png'});
-  for(const asset of ['/icon.svg','/apple-icon.png','/favicon.ico','/brand/comparacel-social.png']) {
+  for(const asset of ['/icon.svg','/apple-icon.png','/favicon.ico','/brand/comparacel-social-2026-11.png']) {
     assert.equal((await fetch(`${mainOrigin}${asset}`)).status,200,asset);
   }
   assert.deepEqual(errors,[]);

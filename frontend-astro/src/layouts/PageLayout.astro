@@ -18,9 +18,9 @@ const browserProducts = page.view === 'catalog' ? page.products?.map(catalogSumm
 const preview = (process.env.PREVIEW_MODE || import.meta.env.PREVIEW_MODE) !== 'false';
 const canonical = new URL(page.path || Astro.url.pathname, siteOrigin).href;
 const robots = preview || page.status >= 400 ? 'noindex, nofollow' : page.noindex ? `noindex, ${page.nofollow ? 'nofollow' : 'follow'}` : 'index, follow';
-const image = new URL(page.image || '/brand/comparacel-social.png', siteOrigin).href;
+const image = new URL(page.image || '/brand/comparacel-social-2026-11.png', siteOrigin).href;
 const socialTitle = page.socialTitle || page.title;
-const organization = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Comparacel', url: siteOrigin, logo: new URL('/brand/comparacel-user-logo.png', siteOrigin).href };
+const organization = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Comparacel', url: siteOrigin, logo: new URL('/brand/comparacel-logo.png', siteOrigin).href };
 const serialize = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
 Astro.response.status = page.status || 200;
 Astro.response.headers.set('Cache-Control', pageCacheControl(page));
@@ -38,8 +38,8 @@ if (page.status === 503) Astro.response.headers.set('Retry-After', '60');
 
 .logo img { object-fit: contain !important; transform: none !important; }
 </style>
-<link rel="preload" href="/brand/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="canonical" href={canonical} /><link rel="icon" href="/brand/favicon.svg" /><meta name="theme-color" content="#473bf0" />
+<link rel="preload" href="/brand/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="canonical" href={canonical} /><link rel="icon" href="/brand/comparacel-icon-2026-11.svg" /><meta name="theme-color" content="#5702e1" />
 <meta property="og:type" content={page.article ? 'article' : 'website'} /><meta property="og:locale" content="pt_BR" /><meta property="og:site_name" content={page.article ? 'Blog ComparaCel' : 'Comparacel'} />
 <meta property="og:title" content={socialTitle} /><meta property="og:description" content={page.description} /><meta property="og:url" content={canonical} /><meta property="og:image" content={image} /><meta property="og:image:alt" content={page.imageAlt || 'Comparacel'} />
 <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content={socialTitle} /><meta name="twitter:description" content={page.description} /><meta name="twitter:image" content={image} />

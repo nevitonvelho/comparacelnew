@@ -32,7 +32,7 @@
  .avatar{width:64px;height:64px;border-radius:50%;flex-shrink:0}.avatar.small{width:24px;height:24px}
  .profile-shapes{display:flex;align-items:center;gap:16px;margin-bottom:32px}.profile-lines{display:grid;gap:16px;width:min(280px,70%)}
  .placeholder-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.pair-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
- .placeholder-card{display:grid;gap:16px;padding:20px;border:1px solid #e7e6f2;border-radius:16px;background:white;min-width:0}
+ .placeholder-card{display:grid;gap:16px;padding:20px;border:1px solid #ebe6f2;border-radius:16px;background:white;min-width:0}
  .placeholder-images{display:flex;gap:12px}.picture{height:160px;flex:1;min-width:0}.action{height:40px;margin-top:8px}
  .inline-placeholder{max-width:240px;margin-block:8px}.inline-shapes{display:grid;gap:12px}
  .header-placeholder{width:159px;margin:0}.header-shapes{height:36px;display:flex;align-items:center;gap:12px;padding:6px 12px;border-radius:8px;background:#ffffff14}.header-shapes .line{flex:1;background:#ffffff35}.header-shapes .avatar{background:#ffffff35}

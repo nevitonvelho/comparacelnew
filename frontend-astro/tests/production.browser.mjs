@@ -37,14 +37,14 @@ try {
       assert.equal(await page.locator('.site-header').count(),1,path);
       assert.equal(await page.locator('.site-footer').count(),1,path);
       assert.equal(await page.locator('astro-island[renderer-url*=react]').count(),0,path);
-      assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily),/Manrope/,path);
+      assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily),/Plus Jakarta Sans/,path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${path}: overflow at ${width}`);
       const logos = page.locator('.site-header img[src^="/brand/comparacel"], .site-footer img[src^="/brand/comparacel"]');
       assert.ok(await logos.count() >= 2, path);
       await logos.evaluateAll(images => images.forEach(img => { img.loading = 'eager'; }));
       await page.waitForFunction(() => [...document.querySelectorAll('.site-header img[src^="/brand/comparacel"], .site-footer img[src^="/brand/comparacel"]')].every(img => img.complete && img.naturalWidth > 0), null, { timeout: 15000 });
       for (const logo of await logos.all()) {
-        assert.equal(await logo.getAttribute('src'), '/brand/comparacel-user-logo.png', path);
+        assert.match(await logo.getAttribute('src'), /^\/brand\/comparacel-logo(-light)?\.png$/, path);
         assert.ok(await logo.evaluate(img => img.naturalWidth > 0));
         assert.equal(await logo.evaluate(img => getComputedStyle(img).objectFit), 'contain');
       }
