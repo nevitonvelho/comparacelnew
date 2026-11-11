@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount} from 'svelte';
- import {categoryNames,money,comparisonSlug,publicProductSlug,specHasValue,type Product} from '../../../../lib/product-model';
+ import {categoryNames,money,comparisonSlug,publicProductSlug,specHasValue,shortProductName,type Product} from '../../../../lib/product-model';
  import {purchaseOffers,lowestOfferPrice} from '../../../../lib/product-offers';
  import {initSession,selection,choose,notice} from '../../lib/session-store';
  import ProductGallery from './ProductGallery.svelte';import Icon from './Icon.svelte';import {storeLogo} from '../../lib/catalog-ui';
@@ -8,6 +8,9 @@
  export let data:any;const product:Product=data.product;const alternatives:Product[]=data.alternatives||[];
  let selectedVersion='',activeSection='ofertas-produto';
  $: allOffers=purchaseOffers(product);
+ // The whole catalog name stays in the H1; only the lead part is set large.
+ $: titleMain=shortProductName(product.name,70).replace(/…$/,'');
+ $: titleTail=product.name.slice(titleMain.length);$: titleSep=titleTail.match(/^[\s,.;:|–-]*/)?.[0]||'';$: titleRest=titleTail.slice(titleSep.length);
  $: versions=[...new Set(allOffers.map(offer=>offer.variantName||product.name))];
  $: offers=selectedVersion?allOffers.filter(offer=>(offer.variantName||product.name)===selectedVersion):allOffers;
  $: lowest=lowestOfferPrice(offers);$: best=offers[0];
@@ -33,7 +36,7 @@
  <section class="market-product-top">
   <ProductGallery productId={product.id} name={product.name} images={product.imageUrl?[{url:product.imageUrl,alt:product.imageAlt||product.name}]:[]} />
   <div class="market-product-information">
-   <div class="market-brand-row"><span class="market-brand">{product.brand}</span><button class="market-compare-inline" aria-label={$selection.includes(product.id)?'Remover da comparação':'Adicionar à comparação'} aria-pressed={$selection.includes(product.id)} onclick={()=>choose(product,[product,...alternatives])}><Icon name="compare" size={15} />{$selection.includes(product.id)?'Selecionado':'Comparar'}</button></div><h1 data-analytics-view="product_view" data-product-id={product.id} data-product-name={product.name}>{product.name}</h1>
+   <div class="market-brand-row"><span class="market-brand">{product.brand}</span><button class="market-compare-inline" aria-label={$selection.includes(product.id)?'Remover da comparação':'Adicionar à comparação'} aria-pressed={$selection.includes(product.id)} onclick={()=>choose(product,[product,...alternatives])}><Icon name="compare" size={15} />{$selection.includes(product.id)?'Selecionado':'Comparar'}</button></div><h1 class="market-title" data-analytics-view="product_view" data-product-id={product.id} data-product-name={product.name}><span class="market-title-main">{titleMain}</span>{#if titleRest}<span class="sr-only">{titleSep||' '}</span><span class="market-title-rest" title={product.name}>{titleRest}</span>{/if}</h1>
    <p class="market-data-note"><Icon name="shield" size={15} />{product.specCount??product.specs.length} especificações cadastradas{#if product.updatedAt}<span> · {new Date(product.updatedAt).toLocaleDateString('pt-BR')}</span>{/if}</p>
    {#if keySpecs.length}<ul class="market-key-specs">{#each keySpecs as spec}<li><Icon name={specIcon(spec.slug)} size={18} /><span>{quickSpec(spec)}</span></li>{/each}</ul>{/if}
    <p class="market-product-intro">{lead||'Confira as características cadastradas, compare preços e consulte as ofertas disponíveis nas lojas.'}</p>
