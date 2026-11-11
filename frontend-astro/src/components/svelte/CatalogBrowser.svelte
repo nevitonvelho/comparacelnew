@@ -149,7 +149,7 @@
       <div class="cb-fav"><LibraryButton ids={[p.id]} compact/></div>
       <span class="cb-brand">{p.brand}</span>
       <h3 class="cb-name"><a href={'/produto/'+p.slug} title={p.name}>{p.name}</a></h3>
-      <div class="cb-price">{#if p.price!=null}<small>{p.storeCount>1?'A partir de':'Melhor preço'}</small><b>{money(p.price)}</b>{:else}<b class="is-muted">Consultar</b>{/if}</div>
+      <div class="cb-amount">{#if p.price!=null}<small>{p.storeCount>1?'A partir de':'Melhor preço'}</small><b>{money(p.price)}</b>{:else}<b class="is-muted">Consultar</b>{/if}</div>
       <span class="cb-stores">{#if p.storeCount>1}em {p.storeCount} lojas{:else if p.offer}{p.offer.store}{/if}{#if p.offer?.priceCondition==='pix'}<em> · no Pix</em>{/if}</span>
       <div class="cb-actions">
        {#if p.offer}<a class="btn cb-buy" data-affiliate-link data-analytics-view="offer_view" data-product-id={p.id} data-product-name={p.name} data-offer-id={p.offer.id} data-merchant={p.offer.store} data-button-position="product_card" href={p.offer.url} target="_blank" rel="sponsored noopener noreferrer">Ver oferta</a>{/if}
@@ -215,7 +215,7 @@
  .cb-brand{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#8a8794}
  .cb-name{margin:2px 0 0;font-size:14px;line-height:1.4;font-weight:700;min-height:39px}
  .cb-name a{color:#0b0a12;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cb-name a:hover{color:#5702e1}
- .cb-price{display:flex;flex-direction:column;margin-top:8px;line-height:1.2}.cb-price small{font-size:12px;color:#6a6875}.cb-price b{font-size:20px;font-weight:800;letter-spacing:-.4px;color:#0b0a12}
+ .cb-amount{display:flex;flex-direction:column;align-items:flex-start;margin-top:8px;line-height:1.2}.cb-amount small{font-size:12px;color:#6a6875}.cb-amount b{font-size:20px;font-weight:800;letter-spacing:-.4px;color:#0b0a12}
  .cb-stores{font-size:12px;color:#6a6875;min-height:17px}.cb-stores em{font-style:normal;color:#008f5d;font-weight:600}
  .is-muted{color:#6a6875!important;font-size:15px!important}
  .cb-actions{display:flex;gap:8px;margin-top:auto;padding-top:12px}
@@ -242,7 +242,7 @@
   .cb-toolbar{flex-wrap:wrap}.cb-search{flex-basis:100%}
   .cb-filter-btn,.cb-sort{flex:1}.cb-sort select{width:100%}
   .cb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .cb-card{padding:10px}.cb-photo{height:130px}.cb-price b{font-size:17px}.cb-name{font-size:13px}
+  .cb-card{padding:10px}.cb-photo{height:130px}.cb-amount b{font-size:17px}.cb-name{font-size:13px}
   .cb-buy{font-size:12px}
  }
 </style>
