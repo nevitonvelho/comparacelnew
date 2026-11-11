@@ -248,3 +248,22 @@ svg { flex: 0 0 auto; }
 .nav-tagline { color: #6a6875; }
 .nav-tagline svg { color: #5702e1; }
 .skip-link { color: #5702e1; }
+
+/* Categorias da home: capa redonda com foto de um produto da categoria. */
+.category-strip { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px 16px; scrollbar-width: thin; scrollbar-color: #e6dafa transparent; }
+.category-strip .category-tile { flex: 1 0 96px; min-width: 96px; min-height: 0; padding: 0; gap: 8px; background: transparent; border: 0; border-radius: 0; color: #2a2833; justify-content: flex-start; }
+.category-strip .category-tile:hover { background: transparent; }
+.category-cover { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #fff; border: 1px solid #eae8f0; overflow: hidden; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.category-cover img { display: block; width: 64px; height: 64px; object-fit: contain; }
+.category-cover.is-icon { background: #f2ebff; border-color: #f2ebff; color: #5702e1; }
+.category-strip .category-tile:hover .category-cover { border-color: #c9a7ff; box-shadow: 0 6px 16px #5702e11a; transform: translateY(-2px); }
+.category-strip .category-tile:focus-visible { outline: none; }
+.category-strip .category-tile:focus-visible .category-cover { outline: 3px solid #7c2cfd; outline-offset: 2px; }
+.category-strip .category-label { font-size: 12px; font-weight: 600; line-height: 1.25; text-align: center; white-space: normal; width: 100%; max-width: 104px; hyphens: manual; }
+@media (max-width: 640px) {
+  .category-strip { gap: 6px; margin-right: -16px; padding-right: 16px; }
+  .category-strip .category-tile { flex: 0 0 76px; min-width: 76px; }
+  .category-cover { width: 68px; height: 68px; }
+  .category-cover img { width: 52px; height: 52px; }
+  .category-strip .category-label { font-size: 12px; }
+}

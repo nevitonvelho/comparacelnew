@@ -31,6 +31,19 @@ const paths: Record<string, string> = {
   check: 'm5 12 4 4L19 6',
   sparkles: 'm12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2Z',
   close: 'm6 6 12 12M6 18 18 6',
+  monitor: 'M3 4h18v12H3V4Zm6 16h6m-3-4v4',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.9 1.2-1.7-.4-1 .3-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10ZM7.5 11h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01',
+  memory: 'M3 7h18v9H3V7Zm3 9v3m4-3v3m4-3v3m4-3v3M7 10v3m4-3v3m4-3v3',
+  storage: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  window: 'M3 4h18v16H3V4Zm0 4h18M7 6h.01M10 6h.01',
+  weight: 'M6 8h12l2.5 12h-17L6 8Zm6 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  ruler: 'M3 17 17 3l4 4L7 21l-4-4Zm4-4 2 2m1-5 2 2m1-5 2 2',
+  camera: 'M3 8h4l2-3h6l2 3h4v12H3V8Zm9 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+  wifi: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01',
+  speaker: 'M4 9h4l5-4v14l-5-4H4V9Zm13-1a5 5 0 0 1 0 8m2.5-10.5a8.5 8.5 0 0 1 0 13',
+  plug: 'M9 2v5m6-5v5M6 7h12v4a6 6 0 0 1-12 0V7Zm6 10v5',
+  droplet: 'M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12Z',
+  box: 'M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4M12 11v10',
 };
 </script>
 <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class={className}><path d={paths[name] ?? paths.sparkles} /></svg>
