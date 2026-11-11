@@ -64,7 +64,7 @@ body:has(.market-product-page){background:#f8faff}.market-product-page{padding-t
 .blog-page .blog-tile { display:flex; flex-direction:column; gap:4px; padding:12px; border:1px solid #eae8f0; border-radius:14px; background:#fff; color:#0b0a12; text-decoration:none; transition:border-color .15s, box-shadow .15s; min-width:0; }
 .blog-page .blog-tile:hover { border-color:#c9a7ff; box-shadow:0 8px 22px #5702e112; }
 .blog-page .blog-tile-photo { display:flex; align-items:center; justify-content:center; height:130px; margin-bottom:8px; background:#fff; border-radius:10px; }
-.blog-page .blog-tile-photo img { max-width:100%; max-height:100%; object-fit:contain; }
+.blog-page .blog-tile-photo img { display:block; width:100%; height:100%; object-fit:contain; }
 .blog-page .blog-tile-brand { font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:#8a8794; }
 .blog-page .blog-tile-name { font-size:13px; line-height:1.4; font-weight:700; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:36px; }
 .blog-page .blog-tile-price { display:flex; flex-direction:column; margin-top:6px; line-height:1.2; }
@@ -76,7 +76,7 @@ body:has(.market-product-page){background:#f8faff}.market-product-page{padding-t
 
 .blog-page .blog-product { display:grid; grid-template-columns:200px minmax(0,1fr); gap:24px; align-items:center; margin:8px 0 24px; padding:18px; border:1px solid #eae8f0; border-radius:16px; background:#fff; box-shadow:0 4px 18px #14082a08; }
 .blog-page .blog-product-photo { display:flex; align-items:center; justify-content:center; height:180px; background:#fff; border-radius:12px; }
-.blog-page .blog-product-photo img { max-width:100%; max-height:100%; object-fit:contain; }
+.blog-page .blog-product-photo img { display:block; width:100%; height:100%; object-fit:contain; }
 .blog-page .blog-product-info { display:flex; flex-direction:column; gap:6px; min-width:0; line-height:1.4; }
 .blog-page .blog-product-brand { font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:#8a8794; }
 .blog-page .blog-product-name { font-size:16px; font-weight:700; color:#0b0a12; text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -115,7 +115,7 @@ body:has(.market-product-page){background:#f8faff}.market-product-page{padding-t
 .alt-card:hover { border-color:#c9a7ff; box-shadow:0 8px 22px #5702e112; }
 .alt-link { display:flex; flex-direction:column; gap:4px; flex:1; color:#0b0a12; text-decoration:none; }
 .alt-photo { display:flex; align-items:center; justify-content:center; height:150px; margin-bottom:10px; background:#fff; border-radius:10px; overflow:hidden; }
-.alt-photo img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+.alt-photo img { display:block; width:100%; height:100%; object-fit:contain; }
 .alt-brand { font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:#8a8794; }
 .alt-name { margin:0; font-size:13px; line-height:1.4; font-weight:700; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:36px; }
 .alt-price { margin-top:6px; font-size:18px; font-weight:800; letter-spacing:-.4px; }

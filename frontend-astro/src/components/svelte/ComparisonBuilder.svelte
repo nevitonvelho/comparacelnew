@@ -118,7 +118,7 @@
  .cmp-result{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:8px;border:0;border-radius:10px;background:transparent;text-align:left}
  .cmp-result:hover,.cmp-result:focus-visible{background:#f2ebff;outline:none}
  .cmp-result-photo{display:grid;place-items:center;width:48px;height:48px;background:#fff;border:1px solid #f0eef5;border-radius:8px;overflow:hidden}
- .cmp-result-photo img{max-width:100%;max-height:100%;object-fit:contain}
+ .cmp-result-photo img{display:block;width:100%;height:100%;object-fit:contain}
  .cmp-result-text{display:flex;flex-direction:column;min-width:0}
  .cmp-result-text strong{font-size:13px;line-height:1.35;font-weight:600;color:#0b0a12;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .cmp-result-text small{font-size:11px;color:#8a8794}
@@ -128,7 +128,7 @@
  .cmp-placeholder :global(svg){color:#c9a7ff}
  .cmp-picked{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
  .cmp-picked-photo{display:flex;align-items:center;justify-content:center;height:170px;margin-bottom:10px}
- .cmp-picked-photo img{max-width:100%;max-height:100%;object-fit:contain}
+ .cmp-picked-photo img{display:block;width:100%;height:100%;object-fit:contain}
  .cmp-picked-brand{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#8a8794}
  .cmp-picked-name{font-size:15px;line-height:1.4;color:#0b0a12;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .cmp-picked-price{font-size:20px;font-weight:800;letter-spacing:-.4px;color:#0b0a12}
@@ -145,9 +145,9 @@
  .cmp-popular-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
  .cmp-popular-card{display:flex;flex-direction:column;gap:6px;padding:14px;background:#fff;border:1px solid #eae8f0;border-radius:14px;color:#0b0a12;text-decoration:none;transition:border-color .15s}
  .cmp-popular-card:hover{border-color:#c9a7ff}
- .cmp-popular-photos{display:flex;align-items:center;justify-content:center;gap:10px}
- .cmp-popular-photos>span{display:grid;place-items:center;width:64px;height:64px}
- .cmp-popular-photos img{max-width:100%;max-height:100%;object-fit:contain}
+ .cmp-popular-photos{display:flex;align-items:center;justify-content:center;gap:10px;height:72px}
+ .cmp-popular-photos>span{display:block;width:72px;height:72px;overflow:hidden}
+ .cmp-popular-photos img{display:block;width:72px;height:72px;object-fit:contain}
  .cmp-popular-photos b{font-size:11px;font-weight:800;color:#5702e1}
  .cmp-popular-names{font-size:12px;line-height:1.4;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .cmp-popular-card small{font-size:11px;color:#8a8794}
