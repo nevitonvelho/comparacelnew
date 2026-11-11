@@ -15,6 +15,8 @@
   initSession();
   const ids=$selection.filter(Boolean).slice(0,2);
   if(ids.length)fetch('/api/catalog/search?ids='+encodeURIComponent(ids.join(','))).then(r=>r.ok?r.json():null).then(data=>{if(data?.products)slots=[data.products[0]||null,data.products[1]||null];}).catch(()=>{});
+  // Text typed before hydration has no input event; search it once the page is interactive.
+  document.querySelectorAll<HTMLInputElement>('.cmp-input input').forEach((input,index)=>{if(input.value.trim())search(index,input.value);});
   fetch('/api/popular-comparisons?category=todas&period=7d').then(r=>r.ok?r.json():null).then(data=>{popular=(data?.comparisons||[]).slice(0,4);}).catch(()=>{});
  });
  function search(index:number,value:string){
