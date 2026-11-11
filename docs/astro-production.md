@@ -9,6 +9,24 @@ para acessar o backend Go; os nomes foram preservados por compatibilidade.
 A release atual já executa essas APIs diretamente no Astro.
 O serviço Next foi parado e desabilitado após autorização de publicação.
 
+## Publicação e limpeza (desde 11/11/2026)
+
+Publique com `deploy/hetzner/publish-astro.sh`. O script compila, empacota,
+envia, ativa com `activate-astro.py` e apaga o pacote local ao terminar.
+
+`activate-astro.py` agora:
+
+- recusa o deploy se houver menos de 1,5 GB livres em `/`, sem alterar nada;
+- depois de uma troca aprovada, apaga o pacote enviado a `/tmp` e mantém só as
+  3 releases `*-production` mais recentes, nunca removendo uma release usada por
+  um serviço `comparacel-astro*` ou apontada por `current`;
+- se a ativação falhar, apaga a release que não entrou no ar e mantém o pacote.
+
+Motivo: em 11/11/2026 o disco (38 GB) chegou a 100% depois de vários deploys
+seguidos. O Postgres do backend Go parou de gravar, as imagens responderam 500 e
+as páginas de produto 503 até o espaço ser liberado. O ext4 reserva cerca de 5%
+do disco para o root, que o Postgres não pode usar.
+
 Publicado em 01/11/2026 em `https://comparacel.com.br`, para todos os visitantes.
 Release atual: `/var/www/comparacel-astro/releases/20261101T142939Z-production`.
 Serviço ativo: `comparacel-astro-4432.service`, em `127.0.0.1:4432`.

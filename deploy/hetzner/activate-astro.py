@@ -8,6 +8,7 @@ import datetime
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -20,11 +21,55 @@ def run(*args):
 
 stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 root = pathlib.Path('/var/www/comparacel-astro')
+archive = pathlib.Path(sys.argv[1]).resolve()
+KEEP_RELEASES = 3
+MIN_FREE_BYTES = 1536 * 1024 * 1024
+
+# A full disk stops the Go API's Postgres container and takes the whole site
+# down (it happened on 2026-11-11). Refuse to extract another release when the
+# space left to non-root processes is already short.
+free = shutil.disk_usage('/').free
+if free < MIN_FREE_BYTES:
+    raise SystemExit(f'Only {free // (1024 * 1024)} MB free on /. Free space before deploying; nothing was changed.')
+
+
+def releases_in_use():
+    used = set()
+    for unit in pathlib.Path('/etc/systemd/system').glob('comparacel-astro*.service'):
+        match = re.search(r'WorkingDirectory=(\S+)', unit.read_text())
+        if match:
+            used.add(pathlib.Path(match.group(1)).parent.resolve())
+    current = root / 'current'
+    if current.exists():
+        used.add(current.resolve())
+    return used
+
+
+def prune(keep_archive=False):
+    """Remove the uploaded archive and all but the newest releases that nothing runs from."""
+    removed = []
+    try:
+        if not keep_archive and archive.parent == pathlib.Path('/tmp'):
+            for path in (archive, archive.with_name(archive.name + '.sha256')):
+                if path.exists():
+                    path.unlink()
+                    removed.append(str(path))
+        used = releases_in_use()
+        candidates = sorted((path for path in (root / 'releases').glob('*-production') if path.is_dir()), key=lambda path: path.name, reverse=True)
+        for path in candidates[KEEP_RELEASES:]:
+            if path.resolve() not in used:
+                shutil.rmtree(path)
+                removed.append(str(path))
+    except Exception as error:  # Cleanup must never turn a good deploy into a failure.
+        print(json.dumps({'cleanup': 'incomplete', 'error': str(error)}), flush=True)
+    print(json.dumps({'cleanup': removed, 'freeMB': shutil.disk_usage('/').free // (1024 * 1024)}), flush=True)
+
+
 release = root / 'releases' / (stamp + '-production')
 backup = root / ('before-production-' + stamp)
 backup.mkdir(parents=True)
 release.mkdir(parents=True)
-run('tar', '-xzf', sys.argv[1], '-C', str(release))
+run('tar', '-xzf', str(archive), '-C', str(release))
 run('chown', '-R', 'www-data:www-data', str(release))
 vhost = pathlib.Path('/etc/nginx/sites-available/comparacel-frontend')
 mapfile = pathlib.Path('/etc/nginx/conf.d/comparacel-astro-preview.conf')
@@ -163,6 +208,7 @@ try:
     if previous_service:
         run('systemctl', 'disable', '--now', previous_service)
     print(json.dumps({'status': 'passed', 'release': str(release), 'service': service, 'port': port, 'backup': str(backup), 'checks': checks}))
+    prune()
 except Exception:
     if switched:
         mapfile.write_text(original_map)
@@ -175,4 +221,6 @@ except Exception:
     else:
         unitpath.write_text(old_unit)
     run('systemctl', 'daemon-reload')
+    # The release never went live; drop it but keep the archive for a retry.
+    shutil.rmtree(release, ignore_errors=True)
     raise
