@@ -3,6 +3,7 @@
  import {categoryNames,type Product} from '../../../../lib/product-model';
  import {purchaseOffers} from '../../../../lib/product-offers';
  import {catalogSummary} from '../../../../lib/catalog-summary';
+ import CatalogBrowser from './CatalogBrowser.svelte';
  import {session,library,libraryReady,notice,initSession,login,logout,comparisonPath,type LibraryKind} from '../../lib/session-store';
  import ProductCard from './ProductCard.svelte';
  import LibraryButton from './LibraryButton.svelte';
@@ -30,14 +31,7 @@
 <main id="conteudo" class="container migrated-page" data-page-type={view==='catalog'&&query.trim()?'search':undefined}>
 {#if message}<p class="page-alert" role="alert">{message}</p>{/if}
 {#if view==='catalog'}
- <header class="page-heading"><span class="eyebrow">EXPLORE E COMPARE</span><h1>{data.initialPage?.heading||(brand?'Produtos '+brand:'Todos os produtos')}</h1><p>Encontre modelos, confira ofertas e compare as informações antes de escolher.</p></header>
- <div class="filters card bg-base-200"><label>Buscar produto<input class="input" type="search" placeholder="Busque por nome ou marca…" bind:value={query} oninput={()=>limit=24} /></label><label>Categoria<select class="select" bind:value={category} onchange={()=>limit=24}><option value="todas">Todas as categorias</option>{#each categories as c}<option value={c.id}>{c.name}</option>{/each}</select></label><label>Marca<select class="select" bind:value={brand} onchange={()=>limit=24}><option value="">Todas as marcas</option>{#each brands as value}<option>{value}</option>{/each}</select></label><label>Loja<select class="select" bind:value={store} onchange={()=>limit=24}><option value="">Todas as lojas</option>{#each stores as value}<option>{value}</option>{/each}</select></label><label>Ordenar<select class="select" bind:value={sort}><option value="name">Nome: A–Z</option><option value="price">Menor preço</option><option value="price-desc">Maior preço</option></select></label></div>
- <p class="result-count">{initialTotal} produtos encontrados</p>
- <div class="product-grid">{#each shown as product (product.id)}<ProductCard {product} products={catalog} />{/each}</div>
- {#if !shown.length}<p class="empty-state">Nenhum produto encontrado. Tente outro nome ou filtro.</p>{/if}
- {#if filtered.length>limit}<button class="btn more-button" onclick={()=>limit+=24}>Mostrar mais produtos</button>{/if}
- {#if pagination.length}<nav class="catalog-pagination" aria-label="Páginas da categoria">{#each pagination as item}<a class="btn" href={item.href} aria-current={item.current?'page':undefined}>{item.label}</a>{/each}</nav>{/if}
- {#if editorial}<section class="editorial-copy"><h2>{editorial.heading}</h2>{#each editorial.paragraphs as paragraph}<p>{paragraph}</p>{/each}<a href="/comparar">Escolher dois produtos para comparar</a> · <a href="/comunidade">Ver comparações de produtos</a></section>{/if}
+ <CatalogBrowser {data} {settings} {pagination} {editorial} />
 {:else if view==='account'}
  {#if $session.loading}<LoadingSkeleton variant="account" count={4} label="Carregando sua conta…" />
  {:else if !$session.user}<section class="account-welcome"><span class="eyebrow">SUAS ESCOLHAS EM UM SÓ LUGAR</span><h1>Guarde seus favoritos.<br />Volte quando quiser.</h1><p>Entre com Google para salvar comparações e marcar os produtos de que você gosta.</p><button class="btn explore-button" disabled={busy} onclick={enter}>{busy?'Entrando…':'Entrar com Google'}</button></section>

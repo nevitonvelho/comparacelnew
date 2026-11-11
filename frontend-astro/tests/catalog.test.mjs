@@ -50,16 +50,16 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
         assert.equal(await page.locator('astro-island[renderer-url*=react]').count(),0,path);
       }
       await page.goto('http://127.0.0.1:14321/catalogo');
-      const search = page.getByRole('searchbox', { name: 'Buscar produto' });
+      const search = page.getByRole('searchbox', { name: 'Buscar nos resultados' });
       await search.fill('Modelo 29');
-      await page.waitForFunction(() => document.querySelectorAll('.product-card').length === 1);
-      assert.match(await page.locator('.product-card').innerText(), /Modelo 29/);
+      await page.waitForFunction(() => document.querySelectorAll('.cb-card').length === 1);
+      assert.match(await page.locator('.cb-card').innerText(), /Modelo 29/);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
     const popular=await html('/mais-acessados');assert.equal(popular('.ranked-product-card').length,4);assert.match(popular.text(),/40 visitas/);
-    const category=await html('/celulares');assert.equal(category('main nav[aria-label="Páginas da categoria"]').length,1);assert.match(category('main').text(),/Como comparar celulares/);assert.equal(category('.product-card').length,24);assert.match(category.text(),/30 produtos encontrados/);
-    const second=await html('/celulares/pagina/2');assert.equal(second('.product-card').length,6);assert.equal(second('link[rel="canonical"]').attr('href'),'https://comparacel.com.br/celulares/pagina/2');
-    const search=await html('/catalogo?q=modelo+29');assert.equal(search('.product-card').length,1);assert.match(search('.product-card').text(),/Modelo 29/);
+    const category=await html('/celulares');assert.equal(category('main nav[aria-label="Páginas da categoria"]').length,1);assert.match(category('main').text(),/Como comparar celulares/);assert.equal(category('.cb-card').length,24);assert.match(category('.cb-summary').text(),/30\s*produtos/);
+    const second=await html('/celulares/pagina/2');assert.equal(second('.cb-card').length,6);assert.equal(second('link[rel="canonical"]').attr('href'),'https://comparacel.com.br/celulares/pagina/2');
+    const search=await html('/catalogo?q=modelo+29');assert.equal(search('.cb-card').length,1);assert.match(search('.cb-card').text(),/Modelo 29/);
     const redirects=[['/celulares/pagina/1','/celulares',308],['/catalogo?categoria=celulares','/celulares',308],['/comparar/phone-1-vs-phone-0','/comparar/phone-0-vs-phone-1',308],['/comunidade/antigo','/comunidade',307],['/perfil/usuario','/comunidade',307],['/admin','/',307],['/blog/','/blog',308]];
     for(const[path,target,status]of redirects){const response=await get(path,{redirect:'manual'});assert.equal(response.status,status,path);assert.equal(response.headers.get('location'),target,path);}
     for(const path of ['/categoria-inexistente','/celulares/pagina/3','/celulares/pagina/abc','/marca/inexistente','/produto/inexistente','/comparar/phone-0-vs-phone-0','/blog/ausente','/blog?pagina=3','/stories/ausente']) assert.equal((await get(path)).status,404,path);

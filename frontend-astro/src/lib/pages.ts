@@ -3,6 +3,7 @@ import { renderBlogContent } from '../../../lib/blog-render';
 import { resolveProduct } from './product';
 import { categoryNames, comparisonSlug, publicProductSlug, type Product } from '../../../lib/product-model';
 import { categoryHeading, categoryPagePath, categoryProductPage } from '../../../lib/category-landing';
+import { catalogListing, parseListingQuery, type ListingQuery } from '../../../lib/catalog-listing';
 import { comparisonIndexable } from '../../../lib/comparison-quality';
 import { paginateBlogPosts, blogArchiveHref } from '../../../lib/blog-pagination';
 import { breadcrumbs, productSchema, productDescription, uniqueProductSearchTitle, comparisonMetadata, pageMetadata, absoluteUrl, conciseTitle } from '../../../lib/seo';
@@ -28,6 +29,10 @@ const preview = () => Boolean(process.env.CATALOG_PREVIEW_FILE);
 async function shell(): Promise<Pick<Page, 'products' | 'settings'>> {
   const [products, settings] = await Promise.all([getProducts(), getSettings()]);
   return { products, settings };
+}
+// Catalog views ship one page of cards and the facet counts; the filters call /api/catalog/list.
+function browse(products: Product[], query: ListingQuery) {
+  return { query, listing: catalogListing(products, query) };
 }
 export async function readPage(url: URL): Promise<Page> {
   const parts = url.pathname.replace(/\/$/, '').split('/').filter(Boolean);
@@ -59,7 +64,7 @@ export async function readPage(url: URL): Promise<Page> {
   if (section === 'marca' && parts.length === 2) {
     const brand = (await getBrands()).find(brand => brand.slug === slug);
     if (!brand) return missing();
-    return { view: 'catalog', ...meta(`Produtos ${brand.name}`, `Compare produtos ${brand.name}, confira fichas técnicas e encontre ofertas no Comparacel.`, `/marca/${brand.slug}`), ...await shell(), data: { defaultBrand: brand.name }, schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Marcas', path: '/marcas' }, { name: brand.name, path: `/marca/${brand.slug}` }])] };
+    return { view: 'catalog', ...meta(`Produtos ${brand.name}`, `Compare produtos ${brand.name}, confira fichas técnicas e encontre ofertas no Comparacel.`, `/marca/${brand.slug}`), ...await (async () => { const catalog = await shell(); return { settings: catalog.settings, products: [], data: { defaultBrand: brand.name, ...browse(catalog.products!, { ...parseListingQuery(search), brands: [brand.name] }) } }; })(), schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Marcas', path: '/marcas' }, { name: brand.name, path: `/marca/${brand.slug}` }])] };
   }
   if (section === 'comunidade' && parts.length === 1) {
     const comparisons = await getComparisons();
@@ -105,19 +110,24 @@ export async function readPage(url: URL): Promise<Page> {
     const category = search.get('categoria') || undefined;
     const name = catalog.settings!.categories.find(item => item.id === category)?.name;
     const q = search.get('q') || '', store = search.get('loja') || '';
-    if (name && !q && !store) return { ...missing(), redirect: `/${category}`, redirectStatus: 308 };
-    return { view: 'catalog', ...meta(name || 'Catálogo de produtos', name ? `Compare ${name}: fichas técnicas, preços e ofertas no Comparacel.` : 'Explore celulares, notebooks, TVs e eletrodomésticos. Compare fichas técnicas e ofertas no Comparacel.', name ? `/${category}` : '/catalogo'), ...catalog, noindex: Boolean(q || store), data: { defaultCategory: name ? category : 'todas', defaultSearch: q, defaultStore: store } };
+    if (name && !q && !store) { const rest = new URLSearchParams(search); rest.delete('categoria'); const tail = rest.toString(); return { ...missing(), redirect: `/${category}${tail ? '?' + tail : ''}`, redirectStatus: 308 }; }
+    return { view: 'catalog', ...meta(name || 'Catálogo de produtos', name ? `Compare ${name}: fichas técnicas, preços e ofertas no Comparacel.` : 'Explore celulares, notebooks, TVs e eletrodomésticos. Compare fichas técnicas e ofertas no Comparacel.', name ? `/${category}` : '/catalogo'), settings: catalog.settings, products: [], noindex: Boolean(q || store), data: { defaultCategory: name ? category : 'todas', defaultSearch: q, defaultStore: store, ...browse(catalog.products!, { ...parseListingQuery(search), q, category: name ? category : search.get('categoria') || '', stores: search.has('loja') ? parseListingQuery(search).stores : store ? [store] : [] }) } };
   }
   return missing();
 }
 
-export async function readCategoryPage(category: string, rawPage?: string): Promise<Page> {
+export async function readCategoryPage(category: string, rawPage?: string, search = new URLSearchParams()): Promise<Page> {
   const catalog = await shell();
   const name = catalog.settings!.categories.find(item => item.id === category)?.name;
-  const listing = categoryProductPage(catalog.products!, category, rawPage);
-  if (!name || !listing) return missing();
+  const validated = categoryProductPage(catalog.products!, category, rawPage);
+  if (!name || !validated) return missing();
+  // Filters in the URL (shared links) are applied on the server too; the path keeps the category.
+  const browsed = browse(catalog.products!, { ...parseListingQuery(search), category, page: validated.page });
+  const filteredView = ['q', 'marca', 'loja', 'min', 'max', 'lojas', 'ordem'].some(key => search.has(key));
+  if (validated.page > browsed.listing.pages) return missing();
+  const listing = browsed.listing;
   if (rawPage === '1') return { ...missing(), redirect: `/${category}`, redirectStatus: 308 };
   const heading = categoryHeading(category, name), path = categoryPagePath(category, listing.page);
   const neighbours = [...new Set([1, ...Array.from({length:5},(_,i) => listing.page+i-2), listing.pages])].filter(page => page>0 && page<=listing.pages).sort((a,b) => a-b);
-  return { view: 'catalog', ...meta(listing.page > 1 ? `${name}: página ${listing.page} de produtos` : heading, category === 'celulares' ? 'Compare celulares por modelo, preços e especificações cadastradas de tela, câmeras, memória e bateria. Consulte versões e ofertas de cada loja.' : `Compare ${name}: modelos, especificações cadastradas e ofertas das lojas. Confira a versão e as condições antes de comprar.`, path), ...catalog, products: listing.products, noindex: listing.total === 0, data: { defaultCategory: category, initialPage: { products: listing.products, total: listing.total, heading } }, pagination: listing.pages > 1 ? neighbours.map(page => ({ href: categoryPagePath(category,page), label: String(page), current: page === listing.page })) : [], editorial: { heading: category === 'celulares' ? 'Como comparar celulares para o seu uso' : `Como comparar ${name.toLocaleLowerCase('pt-BR')}`, paragraphs: category === 'celulares' ? ['Comece pelos modelos e pela versão: capacidade de armazenamento, memória e conectividade podem mudar entre anúncios da mesma linha. Abra a ficha de cada celular e selecione dois produtos para comparar lado a lado.', 'Confira o tamanho e a resolução da tela, o processador, as câmeras e a bateria quando essas informações estiverem cadastradas. Mais megapixels ou uma bateria de maior capacidade, isoladamente, não comprovam melhor qualidade de foto ou maior autonomia.', 'O preço anunciado pode depender da forma de pagamento. Verifique disponibilidade, frete e condições na loja antes de concluir a compra.'] : ['Confira o modelo e a versão de cada oferta antes de comparar preços. As fichas mostram as informações cadastradas; capacidade, tamanho e voltagem podem variar entre versões da mesma linha.', 'O preço anunciado pode depender da forma de pagamento. Verifique disponibilidade, frete e condições na loja antes de concluir a compra.'] }, schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name, path }]), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: heading, url: absoluteUrl(path), mainEntity: { '@type': 'ItemList', itemListElement: listing.products.map((product,index) => ({ '@type': 'ListItem', position: (listing.page-1)*24+index+1, name: product.name, url: absoluteUrl(`/produto/${publicProductSlug(product.id)}`) })) } }] };
+  return { view: 'catalog', ...meta(listing.page > 1 ? `${name}: página ${listing.page} de produtos` : heading, category === 'celulares' ? 'Compare celulares por modelo, preços e especificações cadastradas de tela, câmeras, memória e bateria. Consulte versões e ofertas de cada loja.' : `Compare ${name}: modelos, especificações cadastradas e ofertas das lojas. Confira a versão e as condições antes de comprar.`, path), settings: catalog.settings, products: [], noindex: listing.total === 0 || filteredView, data: { defaultCategory: category, heading, ...browsed }, pagination: listing.pages > 1 ? neighbours.map(page => ({ href: categoryPagePath(category,page), label: String(page), current: page === listing.page })) : [], editorial: { heading: category === 'celulares' ? 'Como comparar celulares para o seu uso' : `Como comparar ${name.toLocaleLowerCase('pt-BR')}`, paragraphs: category === 'celulares' ? ['Comece pelos modelos e pela versão: capacidade de armazenamento, memória e conectividade podem mudar entre anúncios da mesma linha. Abra a ficha de cada celular e selecione dois produtos para comparar lado a lado.', 'Confira o tamanho e a resolução da tela, o processador, as câmeras e a bateria quando essas informações estiverem cadastradas. Mais megapixels ou uma bateria de maior capacidade, isoladamente, não comprovam melhor qualidade de foto ou maior autonomia.', 'O preço anunciado pode depender da forma de pagamento. Verifique disponibilidade, frete e condições na loja antes de concluir a compra.'] : ['Confira o modelo e a versão de cada oferta antes de comparar preços. As fichas mostram as informações cadastradas; capacidade, tamanho e voltagem podem variar entre versões da mesma linha.', 'O preço anunciado pode depender da forma de pagamento. Verifique disponibilidade, frete e condições na loja antes de concluir a compra.'] }, schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name, path }]), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: heading, url: absoluteUrl(path), mainEntity: { '@type': 'ItemList', itemListElement: listing.products.map((product,index) => ({ '@type': 'ListItem', position: (listing.page-1)*24+index+1, name: product.name, url: absoluteUrl(`/produto/${publicProductSlug(product.id)}`) })) } }] };
 }
