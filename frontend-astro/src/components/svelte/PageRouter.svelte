@@ -5,7 +5,7 @@
 {#if ['catalog','account','brands'].includes(page.view)}<PageView view={page.view} data={page.data||{}} products={page.products} settings={page.settings} pagination={page.pagination} editorial={page.editorial} {search} />
 {:else if ['community','popular'].includes(page.view)}<Rankings view={page.view} data={page.data||{}} />
 {:else if page.view==='product'}<ProductDetail data={page.data||{}} />
-{:else if page.view==='comparison'}<Comparison data={page.data||{}} products={page.products} />
+{:else if page.view==='comparison'}<Comparison data={page.data||{}} />
 {:else if ['sobre','contato','politica-de-privacidade','politica-de-cookies','termos-de-uso','transparencia'].includes(page.view)}<Institutional view={page.view} title={page.title.replace(/ \| Comparacel$/,'')} description={page.description} />
 {:else if ['blog','article'].includes(page.view)}<Blog view={page.view} data={page.data||{}} />
 {:else if page.view==='blog-about'}<BlogAbout />

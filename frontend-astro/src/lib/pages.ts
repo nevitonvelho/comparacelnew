@@ -86,7 +86,8 @@ export async function readPage(url: URL): Promise<Page> {
   }
   if (section === 'comparar' && parts.length <= 2) {
     const catalog = await shell();
-    if (!slug) return { view: 'comparison', ...meta('Comparar produtos', 'Escolha dois produtos e compare suas fichas técnicas, diferenças e ofertas lado a lado no Comparacel.', '/comparar'), ...catalog };
+    // The builder searches through /api/catalog/search; embedding the catalog made this page tens of megabytes.
+    if (!slug) return { view: 'comparison', ...meta('Comparar produtos', 'Escolha dois produtos e compare suas fichas técnicas, diferenças e ofertas lado a lado no Comparacel.', '/comparar'), settings: catalog.settings, products: [] };
     const ids = slug.split('-vs-');
     if (ids.length !== 2 || ids[0] === ids[1] || slug.length > 810 || !/^[a-z0-9-]+$/.test(slug)) return missing();
     const pair = preview() ? await Promise.all(ids.map(id => resolveProduct(id).then(result => result?.product))) : await (await import('../../../lib/server-catalog')).getComparisonPair(slug).then(pair => pair ? [pair.a, pair.b] : []);
