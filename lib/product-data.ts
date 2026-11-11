@@ -1,5 +1,5 @@
 import { historicalModelConflict } from "./product-quality";
-import { reconcilePublicSpecs } from "./spec-quality";
+import { reconcilePublicSpecs, cleanSpecDisplay } from "./spec-quality";
 import type { Product } from "./product-model";
 export const PUBLIC_PRODUCT_FIELDS = ["mergedProductIds", "familyGrouped", "familyName", "seo_sections", "seo_links", "image_alt", "name", "description", "meta_title", "meta_description", "seo_tags", "brandName", "categorySlug", "overallScore", "bestPriceCents", "imageUrl", "label", "specs", "offers", "highlights", "updatedAt", "updated_at", "isActive"];
 function priceDate(value: unknown): string | undefined {
@@ -21,8 +21,8 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     const price = number(data.bestPriceCents);
     const checked=reconcilePublicSpecs((Array.isArray(data.specs) ? data.specs : []).map((spec: Record<string, unknown>) => ({
         key: `${text(spec.group, "Especificações")}:${text(spec.keySlug)}`, slug: text(spec.keySlug), name: text(spec.name), group: text(spec.group, "Especificações"), order: number(spec.order) ?? 0,
-        display: text(spec.display), unit: text(spec.unit, ""), number: number(spec.value_number), higherIsBetter: typeof spec.higherIsBetter === "boolean" ? spec.higherIsBetter : null,
-      })));
+        display: cleanSpecDisplay(text(spec.display)), unit: text(spec.unit, ""), number: number(spec.value_number), higherIsBetter: typeof spec.higherIsBetter === "boolean" ? spec.higherIsBetter : null,
+      })).filter(spec => spec.display));
     return {
       identityReviewRequired: historicalModelConflict(id,text(data.familyName || data.name)),
       familyGrouped: data.familyGrouped === true, aliases: Array.isArray(data.mergedProductIds) ? data.mergedProductIds.filter((id): id is string => typeof id === "string") : [],

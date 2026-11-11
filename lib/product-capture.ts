@@ -1,4 +1,5 @@
 import { AdminError } from "./admin-model";
+import { cleanSpecDisplay } from "./spec-quality";
 import { inferImportSpec, inferImportHighlights, parseImportLine, type CollectedProduct } from "./admin-import-model";
 
 export type ProductCapture = {
@@ -24,7 +25,7 @@ export function validateProductCapture(value: unknown, now = Date.now(), allowMi
   if (!entry.externalId) throw new AdminError("A coleta precisa vir da página do produto, não de um link curto ou vitrine.");
   if (!Array.isArray(data.specs) || data.specs.length > 200 || !data.specs.every(spec => spec && typeof spec.name === "string" && spec.name.length > 0 && spec.name.length <= 200 && typeof spec.value === "string" && spec.value.length > 0 && spec.value.length <= 2000)) throw new AdminError("Características inválidas na coleta.");
   // Build a clean payload; never forward unknown fields from the extension/file.
-  return {version:1,source,pageUrl:data.pageUrl as string,capturedAt:data.capturedAt as string,name:(data.name as string).trim(),brand:(data.brand as string).trim() || "Genérico",description:data.description as string,imageUrl:data.imageUrl as string,price:data.price as number | null,condition:data.condition as "pix"|"standard",specs:data.specs.map(spec=>({name:spec.name,value:spec.value}))};
+  return {version:1,source,pageUrl:data.pageUrl as string,capturedAt:data.capturedAt as string,name:(data.name as string).trim(),brand:(data.brand as string).trim() || "Genérico",description:data.description as string,imageUrl:data.imageUrl as string,price:data.price as number | null,condition:data.condition as "pix"|"standard",specs:data.specs.map(spec=>({name:spec.name,value:cleanSpecDisplay(spec.value)})).filter(spec=>spec.value)};
 }
 
 export function collectedFromProductCapture(capture: ProductCapture, line: string): CollectedProduct {

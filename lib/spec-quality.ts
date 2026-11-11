@@ -27,3 +27,33 @@ export function reconcilePublicSpecs(specs: Spec[]) {
   }
   return {specs:specs.filter(spec=>!rejected.has(spec)),warnings};
 }
+
+/**
+ * Store pages sometimes leak inline scripts and "Ver mais" widgets into captured
+ * spec values (Amazon's product overview is the usual source). Strip them, and
+ * the duplicated text those widgets render, before a value reaches any page.
+ */
+export function cleanSpecDisplay(raw: string): string {
+  let value = raw.replace(/\s+/g, " ").trim();
+  // Scripts, inline CSS and rating widgets are never a specification.
+  if (/\bde 5 estrelas\b/i.test(value) || /^[.#]?[\w-]+(?:\s+[.#]?[\w-]+)*\s*\{[^}]*:[^}]*;/.test(value)) return "";
+  const widget = /\(function\s*\(|Ver (?:mais|menos)\s*$/i.test(value);
+  for (let guard = 0; guard < 10; guard++) {
+    const start = value.search(/\(function\s*\(/);
+    if (start < 0) break;
+    const tail = value.slice(start);
+    const end = tail.search(/\}\s*\)\s*\)\s*;|\}\s*\)\s*\(\s*\)\s*;/);
+    if (end < 0) { value = value.slice(0, start); break; }
+    const close = tail.slice(end).match(/^\}\s*\)\s*(?:\)|\(\s*\))\s*;/)![0].length;
+    value = (value.slice(0, start) + " " + tail.slice(end + close)).replace(/\s+/g, " ").trim();
+  }
+  value = value.replace(/\s*(?:…|\.\.\.)?\s*Ver (?:mais|menos)\s*$/i, "").replace(/^[\s;,]+|[\s;,]+$/g, "");
+  // Expandable widgets render the full text and then a truncated copy; keep the first copy.
+  if (widget) {
+    const lead = value.slice(0, 40);
+    const again = lead.length === 40 ? value.indexOf(lead, 40) : -1;
+    if (again > 0) value = value.slice(0, again).replace(/[\s,;]+$/, "");
+  }
+  if (/function\s*\(|=>|document\.|window\.|\bvar\s+\w+|P\.when\(|\.declarative\(|ue\.count\(/.test(value)) return "";
+  return value;
+}

@@ -31,4 +31,5 @@
  .detail-product h2 a{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
  .detail-offers :global(.offer-store small:first-of-type){display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .detail-table thead th{font-size:13px;line-height:1.4}
+ .detail-highlights p{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 </style>

@@ -6,7 +6,8 @@ const compile=source=>ts.transpileModule(source,{compilerOptions:{module:ts.Modu
 const url=source=>`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const adminUrl=url(compile(await readFile('lib/admin-model.ts','utf8')));
 const modelUrl=url(compile(await readFile('lib/admin-import-model.ts','utf8')).replace('"./admin-model"',JSON.stringify(adminUrl)));
-const captureUrl=url(compile(await readFile('lib/product-capture.ts','utf8')).replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-import-model"',JSON.stringify(modelUrl)));
+const specQualityUrl=url(compile(await readFile('lib/spec-quality.ts','utf8')));
+const captureUrl=url(compile(await readFile('lib/product-capture.ts','utf8')).replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-import-model"',JSON.stringify(modelUrl)).replace('"./spec-quality"',JSON.stringify(specQualityUrl)));
 const {validateProductCapture,collectedFromProductCapture}=await import(captureUrl);
 const capture={version:1,source:'mercadolivre',pageUrl:'https://www.mercadolivre.com.br/p/MLB12345',capturedAt:new Date().toISOString(),name:'Lavadora',brand:'Electrolux',description:'Descrição',price:2089.90,condition:'pix',imageUrl:'',specs:[{name:'Capacidade',value:'18 kg'}]};
 test('Collected data preserves affiliate URL, cents, Pix and technical specifications',()=>{
