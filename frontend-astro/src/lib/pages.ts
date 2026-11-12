@@ -5,6 +5,9 @@ import { categoryNames, comparisonSlug, publicProductSlug, type Product } from '
 import { categoryHeading, categoryPagePath, categoryProductPage } from '../../../lib/category-landing';
 import { catalogListing, parseListingQuery, type ListingQuery } from '../../../lib/catalog-listing';
 import { comparisonIndexable } from '../../../lib/comparison-quality';
+import { MIN_BRAND_PRODUCTS, productIndexable } from '../../../lib/product-indexing';
+// Search Console paths decide which single-store pages stay indexed; preview builds have none.
+const searchPaths = async () => preview() ? null : (await import('../../../lib/search-visibility')).readSearchPaths();
 import { paginateBlogPosts, blogArchiveHref } from '../../../lib/blog-pagination';
 import { breadcrumbs, productSchema, productDescription, uniqueProductSearchTitle, comparisonMetadata, pageMetadata, absoluteUrl, conciseTitle } from '../../../lib/seo';
 import type { CategorySettings } from '../../../lib/category-settings';
@@ -64,7 +67,9 @@ export async function readPage(url: URL): Promise<Page> {
   if (section === 'marca' && parts.length === 2) {
     const brand = (await getBrands()).find(brand => brand.slug === slug);
     if (!brand) return missing();
-    return { view: 'catalog', ...meta(`Produtos ${brand.name}`, `Compare produtos ${brand.name}, confira fichas técnicas e encontre ofertas no Comparacel.`, `/marca/${brand.slug}`), ...await (async () => { const catalog = await shell(); return { settings: catalog.settings, products: [], data: { defaultBrand: brand.name, ...browse(catalog.products!, { ...parseListingQuery(search), brands: [brand.name] }) } }; })(), schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Marcas', path: '/marcas' }, { name: brand.name, path: `/marca/${brand.slug}` }])] };
+    const visible = await searchPaths();
+    const brandIndexable = (await getProducts()).filter(product => product.brand === brand.name && productIndexable(product, visible)).length >= MIN_BRAND_PRODUCTS;
+    return { view: 'catalog', ...meta(`Produtos ${brand.name}`, `Compare produtos ${brand.name}, confira fichas técnicas e encontre ofertas no Comparacel.`, `/marca/${brand.slug}`), noindex: Boolean(search.toString()) || !brandIndexable, ...await (async () => { const catalog = await shell(); return { settings: catalog.settings, products: [], data: { defaultBrand: brand.name, ...browse(catalog.products!, { ...parseListingQuery(search), brands: [brand.name] }) } }; })(), schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Marcas', path: '/marcas' }, { name: brand.name, path: `/marca/${brand.slug}` }])] };
   }
   if (section === 'comunidade' && parts.length === 1) {
     const comparisons = await getComparisons();
@@ -87,7 +92,7 @@ export async function readPage(url: URL): Promise<Page> {
       alternatives = await (await import('../../../lib/server-comparison-candidates')).comparisonCandidates(product);
     }
     try { history = await getProductHistory(product.id); } catch { historyUnavailable = true; }
-    return { view: 'product', ...meta(product.identityReviewRequired ? 'Produto: identificação em revisão' : uniqueProductSearchTitle(product, await getProducts()), product.identityReviewRequired ? 'A identificação do modelo desta ficha está em revisão. Consulte outros produtos e compare modelos com identificação consistente.' : productDescription(product), path), noindex: product.identityReviewRequired, image: product.imageUrl, imageAlt: product.imageAlt, data: { slug: product.id, product, alternatives, history, historyUnavailable }, products: [product, ...alternatives], schemas: [...(!product.identityReviewRequired ? [productSchema(product)] : []), breadcrumbs([{ name: 'Início', path: '/' }, { name: categoryNames[product.category] ?? 'Catálogo', path: `/${product.category}` }, { name: product.name, path }])] };
+    return { view: 'product', ...meta(product.identityReviewRequired ? 'Produto: identificação em revisão' : uniqueProductSearchTitle(product, await getProducts()), product.identityReviewRequired ? 'A identificação do modelo desta ficha está em revisão. Consulte outros produtos e compare modelos com identificação consistente.' : productDescription(product), path), noindex: !productIndexable(product, await searchPaths()), image: product.imageUrl, imageAlt: product.imageAlt, data: { slug: product.id, product, alternatives, history, historyUnavailable }, products: [product, ...alternatives], schemas: [...(!product.identityReviewRequired ? [productSchema(product)] : []), breadcrumbs([{ name: 'Início', path: '/' }, { name: categoryNames[product.category] ?? 'Catálogo', path: `/${product.category}` }, { name: product.name, path }])] };
   }
   if (section === 'comparar' && parts.length <= 2) {
     const catalog = await shell();

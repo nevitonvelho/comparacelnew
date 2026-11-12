@@ -14,6 +14,8 @@ const modules={
  '@/lib/institutional':'export const institutionalPages=[];',
  '@/lib/server-public-data':'export async function getServerCategorySettings(){return {categories:[{id:"celulares"},{id:"celulares"},{id:"vazia"},{id:"notebooks"}]};}',
  '@/lib/server-cache':'export const unstable_cache=fn=>fn;',
+ '@/lib/product-indexing':'export const MIN_BRAND_PRODUCTS=1;export const productIndexable=(product,paths)=>paths===null||paths.has("/produto/"+product.id);',
+ '@/lib/search-visibility':'export const readSearchPaths=async()=>globalThis.sitemapSearchPaths ?? null;',
  '@/lib/public-cache':'export const publicCacheOptions={};',
  '@/lib/firebase/admin':'export function getAdminDatabase(){return {collection:name=>({limit:()=>({get:async()=>({docs:name==="seoPages"?[{data:()=>({path:"/comparar/a-vs-b"})},{data:()=>({path:"/comparar/a-vs-missing"})}]:[]})})})};}',
  '@/lib/server-catalog':'export async function getServerProducts(){return ["a","b"].map((id,index)=>({id,name:id,category:"celulares",brand:"Marca",specs:[{slug:"tela",key:"tela",name:"Tela",group:"Tela",order:0,display:String(index+5)},{slug:"bateria",key:"bateria",name:"Bateria",group:"Bateria",order:1,display:"5000 mAh"}]})).concat(Array.from({length:23},(_,i)=>({id:"extra-"+i,name:"Extra "+i,category:"celulares",specs:[]})),Array.from({length:24},(_,i)=>({id:"notebook-"+i,name:"Notebook "+i,category:"notebooks",specs:[]})));}export async function getServerBrands(){return [];}',
@@ -44,4 +46,14 @@ test('category sitemap uses listing page size, includes the remainder and avoids
  assert(paths.includes('/notebooks'));
  assert(!paths.includes('/notebooks/pagina/2'));
  assert(!paths.includes('/vazia'));
+});
+
+test('without search data every product stays; with it single-store pages without impressions leave the sitemap',async()=>{
+ globalThis.sitemapSearchPaths=null;
+ let paths=(await sitemap()).map(entry=>new URL(entry.url).pathname);
+ assert(paths.includes('/produto/a')&&paths.includes('/produto/b'));
+ globalThis.sitemapSearchPaths=new Set(['/produto/a']);
+ paths=(await sitemap()).map(entry=>new URL(entry.url).pathname);
+ assert(paths.includes('/produto/a'));assert(!paths.includes('/produto/b'));
+ globalThis.sitemapSearchPaths=null;
 });

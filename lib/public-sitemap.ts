@@ -1,4 +1,6 @@
 import { comparisonIndexable } from "@/lib/comparison-quality";
+import { MIN_BRAND_PRODUCTS, productIndexable } from "@/lib/product-indexing";
+import { readSearchPaths } from "@/lib/search-visibility";
 import { CATEGORY_PAGE_SIZE, categoryPagePath } from "@/lib/category-landing";
 import { publicProductSlug } from "@/lib/product-model";
 import { institutionalPages } from "@/lib/institutional";
@@ -23,7 +25,10 @@ const readComparisonIds = unstable_cache(async () => {
   }));
 }, ["public-sitemap-comparisons-v1"], publicCacheOptions);
 export default async function sitemap(): Promise<SitemapEntry[]> {
-  const products = await getServerProducts();
+  const catalog = await getServerProducts();
+  // Only pages that compare stores, already attract searches or belong to core categories.
+  const visible = await readSearchPaths();
+  const products = catalog.filter(product => productIndexable(product, visible));
   const comparisons = await readComparisonIds();
   const entries: SitemapEntry[] = ["/", "/catalogo", "/comparar", "/comunidade", "/mais-acessados"].map(path => ({ url: absoluteUrl(path), changeFrequency: "weekly", priority: path === "/" ? 1 : 0.7 }));
   entries.push(...institutionalPages.map(page => ({ url: absoluteUrl(page.path), changeFrequency: "monthly" as const, priority: 0.4 })));
@@ -41,7 +46,9 @@ export default async function sitemap(): Promise<SitemapEntry[]> {
   // Next interpolates image URLs directly into XML; escape query separators.
   for (const product of products) entries.push({ url: absoluteUrl(`/produto/${publicProductSlug(product.id)}`), ...(productModifiedAt(product) ? { lastModified: productModifiedAt(product) } : {}), ...(product.imageUrl ? { images: [product.imageUrl.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;")] } : {}), changeFrequency: "weekly", priority: 0.8 });
   entries.push({ url: absoluteUrl("/marcas"), changeFrequency: "monthly", priority: 0.5 });
-  for (const brand of await getServerBrands()) entries.push({ url: absoluteUrl(`/marca/${brand.slug}`), changeFrequency: "monthly", priority: 0.5 });
+  const brandCounts = new Map<string, number>();
+  for (const product of products) brandCounts.set(product.brand, (brandCounts.get(product.brand) ?? 0) + 1);
+  for (const brand of (await getServerBrands()).filter(brand => (brandCounts.get(brand.name) ?? 0) >= MIN_BRAND_PRODUCTS)) entries.push({ url: absoluteUrl(`/marca/${brand.slug}`), changeFrequency: "monthly", priority: 0.5 });
   const pairs = new Set<string>();
   const index=new Map(products.map(product=>[product.id,product]));
   for(const product of products)for(const alias of product.aliases ?? [])if(!index.has(alias))index.set(alias,product);
