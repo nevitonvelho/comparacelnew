@@ -44,26 +44,26 @@ const pair = phones.length === 2 ? phones : featured.filter(p => p.category === 
 const notebook = featured.find(p => p.category === 'notebooks');
 const headphones = featured.find(p => p.category === 'fones-de-ouvido');
 const categories = [
-  { label: 'Celulares', icon: 'phone', href: '/celulares', active: true },
-  { label: 'Notebooks', icon: 'laptop', href: '/notebooks' },
+  // Appliance buyers are the main audience: their categories come first.
+  { label: 'Geladeiras', icon: 'appliance', href: '/geladeiras', active: true },
+  { label: 'Fogões', icon: 'appliance', href: '/fogoes' },
+  { label: 'Máquinas de lavar', icon: 'appliance', href: '/maquinas-de-lavar' },
+  { label: 'Ar-condicionado', icon: 'appliance', href: '/ar-condicionado' },
+  { label: 'Micro-ondas', icon: 'appliance', href: '/micro-ondas' },
   { label: 'TVs', icon: 'tv', href: '/televisoes' },
+  { label: 'Celulares', icon: 'phone', href: '/celulares' },
+  { label: 'Notebooks', icon: 'laptop', href: '/notebooks' },
   { label: 'Fones', icon: 'headphones', href: '/fones-de-ouvido' },
-  { label: 'Eletro­domésticos', icon: 'appliance', href: '/catalogo' },
   { label: 'Smartwatches', icon: 'watch', href: '/smartwatches' },
   { label: 'Consoles', icon: 'game', href: '/consoles-e-controles' },
-  { label: 'Casa Inteligente', icon: 'home', href: '/rede-e-conectividade' },
-  { label: 'Informática', icon: 'chip', href: '/computadores' },
-  { label: 'Áudio e vídeo', icon: 'headphones', href: '/audio-e-video' },
-  { label: 'Periféricos', icon: 'mouse', href: '/perifericos' },
   { label: 'Ver mais', icon: 'more', href: '/catalogo' },
 ];
 // Each tile shows a product photo: the representative chosen in the admin panel,
 // otherwise the category product with the most offers and the best score.
 let representatives = new Map<string, string>();
 try { representatives = new Map((await getSettings()).categories.filter(item => item.representativeProductId).map(item => [item.id, item.representativeProductId!])); } catch { /* Photos fall back to the catalog ranking. */ }
-const coverSlugs: Record<string, string[]> = { '/catalogo': ['geladeiras', 'maquinas-de-lavar', 'micro-ondas', 'fogoes'] };
 const coverFor = (href: string) => {
-  const slugs = coverSlugs[href] ?? [href.replace(/^\//, '')];
+  const slugs = [href.replace(/^\//, '')];
   for (const slug of slugs) {
     const chosen = representatives.get(slug);
     const product = (chosen && products.find(p => p.id === chosen)) || products.filter(p => p.category === slug).sort((a, b) => b.offers.length - a.offers.length || (Number(b.score.replace(',', '.')) || 0) - (Number(a.score.replace(',', '.')) || 0))[0];
