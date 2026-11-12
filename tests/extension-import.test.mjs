@@ -61,7 +61,7 @@ test('Extension keys are hashed, replaceable, revocable and checked against curr
 const productStubUrl=url('export const adminProductFromData=(id,data)=>({...data,id});');
 const freshnessUrl=url(compile(await readFile("lib/admin-price-freshness.ts","utf8")));
 const extensionProductsUrl=url(compile(await readFile('lib/extension-products.ts','utf8')).replace('"./catalog-search"',JSON.stringify(url('export async function searchCatalogIndex(){return null;}'))).replace('"./catalog-curation"',JSON.stringify(url(compile(await readFile('lib/catalog-curation.ts','utf8'))))).replace('"./admin-model"',JSON.stringify(adminUrl)).replace('"./admin-import-model"',JSON.stringify(modelUrl)).replace('"./admin-store"',JSON.stringify(productStubUrl)).replace('"./admin-price-freshness"',JSON.stringify(freshnessUrl)));
-const {lookupExtensionListing,extensionPriceQueue,validateExtensionBatchOffer,extensionProductIdentity,offerMatchesIdentity,lookupExtensionProduct,lookupExtensionProductWithSuggestions,searchExtensionProducts,extensionProductSimilarity,suggestExtensionProducts}=await import(extensionProductsUrl);
+const {lookupExtensionListing,extensionPriceQueue,validateExtensionBatchOffer,extensionProductIdentity,offerMatchesIdentity,lookupExtensionProduct,lookupExtensionProductWithSuggestions,searchExtensionProducts,extensionProductSimilarity,suggestExtensionProducts,detectExtensionCategory,extensionEditUrl,clearExtensionCandidates,catalogBrands}=await import(extensionProductsUrl);
 function productDatabase(records,mappings={}) {
   const snapshot=(id,data)=>({id,exists:!!data,data:()=>data});
   const db={scans:0,doc:path=>({get:async()=>{const [collection,id]=path.split('/');return snapshot(id,collection==='products'?records[id]:mappings[id]);}}),collection:()=>({select:()=>({get:async()=>{db.scans++;return {docs:Object.entries(records).map(([id,data])=>snapshot(id,data))};}})})};
@@ -73,6 +73,23 @@ test('unknown extension announcements reuse the lookup scan for suggestions',asy
   assert.equal(result.product,null);
   assert.equal(result.suggestions[0].id,'phone');
   assert.equal(db.scans,1);
+});
+test('repeated and concurrent lookups share one catalog read until a write clears it',async()=>{
+  const db=productDatabase({phone:{name:'Samsung Galaxy A55 128 GB',offers:[]}});
+  await Promise.all([1,2,3].map(()=>lookupExtensionProductWithSuggestions(db,'amazon','B099999999','Samsung Galaxy A55 128 GB')));
+  await lookupExtensionListing(db,'amazon',[{pageUrl:'https://www.amazon.com.br/dp/B099999999',name:'Samsung Galaxy A55 128 GB'}]);
+  assert.equal(db.scans,1);
+  clearExtensionCandidates(db);
+  await lookupExtensionProductWithSuggestions(db,'amazon','B099999999','Samsung Galaxy A55 128 GB');
+  assert.equal(db.scans,2);
+});
+test('a cached catalog never resurrects an offer removed from the current product',async()=>{
+  const records={phone:{name:'Samsung Galaxy A55 128 GB',offers:[{id:'o',external_id:'B012345678',url:'https://www.amazon.com.br/dp/B012345678'}]}};
+  const db=productDatabase(records);
+  assert.equal((await lookupExtensionProductWithSuggestions(db,'amazon','B012345678','Samsung Galaxy A55 128 GB')).product?.id,'phone');
+  records.phone={...records.phone,offers:[]};
+  const after=await lookupExtensionProductWithSuggestions(db,'amazon','B012345678','Samsung Galaxy A55 128 GB');
+  assert.equal(after.product,null);
 });
 test('known mappings need no catalog scan and return complete editorial data',async()=>{
   const product={name:'Phone',offers:[],description:'Manual description',specs:[{value:'manual'}],metaTitle:'Manual SEO'};
@@ -143,11 +160,12 @@ function routeFixture() {
   const record={id:'lavadora',revision:3,name:'Manual',description:'Manual',brandId:'marca',category:'lavadoras',imageUrl:'',isActive:true,overallScore:8,metaTitle:'SEO',metaDescription:'SEO',specs:[],offers:[{id:'amazon',storeId:'amazon',externalId:'B012345678',url:'https://amzn.to/owner',price:100,available:true}],highlights:[{kind:'pro',text:'Manual'}]};
   const records={lavadora:record};const db=productDatabase(records);
   const collection=db.collection;
-  db.collection=kind=>kind==='categories'?{where:()=>({limit:()=>({get:async()=>({empty:false})})}),get:async()=>({docs:[{id:'lavadoras',data:()=>({slug:'lavadoras',name:'Lavadoras'})}]})}:collection(kind);
+  db.collection=kind=>kind==='categories'?{where:(field,op,slug)=>({limit:()=>({get:async()=>({empty:!['lavadoras','notebooks'].includes(slug)})})}),get:async()=>({docs:[{id:'lavadoras',data:()=>({slug:'lavadoras',name:'Lavadoras'})}]})}:collection(kind);
   db.runTransaction=async run=>run({get:async()=>({data:()=>({})}),set:()=>{},update:()=>{}});
-  globalThis.extensionRoute={db,persist:async(_db,_actor,source,collected,existing,category,image,mode,_targetStoreId,refreshAffiliate,_refreshSpecs,publishNew)=>{
+  globalThis.extensionRoute={db,persist:async(_db,_actor,source,collected,existing,category,image,mode,_targetStoreId,refreshAffiliate,_refreshSpecs,publishNew,activation)=>{
     const product=mergeImportedProduct(collected,existing,category,'marca',source==='magalu'?'magazine-luiza':source==='shopee'?'shopee':source==='amazon'?'amazon':'mercado-livre',image,mode,refreshAffiliate);
     if(publishNew && !existing)product.isActive=true;
+    if(typeof activation==='boolean')product.isActive=activation;
     product.offers.find(offer=>offer.externalId===collected.externalId).externalId=collected.externalId;
     records[product.id]=product;return {product,created:!existing};
   }};
@@ -280,6 +298,18 @@ test('another advertisement cannot update or disable an existing same-store offe
   assert.equal(added.status,200);
   assert.equal(records.lavadora.offers.length,3);
   assert.deepEqual(records.lavadora.offers.slice(0,2),before.offers);
+});
+
+test('product suggestions reject different system, processor, memory and edition of the same model',()=>{
+  const ad='Notebook Positivo Master N2240 Core i3 1115G4 8GB DDR4 256GB SSD Tela 14 FHD Linux';
+  assert.ok(extensionProductSimilarity(ad,'Notebook Positivo Master N2240 Core i3 1115G4 8GB 256GB SSD Linux')>0);
+  assert.ok(extensionProductSimilarity(ad,'Notebook Positivo Master N2240 i3 1115G4 256GB')>0);
+  assert.equal(extensionProductSimilarity(ad,'Notebook Positivo Master N2240 Core i3 1115G4 8GB DDR4 256GB SSD Tela 14 FHD Windows 11 Home'),0);
+  assert.equal(extensionProductSimilarity(ad,'Notebook Positivo Master N2240 Core i5 1135G7 8GB 256GB SSD Linux'),0);
+  assert.equal(extensionProductSimilarity(ad,'Notebook Positivo Master N2240 Core i3 1115G4 16GB 256GB SSD Linux'),0);
+  assert.equal(extensionProductSimilarity(ad,'Notebook LG Gram 14Z90N Core i5 8GB RAM DDR4 SSD 256GB Tela 14'),0);
+  assert.equal(extensionProductSimilarity('Samsung Galaxy S24 256GB Preto','Samsung Galaxy S24 Ultra 256GB Preto'),0);
+  assert.ok(extensionProductSimilarity('Samsung Galaxy S24 Ultra 256GB','Smartphone Samsung Galaxy S24 Ultra 5G 256GB')>0);
 });
 
 test('product suggestions distinguish colors of the same model and handle legacy graphite spelling',()=>{
@@ -489,9 +519,64 @@ test('manual extension import publishes new products with valid offers immediate
  assert(records[result.product.id].offers.some(offer=>offer.available&&offer.price>0));
  assert.match(result.message,/publicado/);assert.match(result.message,/vitrine/);
 });
+test('manual import asks for confirmation when the title contradicts an existing category',async()=>{
+ const {records}=routeFixture();
+ const notebook={...capture,name:'Notebook Positivo Master N2240 Core i3 8GB 256GB Linux'};
+ const rejected=await sendExtension({capture:notebook,mode:'import',category:'lavadoras',affiliateUrl:'https://meli.la/notebook'});
+ assert.equal(rejected.status,409);
+ const body=await rejected.json();assert.equal(body.code,'category-mismatch');assert.equal(body.expectedCategory,'notebooks');
+ assert.equal(Object.keys(records).filter(id=>records[id].name===notebook.name).length,0,'Nothing is written before confirmation');
+ const confirmed=await sendExtension({capture:notebook,mode:'import',category:'lavadoras',categoryConfirmed:true,affiliateUrl:'https://meli.la/notebook'});
+ assert.equal(confirmed.status,200);
+});
+test('category detection combines the title with compatible catalog entries and refuses conflicts',()=>{
+ assert.deepEqual(detectExtensionCategory('Notebook Core I3 11a Geração 8gb Ddr4 Ssd Nvme 128gb Tela 14',[]),{category:'notebooks',source:'title'});
+ assert.deepEqual(detectExtensionCategory('Notebook Positivo Master N2240',[{category:'notebooks'}]),{category:'notebooks',source:'title-and-related'});
+ assert.deepEqual(detectExtensionCategory('Positivo Master N2240 Core i3',[{category:'notebooks'},{category:'notebooks'}]),{category:'notebooks',source:'related'});
+ assert.deepEqual(detectExtensionCategory('Notebook Positivo',[{category:'tablets'}]),{category:null,conflict:['notebooks','tablets']});
+ assert.deepEqual(detectExtensionCategory('Positivo Master N2240',[{category:'notebooks'},{category:'tablets'}]),{category:null});
+});
+test('the extension chooses whether new and existing products are published',async()=>{
+ const {records}=routeFixture();
+ const hidden=await sendExtension({capture,mode:'import',category:'lavadoras',isActive:false,affiliateUrl:'https://meli.la/hidden'});
+ assert.equal(hidden.status,200);const created=await hidden.json();
+ assert.equal(created.created,true);assert.equal(records[created.product.id].isActive,false);
+ const {record,records:existing}=routeFixture();record.isActive=false;
+ const published=await sendExtension({capture,mode:'offer',productId:record.id,isActive:true,affiliateUrl:'https://meli.la/publish'});
+ assert.equal(published.status,200);assert.equal(existing[record.id].isActive,true);
+});
 test('importing another offer never publishes an existing unpublished product',async()=>{
  const {record,records}=routeFixture();record.isActive=false;
  const response=await sendExtension({capture,mode:'import',productId:record.id,category:'lavadoras',affiliateUrl:'https://meli.la/keep-unpublished'});
  assert.equal(response.status,200);assert.equal((await response.json()).created,false);
  assert.equal(records[record.id].isActive,false);
+});
+
+test('extension edit links open the product on the management domain',()=>{
+ const previous=process.env.ADMIN_MANAGEMENT_URL;delete process.env.ADMIN_MANAGEMENT_URL;
+ try{assert.equal(extensionEditUrl('notebook-core-i3'),'https://gerencia.comparacel.com.br/painel/produtos/notebook-core-i3');
+  process.env.ADMIN_MANAGEMENT_URL='http://localhost:8080/';assert.equal(extensionEditUrl('a b'),'http://localhost:8080/painel/produtos/a%20b');
+  process.env.ADMIN_MANAGEMENT_URL='https://gerencia.comparacel.com.br/painel';assert.equal(extensionEditUrl('x'),'https://gerencia.comparacel.com.br/painel/produtos/x');}
+ finally{if(previous===undefined)delete process.env.ADMIN_MANAGEMENT_URL;else process.env.ADMIN_MANAGEMENT_URL=previous;}
+});
+
+test('similarity rejects accessories, non-new units, plus editions and equal TB/GB capacities are recognized',()=>{
+ const phone='Smartphone Samsung Galaxy S24 Ultra 256GB Preto';
+ assert.equal(extensionProductSimilarity('Kit Capa + Película Samsung Galaxy S24 Ultra',phone),0);
+ assert.equal(extensionProductSimilarity('Samsung Galaxy S24 Ultra 256GB Preto Recondicionado',phone),0);
+ assert.equal(extensionProductSimilarity('Samsung Galaxy S24+ 256GB Preto','Samsung Galaxy S24 256GB Preto'),0);
+ assert.ok(extensionProductSimilarity('Samsung Galaxy S24+ 256GB Preto','Smartphone Samsung Galaxy S24 Plus 256GB Preto')>0);
+ assert.ok(extensionProductSimilarity('SSD Kingston NV2 1TB M.2','SSD Kingston NV2 1000GB M.2 NVMe')>0);
+ assert.equal(extensionProductSimilarity('SSD Kingston NV2 1TB M.2','SSD Kingston NV2 2000GB M.2 NVMe'),0);
+ assert.ok(extensionProductSimilarity('Capinha Galaxy S24 Ultra Silicone','Capa Galaxy S24 Ultra Silicone Preta')>0,'accessory products still match accessories');
+});
+
+test('generic words and shared measures never match products of another catalog brand',()=>{
+ const product='Air Cooler Gamer Rise Mode Storm 8 Black, ARGB, AMD/Intel, 120mm, Preto - RM-ACST-ARGB-B';
+ const brands=catalogBrands([{brandId:'rise-mode'},{brandId:'mach1'},{brandId:'redragon'},{brandId:'amd'},{brandId:'generico'}]);
+ const context={product:'rise-mode',brands};
+ for(const title of ['Air Cooler Mach1 Artic, Argb, Amd e Intel, 120mm, Preto - A40','Air Cooler Redragon Tyr Compatível Intel AMD Fan 120mm LED Vermelho Preto CC-9104R'])assert.equal(extensionProductSimilarity(title,product,context),0,title);
+ assert.ok(extensionProductSimilarity('Air Cooler Rise Mode Storm 8 ARGB Preto 120mm',product,context)>0);
+ assert.equal(extensionProductSimilarity('Air Cooler Rise Mode Storm 8 ARGB Preto 140mm',product,context),0,'different fan size');
+ assert.ok(extensionProductSimilarity('Air Cooler Storm 8 Rise Mode compatível AMD Intel 120mm Preto',product,context)>0,'compatibility brands later in the title are ignored');
 });

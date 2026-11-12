@@ -17,7 +17,7 @@ export function curateCatalogProduct(name: string, category: string, strict = fa
     [/^(?:notebook|macbook|laptop)\b/, "notebooks"],
     [/^(?:ipad|tablet|kindle)\b/, "tablets"],
     [/^(?:smartphone|celular|iphone)\b/, "celulares"],
-    [/^(?:smart tv|tv|televisao|televisor)\b/, "televisoes"],
+    [/^(?:smart tv|tv|televisao|televisor)\b(?! box)/, "televisoes"],
     [/^(?:monitor)\b/, "monitores"],
     [/^(?:impressora|multifuncional|scanner)\b/, "impressoras"],
     [/^(?:mini pc|pc gamer|computador|desktop|all.in.one|imac|mac mini|mac studio)\b/, "computadores"],
@@ -41,4 +41,16 @@ export function curateCatalogProduct(name: string, category: string, strict = fa
   if (type) return { eligible: true, category: type[1], reason: "Tipo de produto identificado pelo item principal do título." };
   if (strict || ["games-e-acessorios", "informatica-e-acessorios"].includes(category)) return { eligible: false, category, reason: "Item sem tipo de aparelho comparável identificado; manter fora da vitrine até revisão." };
   return { eligible: true, category, reason: "Mantida a categoria editorial existente." };
+}
+
+// Listing words that make a store title a different product than a catalog
+// entry naming the same model: accessories that mention it ("Capa iPhone 15",
+// "Película Galaxy S24") and non-new condition. Unlike the title-prefix rules
+// above they match anywhere, so only unambiguous words are listed here.
+export function listingMarkers(title: string) {
+  const text = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return {
+    accessory: /\b(?:capas?|capinhas?|peliculas?|vidro temperado|protetor de tela|(?:carregador|fonte|cabo|case) para)\b/.test(text),
+    notNew: /\b(?:usad[oa]s?|seminov[oa]s?|recondicionad[oa]s?|reembalad[oa]s?|vitrine|mostruario|open box|refurbished|renewed)\b/.test(text),
+  };
 }

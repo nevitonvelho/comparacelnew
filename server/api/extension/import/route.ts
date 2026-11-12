@@ -16,7 +16,7 @@ import { fetchImportResource } from "@/lib/admin-import-fetch";
 import { inspectAdminImage } from "@/lib/admin-image";
 import { invalidateServerCatalog, getServerProducts } from "@/lib/server-catalog";
 import { adminProductFromData } from "@/lib/admin-store";
-import { extensionPriceQueue, validateExtensionBatchOffer, extensionProductIdentity, offerBelongsToSource, offerMatchesIdentity, extensionProductSummary, lookupExtensionProduct, lookupExtensionProductWithSuggestions, searchExtensionProducts } from "@/lib/extension-products";
+import { extensionPriceQueue, validateExtensionBatchOffer, extensionProductIdentity, offerBelongsToSource, offerMatchesIdentity, extensionProductSummary, lookupExtensionProduct, lookupExtensionProductWithSuggestions, searchExtensionProducts, detectExtensionCategory, titleCategory, extensionEditUrl, clearExtensionCandidates } from "@/lib/extension-products";
 import { revalidatePath } from "@/lib/server-cache";
 import { lookupExtensionListing } from "@/lib/extension-products";
 export async function OPTIONS(request:ServerRequest) {
@@ -51,7 +51,7 @@ export async function GET(request:ServerRequest) {
       const name=params.get("name") ?? "";
       if(name.length>300)throw new AdminError("Nome muito longo.");
       const {product,suggestions}=await lookupExtensionProductWithSuggestions(db,source as "amazon"|"mercadolivre"|"shopee"|"magalu",identity,name);
-      return ServerResponse.json({product:product?extensionProductSummary(product):null,suggestions,automaticSuggestions:true},{headers});
+      return ServerResponse.json({product:product?extensionProductSummary(product):null,suggestions,automaticSuggestions:true,detectedCategory:detectExtensionCategory(name,product?[product]:suggestions)},{headers});
     }
     if(params.has("q")) {
       const query=params.get("q") ?? "";
@@ -72,7 +72,7 @@ export async function POST(request:ServerRequest) {
     if(input.mode==='maintenance-offer'||input.mode==='maintenance-finalize'){
       const db=getAdminDatabase();
       const result=input.mode==='maintenance-offer'?await maintainExistingOffer(db,actor,input):await finalizeMaintenanceProduct(db,actor,input);
-      invalidateServerCatalog();revalidatePath(`/produto/${input.productId}`);
+      clearExtensionCandidates(db);invalidateServerCatalog();revalidatePath(`/produto/${input.productId}`);
       return ServerResponse.json(result,{headers});
     }
     if(input.maintenance===true)validateMaintenanceRun(input.runId);
@@ -123,6 +123,9 @@ export async function POST(request:ServerRequest) {
     if(typeof categorySlug!=="string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(categorySlug))throw new AdminError("Escolha a categoria.");
     const category=await db.collection("categories").where("slug","==",categorySlug).limit(1).get();
     if(category.empty)throw new AdminError("Categoria não cadastrada.");
+    // A new product filed under a category its title contradicts needs explicit confirmation.
+    const expectedCategory=!existing && mode==="import" ? titleCategory(capture.name) : null;
+    if(expectedCategory && expectedCategory!==categorySlug && input.categoryConfirmed!==true && !(await db.collection("categories").where("slug","==",expectedCategory).limit(1).get()).empty)return ServerResponse.json({error:`O título indica a categoria "${expectedCategory}", mas foi escolhida "${categorySlug}". Confira a categoria antes de importar.`,code:"category-mismatch",expectedCategory},{status:409,headers});
     if(input.affiliateUrl!==undefined && (typeof input.affiliateUrl!=="string" || input.affiliateUrl.length>2000))throw new AdminError("Link de afiliado inválido.");
     const savedPriceOffer=mode==="price" ? existing?.offers.find(offer=>offerBelongsToSource(offer,capture.source) && offerMatchesIdentity(offer,capture.source,identity)) : undefined;
     if(capture.source==="amazon" && input.affiliateUrl?.trim() && mode!=="unavailable") {
@@ -183,10 +186,11 @@ export async function POST(request:ServerRequest) {
       imageUrl=await getDownloadURL(file);
     }catch{warnings.push("Imagem não importada. Envie a imagem na edição do produto.");}
     if(automaticReuse&&!existing?.imageUrl&&!imageUrl)throw new AdminError('A imagem do produto não pôde ser importada. O cadastro automático será tentado novamente.',409);
-    const result=await persistImportedProduct(db,actor,capture.source,collected,existing,categorySlug,imageUrl,mode,input.batch===true?String(input.storeId):undefined,refreshAffiliate,input.automatic===true || (input.batch===true && mode==="price"),mode==="import");
+    clearExtensionCandidates(db);
+    const result=await persistImportedProduct(db,actor,capture.source,collected,existing,categorySlug,imageUrl,mode,input.batch===true?String(input.storeId):undefined,refreshAffiliate,input.automatic===true || (input.batch===true && mode==="price"),mode==="import",typeof input.isActive==="boolean" && input.batch!==true && input.automatic!==true && mode!=="unavailable"?input.isActive:undefined);
     if(input.maintenance===true&&input.automatic===true&&matchingDecisionId)await recordMaintenanceAddedOffer(db,result.product.id,input.runId,capture,matchingDecisionId);
-    invalidateServerCatalog();revalidatePath(`/produto/${result.product.id}`);
-    return ServerResponse.json({product:extensionProductSummary(result.product),created:result.created,name:result.product.name,editPath:`/admin?produto=${encodeURIComponent(result.product.id)}`,warnings,message:result.created?(result.product.isActive?"Produto cadastrado e publicado. Já está disponível na vitrine.":"Produto cadastrado sem publicação. Confira a disponibilidade no painel."):mode==="unavailable"?"Oferta oculta do site e continuará sendo monitorada. Se ficar 60 dias sem preço, o link será removido.":mode==="price"?(refreshAffiliate?"Preço e link de afiliado atualizados.":"Preço atualizado. Link de afiliado e ficha preservados."):mode==="offer"?"Oferta e link de afiliado salvos; as outras ofertas foram mantidas.":mode==="full"?"Informações e oferta atualizadas. Publicação, avaliação e outras lojas preservadas.":"Produto atualizado; publicação e campos manuais preservados."},{headers});
+    clearExtensionCandidates(db);invalidateServerCatalog();revalidatePath(`/produto/${result.product.id}`);
+    return ServerResponse.json({product:extensionProductSummary(result.product),created:result.created,name:result.product.name,editPath:extensionEditUrl(result.product.id),warnings,message:result.created?(result.product.isActive?"Produto cadastrado e publicado. Já está disponível na vitrine.":"Produto cadastrado sem publicação. Confira a disponibilidade no painel."):mode==="unavailable"?"Oferta oculta do site e continuará sendo monitorada. Se ficar 60 dias sem preço, o link será removido.":mode==="price"?(refreshAffiliate?"Preço e link de afiliado atualizados.":"Preço atualizado. Link de afiliado e ficha preservados."):mode==="offer"?"Oferta e link de afiliado salvos; as outras ofertas foram mantidas.":mode==="full"?"Informações e oferta atualizadas. Publicação, avaliação e outras lojas preservadas.":"Produto atualizado; publicação e campos manuais preservados."},{headers});
   }catch(error){return ServerResponse.json({error:error instanceof AdminError?error.message:"Não foi possível importar. Tente novamente."},{status:error instanceof AdminError?error.status:503,headers});}
   finally {await release?.().catch(()=>{});}
 }

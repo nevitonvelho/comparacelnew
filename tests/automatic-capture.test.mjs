@@ -9,3 +9,9 @@ test('automatic reuse derives the actual category, rather than inheriting the se
 test('automatic reuse refuses used/unknown conditions, foreign shipping, accessories and unclassified products',()=>{
  for(const [name,itemCondition,shippingOrigin]of [['Headset JBL','used','unknown'],['Headset JBL','unknown','unknown'],['Headset JBL','new','international'],['Capa para iPhone','new','unknown'],['Produto sem identificação','new','unknown']])assert.throws(()=>automaticCaptureCategory({name},{itemCondition,shippingOrigin}));
 });
+
+test('automatic reuse refuses accessories and non-new items that name the product anywhere in the title',()=>{
+ for(const name of ['Smartphone Galaxy S24 Ultra com Capa e Película','Kit Película Vidro Temperado iPhone 15','Notebook Dell Inspiron Vitrine','Carregador para Notebook Dell 65W','TV Box 4K Android'])
+  assert.throws(()=>automaticCaptureCategory({name},{itemCondition:'new'}),name);
+ assert.equal(automaticCaptureCategory({name:'Smart TV Samsung 50 Polegadas Crystal UHD'},{itemCondition:'new'}),'televisoes');
+});
