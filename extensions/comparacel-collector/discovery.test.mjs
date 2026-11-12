@@ -78,7 +78,7 @@ test('page reader waits only after failure, reloads twice and stops after three 
  const source=await readFile(new URL('./discovery.js',import.meta.url),'utf8');
  const code=source.slice(source.indexOf('async function readWithReload('),source.indexOf('async function execute('));
  const delays=[];let reloads=0,reads=0;
- const ctx={paused:false,storeGate:()=>false,message:()=>{},save:async()=>{},sleep:async ms=>delays.push(ms),editTab:fn=>fn(),waitTab:async()=>{},chrome:{tabs:{reload:async()=>{reloads++;}}}};
+ const ctx={paused:false,storeGate:()=>false,message:()=>{},save:async()=>{},sleep:async ms=>delays.push(ms),editTab:fn=>fn(),waitTab:async()=>{},paceStore:async()=>{},chrome:{tabs:{get:async()=>({url:''}),reload:async()=>{reloads++;}}}};
  vm.runInNewContext(code,ctx);
  assert.equal(await ctx.readWithReload(1,async()=>{if(++reads<3)throw new Error('not ready');return 'affiliate';},'Teste'),'affiliate');
  assert.equal(reads,3);assert.equal(reloads,2);assert.equal(delays.length,2);assert(delays.every(ms=>ms===5000));
@@ -207,7 +207,7 @@ test('synchronizes a 606-product execution with 2364 eligible products without r
 test('preço ausente esgota a leitura como descarte, sem bloquear a loja',async()=>{
  const source=await readFile(new URL('./discovery.js',import.meta.url),'utf8');
  const fn=source.slice(source.indexOf('async function readWithReload('),source.indexOf('async function execute('));
- const sandbox={paused:false,storeGate:()=>false,message:()=>{},save:async()=>{},sleep:async()=>{},editTab:async fn=>fn(),chrome:{tabs:{reload:async()=>{}}},waitTab:async()=>{}};
+ const sandbox={paused:false,storeGate:()=>false,message:()=>{},save:async()=>{},sleep:async()=>{},editTab:async fn=>fn(),paceStore:async()=>{},chrome:{tabs:{get:async()=>({url:''}),reload:async()=>{}}},waitTab:async()=>{}};
  vm.runInNewContext(fn+';globalThis.read=readWithReload;',sandbox);
  let attempts=0;
  await assert.rejects(sandbox.read(1,async()=>{attempts++;throw new Error('O preço principal não está disponível na página.');},'Lendo produto'),error=>error.code==='CANDIDATE_UNAVAILABLE');
@@ -276,4 +276,19 @@ test('Magalu empty searches can retry a shorter title on the official site',()=>
  const url=new URL(core.searchUrl(target,'magalu',true,true));
  assert.equal(url.hostname,'www.magazineluiza.com.br');
  assert.equal(decodeURIComponent(url.pathname),'/busca/Apple+Watch+Ultra+2+GPS+Cellular/');
+});
+
+test('accessories and non-new listings naming the model are never the catalog product',()=>{
+ const target={product_name:'Smartphone Samsung Galaxy S24 Ultra 256GB Preto',brand_name:'Samsung'};
+ for(const title of ['Kit Capa + Película Samsung Galaxy S24 Ultra','Capinha Silicone Galaxy S24 Ultra Preta','Samsung Galaxy S24 Ultra 256GB Preto Vitrine','Samsung Galaxy S24 Ultra 256GB Recondicionado'])
+  assert.equal(core.offerFamilyCandidate(title,target,'Samsung'),false,title);
+ assert.equal(core.matches('Película Galaxy S24 Ultra Vidro Temperado',target),false);
+ assert.equal(core.offerCandidate('Samsung Galaxy S24 Ultra 5G 256GB Preto',target,'Samsung'),true);
+});
+
+test('a different brand sharing generic cooler words is not the catalog product',()=>{
+ const target={product_name:'Air Cooler Gamer Rise Mode Storm 8 Black, ARGB, AMD/Intel, 120mm, Preto - RM-ACST-ARGB-B',brand_name:'Rise Mode'};
+ assert.equal(core.offerFamilyCandidate('Air Cooler Mach1 Boreal, Digital, Amd e Intel, 120mm, Preto - B40 Dig V2',target,''),false);
+ assert.equal(core.offerFamilyCandidate('Air Cooler Mach1 Artic, Argb, Amd e Intel, 120mm, Preto - A40',target,'Mach1'),false);
+ assert.equal(core.offerCandidate('Air Cooler Rise Mode Storm 8 ARGB 120mm Preto',target,''),true);
 });

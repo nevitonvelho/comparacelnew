@@ -8,6 +8,32 @@ function selectedMarketplaces() { return [...document.querySelectorAll('input[na
 function selectionMatchesQueue() { const selected=selectedMarketplaces();const loaded=state?.marketplaces || allMarketplaces;return selected.length===loaded.length && selected.every(source=>loaded.includes(source)); }
 let config, state, running = false, pauseRequested = false, lastWriteAt = 0;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Marketplaces block accounts that load product pages back to back.
+const STORE_INTERVAL = [7000, 15000];
+// Repeated failures in one store mean a block or a layout change, not missing stock.
+const MAX_STORE_FAILURES = 3, MAX_STORE_MISSING_PRICES = 5;
+const lastOpenAt = {}, storeFailures = {}, storeMissingPrices = {};
+for (const source of ["amazon", "mercadolivre", "shopee", "magalu"]) { storeFailures[source] = 0; storeMissingPrices[source] = 0; }
+async function paceStore(source) {
+  const [min, max] = STORE_INTERVAL;
+  const wait = (lastOpenAt[source] || 0) + min + Math.random() * (max - min) - Date.now();
+  if (wait > 0) {
+    $("#status").textContent = `Aguardando ${Math.ceil(wait / 1000)} s antes do próximo anúncio desta loja…`;
+    const until = Date.now() + wait;
+    while (Date.now() < until && !pauseRequested) await sleep(Math.min(500, until - Date.now()));
+  }
+  lastOpenAt[source] = Date.now();
+}
+// Condition and fulfilment of the offer currently selected on the page.
+async function offerSafety(tabId, source) {
+  if (source === "shopee") return {condition: "unknown", shipping: "unknown"};
+  await chrome.scripting.executeScript({target: {tabId}, files: ["discovery-core.js", "discovery-reader.js"]});
+  const [result] = await chrome.scripting.executeScript({target: {tabId}, func: () => {
+    try { return {condition: globalThis.comparacelReadCondition(), shipping: globalThis.comparacelReadShippingOrigin()}; }
+    catch { return {condition: "unknown", shipping: "unknown"}; }
+  }});
+  return result?.result || {condition: "unknown", shipping: "unknown"};
+}
 function isTabBusy(error) {
 	return /tabs cannot be edited right now|user may be dragging a tab/i.test(String(error?.message || error || ''));
 }
@@ -155,11 +181,13 @@ async function collect(tabId) {
     attempts++;
     if (data?.unavailableCapture) unavailableCapture = data.unavailableCapture;
     // Let client-side prices load before declaring an identifiable offer unavailable.
-    if (attempts >= 3 && unavailableCapture && Date.now() - startedAt >= 6000) return unavailableCapture;
+    if (attempts >= 3 && unavailableCapture && Date.now() - startedAt >= 12000) return unavailableCapture;
     await sleep(1500);
   }
   const error = new Error(shopee ? "Não consegui confirmar o preço da Shopee após aguardar 45 segundos. Confira o carregamento, login e a variação na aba aberta e clique em Continuar." : "Não consegui ler o anúncio após aguardar 45 segundos. Confira a página aberta e clique em Continuar.");
-  error.invalidPage = true;
+  // A page that never loads (rate limit, error page, layout change) says nothing
+  // about stock: the offer is kept and the item is reported for review.
+  error.readTimeout = true;
   throw error;
 }
 async function refreshAffiliate(tabId, capture) {
@@ -191,12 +219,24 @@ async function run() {
           if (state.tabId) {
             try { await chrome.tabs.get(state.tabId); } catch { state.tabId = null; }
           }
-          if (!state.tabId) { const tab = await editTab(() => chrome.tabs.create({url: item.pageUrl, active: true})); state.tabId = tab.id; await save(); }
+          if (!state.tabId) { await paceStore(item.source); if (pauseRequested) break; const tab = await editTab(() => chrome.tabs.create({url: item.pageUrl, active: true})); state.tabId = tab.id; await save(); }
           // Resuming keeps the current page so login, checks and variant choices survive.
           const activeTab = await editTab(() => chrome.tabs.update(state.tabId, {active: true}));
           if (activeTab?.windowId !== undefined) await chrome.windows.update(activeTab.windowId, {focused: true});
           const capture = await collect(state.tabId);
           if (!capture || pauseRequested) break;
+          storeFailures[item.source] = 0;
+          if (capture.price !== null) {
+            storeMissingPrices[item.source] = 0;
+            const safety = await offerSafety(state.tabId, item.source);
+            if (safety.condition === "used" || safety.shipping === "international") {
+              const error = new Error(safety.condition === "used" ? "A oferta principal agora é de produto usado ou recondicionado. Preço não salvo; revise o anúncio." : "A oferta principal agora tem envio internacional. Preço não salvo; revise o anúncio.");
+              error.review = true; throw error;
+            }
+          } else if (++storeMissingPrices[item.source] >= MAX_STORE_MISSING_PRICES) {
+            const error = new Error(`${MAX_STORE_MISSING_PRICES} anúncios seguidos desta loja sem preço. Pode ser mudança de layout ou bloqueio; nenhuma oferta foi desativada nesta leitura.`);
+            error.blocked = true; storeMissingPrices[item.source] = 0; throw error;
+          }
           const affiliateUrl = capture.price !== null && ["amazon", "mercadolivre"].includes(capture.source) ? await refreshAffiliate(state.tabId, capture) : undefined;
           if (pauseRequested) break;
           await sleep(Math.max(0, lastWriteAt + 4100 - Date.now()));
@@ -228,7 +268,13 @@ async function run() {
             if ((error.blocked || error.needsInteraction) && state.tabId) await editTab(() => chrome.tabs.update(state.tabId, {active: true})).catch(() => {});
             pauseRequested = true; break;
           }
-          state.results.push({...item, ok: false, error: error.message});
+          if (error.readTimeout && ++storeFailures[item.source] >= MAX_STORE_FAILURES) {
+            storeFailures[item.source] = 0;
+            $("#status").textContent = `${MAX_STORE_FAILURES} anúncios seguidos desta loja não carregaram. Pode ser bloqueio temporário ou mudança de layout. Atualização pausada; confira a aba aberta e clique em Continuar.`;
+            if (state.tabId) await editTab(() => chrome.tabs.update(state.tabId, {active: true})).catch(() => {});
+            pauseRequested = true; break;
+          }
+          state.results.push({...item, ok: false, error: error.readTimeout ? `${error.message} Oferta mantida.` : error.message});
           }
         }
         state.index++; state.cleanupPending = true; await save(); await closeTab(); state.cleanupPending = false; await save();

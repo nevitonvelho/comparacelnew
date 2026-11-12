@@ -54,7 +54,7 @@ test('Shopee pausa para escolher variação em vez de encerrar o item',async()=>
 });
 test('Shopee preserva oferta pendente após timeout e reconhece login',async()=>{
  const run=collector([{error:'Não foi possível ler um preço único na Shopee. Aguarde o carregamento ou selecione a variação.'}]);
- await assert.rejects(run.context.collect(1),error=>error.invalidPage===true && /45 segundos/.test(error.message));
+ await assert.rejects(run.context.collect(1),error=>error.readTimeout===true && !error.invalidPage && /45 segundos/.test(error.message));
  assert.equal(run.calls(),30);
  const login=collector([{error:'Faça login para visualizar o produto.'}]);
  await assert.rejects(login.context.collect(1),error=>error.blocked===true);
@@ -63,7 +63,8 @@ test('falta de estoque explícita continua retornando captura indisponível',asy
  const capture={source:'shopee',price:null};
  const run=collector([{error:'O preço principal não está disponível: anúncio Shopee sem estoque.',unavailableCapture:capture}]);
  assert.deepEqual(await run.context.collect(1),capture);
- assert.equal(run.calls(),5);
+ // Client-side prices get 12 seconds before an offer is considered without price.
+ assert.equal(run.calls(),9);
 });
 
 test('repete falhas Shopee preservando outras lojas, sucessos e itens pendentes',()=>{
@@ -88,7 +89,8 @@ test('Amazon e Mercado Livre aguardam preços que carregam depois das três prim
 });
 test('página que não carrega mantém o anúncio pendente para continuar',async()=>{
  const run=collector([{error:'Aguarde a página carregar.'}],'https://www.amazon.com.br/dp/B012345678');
- await assert.rejects(run.context.collect(1),error=>error.invalidPage===true);
+ // A timeout is no evidence of missing stock: the offer must not be disabled.
+ await assert.rejects(run.context.collect(1),error=>error.readTimeout===true && !error.invalidPage);
 });
 
 test('redirecionamento para listagem é separado sem pausar para interação',async()=>{

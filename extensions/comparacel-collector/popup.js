@@ -11,6 +11,16 @@ let draftKey;
 let restoredDraft=false;
 let pendingCategory;
 let manualCategory="";
+let detectedCategory=null;
+// Only explicit out-of-stock text may disable a linked offer without a click.
+let explicitUnavailable=false;
+// Used/refurbished or international main offer: prices must not be saved.
+let captureWarning="";
+let confirmedCategory="";
+// Publication: new products follow the last choice; existing ones change only when touched.
+let publishNew=true;
+let publishTouched=false;
+void chrome.storage.local.get("publishNew").then(saved=>{if(typeof saved.publishNew==="boolean"){publishNew=saved.publishNew;if(!productSelect.value)document.querySelector("#publish").checked=publishNew;}});
 function siteOrigin() {
   const url=new URL(site.value.trim());
   if(url.username || url.password || (url.protocol!=="https:" && !(url.protocol==="http:" && url.hostname==="localhost")))throw new Error("Use o endereço https do Comparacel ou http://localhost:3000.");
@@ -24,15 +34,16 @@ async function api(method,body,query="") {
   const data=await response.json().catch(()=>{throw new Error(`O site respondeu HTTP ${response.status} sem a resposta esperada. Reinicie o servidor e confira o endereço.`);});
   if(!response.ok) {
     if(body?.mode==="unavailable" && data.error==="Operação inválida.")throw new Error(`O Comparacel em ${siteOrigin()} ainda está usando a API anterior. Atualize esse site/servidor para aceitar ofertas indisponíveis e tente novamente. Seus campos foram mantidos.`);
-    throw new Error(data.error || "Falha ao importar.");
+    throw Object.assign(new Error(data.error || "Falha ao importar."),{code:data.code,expectedCategory:data.expectedCategory});
   }
   return data;
 }
 async function categories() {
   const data=await api("GET");const select=document.querySelector("#category");select.replaceChildren();
+  // No last-used default: a stale category would file a new product in the wrong showcase.
+  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Escolha a categoria…";select.append(placeholder);
   for(const category of data.categories){const option=document.createElement("option");option.value=category.id;option.textContent=category.name;select.append(option);}
-  const saved=await chrome.storage.local.get("category");
-  if(data.categories.some(category=>category.id===saved.category))select.value=saved.category;
+  select.value="";
   if(pendingCategory && data.categories.some(category=>category.id===pendingCategory))select.value=pendingCategory;
   if(!productSelect.value)manualCategory=select.value;
   connected=true;
@@ -46,7 +57,10 @@ async function initializePopup() {
     const url=new URL(tab.url);
     draftKey=`productDraft:${tab.id}:${url.origin}${url.pathname}`;
     const saved=(await chrome.storage.local.get(draftKey))[draftKey];
-    if(saved?.capture && saved.site===site.value && Date.now()-saved.savedAt<7*86400000) {
+    // The path ignores variant/seller parameters (wid, pdp_filters, seller_id): restore only the same address.
+    const samePage=saved?.capture?.pageUrl?.split("#")[0]===tab.url.split("#")[0];
+    if(saved?.capture && !samePage)void chrome.storage.local.remove(draftKey);
+    if(saved?.capture && samePage && saved.site===site.value && Date.now()-saved.savedAt<7*86400000) {
       captured=saved.capture;capturedTabId=tab.id;matchedProduct=saved.matchedProduct;
       for(const product of saved.products || [])products.set(product.id,product);
       showCapture();renderProducts(saved.selected);
@@ -56,7 +70,7 @@ async function initializePopup() {
       document.querySelector("#match-status").textContent=saved.matchStatus || "";
       status.textContent=saved.status || "";
       restoredDraft=true;
-      pendingCategory=saved.category;manualCategory=saved.category||"";
+      pendingCategory=saved.category;manualCategory=saved.category||"";detectedCategory=saved.detectedCategory||null;captureWarning=saved.captureWarning||"";
     }
   }
   if(config.key)try{connectionStatus.textContent="Conectando…";await categories();connectionStatus.textContent="Conectado.";document.querySelector("#connection").open=false;}catch(error){connectionStatus.textContent=error.message;document.querySelector("#connection").open=true;}
@@ -96,19 +110,24 @@ collect.addEventListener("click", async () => {
       return;
     }
     await chrome.scripting.executeScript({target:{tabId:tab.id},files:["collect.js"]});
-    const [result] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{try{await globalThis.prepareProductCollection();return {data:globalThis.collectProduct()};}catch(error){if(/preço principal|confirmar o preço/.test(error.message)) {
+    const [result] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{try{await globalThis.prepareProductCollection();return {data:globalThis.collectProduct()};}catch(error){const explicit=/sem estoque|indispon[ií]vel|esgotad/i.test(error.message);if(/preço principal|confirmar o preço/.test(error.message)) {
       const name=document.querySelector("#productTitle, .ui-pdp-title, h1")?.textContent.trim();
-      if(name)return {data:{version:1,source:/magazinevoce|magazineluiza/.test(location.hostname)?"magalu":location.hostname.includes("shopee")?"shopee":location.hostname.includes("amazon")?"amazon":"mercadolivre",pageUrl:location.href,capturedAt:new Date().toISOString(),name:name.slice(0,300),price:null,condition:"standard",brand:"Genérico",description:"",imageUrl:"",specs:[]}};
+      if(name)return {data:{version:1,source:/magazinevoce|magazineluiza/.test(location.hostname)?"magalu":location.hostname.includes("shopee")?"shopee":location.hostname.includes("amazon")?"amazon":"mercadolivre",pageUrl:location.href,capturedAt:new Date().toISOString(),name:name.slice(0,300),price:null,condition:"standard",brand:"Genérico",description:"",imageUrl:"",specs:[]},explicit};
     }
     return {error:error.message};}}});
-    if (!result?.result?.data) throw new Error(result?.result?.error || "Não foi possível ler a página.");
-    captured = result.result.data;
+    if (!result?.result?.data) {
+      // A failed read must not leave an older capture or draft for this page.
+      captured=null;document.querySelector("#preview").hidden=true;if(draftKey)void chrome.storage.local.remove(draftKey);
+      throw new Error(result?.result?.error || "Não foi possível ler a página.");
+    }
+    captured = result.result.data;explicitUnavailable=Boolean(result.result.explicit);
+    captureWarning=await offerWarning(tab.id).catch(()=>"");
     showCapture();
     document.querySelector("#affiliate").value=captured.source==="magalu" && /^https:\/\/(?:www\.)?magazinevoce\.com\.br\/magazinecomparacel\//.test(captured.pageUrl)?captured.pageUrl:"";document.querySelector("#edit").hidden=true;
     document.querySelector("#preview").hidden = false;status.textContent = "Cole o link de afiliado, escolha a categoria e importe.";
     matchedProduct=null;products.clear();renderProducts();
     document.querySelector("#search").value="";
-    restoredDraft=false;pendingCategory=undefined;persistDraft();
+    restoredDraft=false;pendingCategory=undefined;manualCategory="";detectedCategory=null;confirmedCategory="";publishTouched=false;document.querySelector("#category").value="";renderActions();persistDraft();
     if(connected)await identifyProduct();
     else document.querySelector("#match-status").textContent="Conecte para verificar se este produto já foi importado.";
   } catch(error) {status.textContent = error.message;}
@@ -142,8 +161,122 @@ function savedAffiliateForSource(product) {
   }
   return product?.offers?.find(offer=>identity && (offer.externalId?.replace(/^item-/, "")===identity || offer.url===page || offer.url.replaceAll("-", "").includes(identity)));
 }
+const brl=value=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
+const nameWords=value=>(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/(\d+)\s+(gb|tb|mb|l|v|w|pol)\b/g,"$1$2").match(/[a-z0-9]+/g) || [];
+// Words of the catalog name absent from the collected title are where
+// near-identical entries usually differ (system, edition, capacity, color).
+function highlightedName(name) {
+  const page=new Set(nameWords(captured?.name));
+  const fragment=document.createDocumentFragment();
+  for(const part of name.split(/(\s+)/)) {
+    const words=nameWords(part);
+    if(words.length && words.some(word=>!page.has(word))) {const mark=document.createElement("mark");mark.textContent=part;fragment.append(mark);}
+    else fragment.append(part);
+  }
+  return fragment;
+}
+function productCard(product) {
+  const value=product?.id || "";
+  const card=document.createElement("button");card.type="button";card.className="product-card secondary";card.dataset.value=value;
+  card.setAttribute("role","radio");
+  const selected=productSelect.value===value;card.setAttribute("aria-checked",String(selected));card.tabIndex=selected?0:-1;
+  if(!product) {
+    const icon=document.createElement("span");icon.className="product-thumb product-thumb-new";icon.textContent="+";
+    const body=document.createElement("span");body.className="product-body";
+    const title=document.createElement("strong");title.textContent="Importar como produto novo";
+    const meta=document.createElement("small");meta.textContent="Nenhuma das fichas abaixo é o mesmo modelo";
+    body.append(title,meta);card.append(icon,body);return card;
+  }
+  const thumb=document.createElement(product.imageUrl?"img":"span");thumb.className="product-thumb";
+  if(product.imageUrl){thumb.src=product.imageUrl;thumb.alt="";thumb.loading="lazy";thumb.referrerPolicy="no-referrer";}
+  const body=document.createElement("span");body.className="product-body";
+  const title=document.createElement("strong");title.append(highlightedName(product.name));
+  const prices=product.offers.filter(offer=>offer.price!=null && offer.available!==false).map(offer=>offer.price);
+  const meta=document.createElement("small");
+  meta.textContent=[product.category,`${product.offers.length} oferta(s)`,prices.length?`a partir de ${brl(Math.min(...prices))}`:null,product.isActive===false?"não publicado":null,product.id===matchedProduct?.id?"anúncio já vinculado":null].filter(Boolean).join(" · ");
+  body.append(title,meta);
+  if(product.specs?.length) {
+    const specs=document.createElement("span");specs.className="product-specs";
+    for(const spec of product.specs){const chip=document.createElement("span");chip.textContent=`${spec.name}: ${spec.value}`;specs.append(chip);}
+    body.append(specs);
+  }
+  const id=document.createElement("small");id.className="product-id";id.textContent=product.id;body.append(id);
+  card.append(thumb,body);return card;
+}
+function renderProductCards() {
+  const list=document.querySelector("#product-cards");
+  list.replaceChildren(...[...productSelect.options].map(option=>productCard(option.value?products.get(option.value):null)));
+}
+document.querySelector("#product-cards").addEventListener("click",event=>{
+  const card=event.target.closest(".product-card");
+  if(!card || card.disabled || productSelect.value===card.dataset.value)return;
+  productSelect.value=card.dataset.value;productSelect.dispatchEvent(new Event("change"));
+  document.querySelector(`.product-card[data-value="${CSS.escape(card.dataset.value)}"]`)?.focus();
+});
+document.querySelector("#product-cards").addEventListener("keydown",event=>{
+  if(!["ArrowDown","ArrowUp","ArrowRight","ArrowLeft"].includes(event.key))return;
+  const cards=[...document.querySelectorAll(".product-card")];const index=cards.indexOf(document.activeElement);
+  if(index<0)return;
+  event.preventDefault();
+  const next=cards[(index+(event.key==="ArrowDown" || event.key==="ArrowRight"?1:-1)+cards.length)%cards.length];
+  next.click();
+});
+const categoryName=id=>[...document.querySelector("#category").options].find(option=>option.value===id)?.textContent || id;
+// The title's category: the reference the server also checks when importing.
+const categoryExists=id=>Boolean(id) && [...document.querySelector("#category").options].some(option=>option.value===id);
+const titleCategory=()=>{const id=detectedCategory?.source?.startsWith("title") ? detectedCategory.category : detectedCategory?.conflict?.[0];return categoryExists(id)?id:null;};
+function renderCategoryHint(product) {
+  const hint=document.querySelector("#category-hint");const importButton=document.querySelector("#import");
+  const chosen=document.querySelector("#category").value;const expected=titleCategory();
+  hint.className="";hint.textContent="";importButton.textContent="Importar produto novo";
+  if(product || !captured)return;
+  if(!chosen)importButton.disabled=true;
+  if(chosen && expected && chosen!==expected) {
+    hint.className="category-warning";
+    hint.textContent=`Atenção: o título indica ${categoryName(expected)}, mas está selecionado ${categoryName(chosen)}. Confira antes de importar.`;
+    if(confirmedCategory===chosen)importButton.textContent=`Importar mesmo assim em ${categoryName(chosen)}`;
+  } else if(detectedCategory?.conflict && detectedCategory.conflict.every(categoryExists)) {
+    hint.className="category-warning";
+    hint.textContent=`O título indica ${categoryName(detectedCategory.conflict[0])}, mas as fichas semelhantes estão em ${categoryName(detectedCategory.conflict[1])}. Escolha a categoria correta.`;
+  } else if(detectedCategory?.category && chosen===detectedCategory.category) {
+    hint.className="category-ok";
+    hint.textContent=detectedCategory.source==="title-and-related"?"Identificada pelo título e confirmada pelas fichas semelhantes.":detectedCategory.source==="title"?"Identificada pelo título do anúncio.":"Identificada pelas fichas semelhantes do catálogo. Confira.";
+  } else if(!chosen) {
+    hint.className="category-warning";
+    hint.textContent="Não foi possível identificar a categoria automaticamente. Escolha a categoria correta.";
+  }
+}
+function renderPublish(product) {
+  const toggle=document.querySelector("#publish");const help=document.querySelector("#publish-help");
+  const known=!product || typeof product.isActive==="boolean";
+  toggle.closest(".switch-row").hidden=!captured || !known;
+  if(!publishTouched)toggle.checked=product ? product.isActive===true : publishNew;
+  help.textContent=!product ? (toggle.checked?"O produto fica ativo no site logo após importar.":"O produto será salvo sem publicação; ative depois no painel.")
+    : publishTouched && toggle.checked!==product.isActive ? (toggle.checked?"Será publicado ao salvar.":"Será retirado da vitrine ao salvar.")
+    : toggle.checked ? "Já publicado. Desligue para retirar da vitrine ao salvar." : "Não publicado. Ligue para publicar ao salvar.";
+}
+document.querySelector("#publish").addEventListener("change",event=>{
+  publishTouched=true;
+  if(!productSelect.value){publishNew=event.target.checked;void chrome.storage.local.set({publishNew});}
+  renderActions();
+});
+// Older API versions return /admin?produto=, which the public site redirects to its home.
+function adminEditUrl(editPath,origin) {
+  const legacy=String(editPath || "").match(/^\/admin\?produto=([^&#]+)/);
+  if(legacy && /^https:\/\/(?:www\.)?comparacel\.com\.br$/.test(origin))return `https://gerencia.comparacel.com.br/painel/produtos/${legacy[1]}`;
+  return new URL(editPath,origin).href.replace(/\/painel\/painel\//,"/painel/");
+}
+async function offerWarning(tabId) {
+  if(captured?.source==="shopee")return "";
+  await chrome.scripting.executeScript({target:{tabId},files:["discovery-core.js","discovery-reader.js"]});
+  const [result]=await chrome.scripting.executeScript({target:{tabId},func:()=>{try{return {condition:globalThis.comparacelReadCondition(),shipping:globalThis.comparacelReadShippingOrigin()};}catch{return null;}}});
+  const safety=result?.result;
+  return safety?.condition==="used"?"A oferta principal desta página é de produto usado ou recondicionado. Para não publicar esse preço, importar e salvar estão bloqueados."
+    : safety?.shipping==="international"?"A oferta principal desta página tem envio internacional; o preço não inclui impostos de importação. Importar e salvar estão bloqueados.":"";
+}
 function renderActions() {
   const product=products.get(productSelect.value);
+  renderProductCards();
   const exact=product && product.id===matchedProduct?.id;
   document.querySelector("#import").hidden=Boolean(product);
   document.querySelector("#mark-unavailable").hidden=!(product && (exact || savedAffiliateForSource(product)));
@@ -156,6 +289,12 @@ function renderActions() {
   document.querySelector("#category").disabled=Boolean(product);
   document.querySelector("#reject-product").hidden=!product || Boolean(matchedProduct);
   if(!product && manualCategory)document.querySelector("#category").value=manualCategory;
+  renderCategoryHint(product);
+  renderPublish(product);
+  if(captureWarning) {
+    for(const id of ["import","update-price","update-full","save-offer"])document.querySelector(`#${id}`).disabled=true;
+    if(!status.textContent.includes(captureWarning))status.textContent=captureWarning;
+  }
   document.querySelector("#search-controls").hidden=Boolean(matchedProduct);
   const offerList=document.querySelector("#existing-offers");
   offerList.replaceChildren();
@@ -173,10 +312,10 @@ function renderActions() {
   if(captured?.price==null && product && status.textContent==="Cole o link de afiliado, escolha a categoria e importe.")status.textContent="Preço não disponível. Confira se a ficha selecionada corresponde ao anúncio e use Marcar oferta como indisponível.";
   const edit=document.querySelector("#edit");edit.hidden=!product;
   if(product)document.querySelector("#category").value=product.category;
-  if(product)edit.href=new URL(product.editPath,siteOrigin()).href;
+  if(product)edit.href=adminEditUrl(product.editPath,siteOrigin());
 }
-productSelect.addEventListener("change",()=>{renderActions();persistDraft();});
- document.querySelector('#category').addEventListener('change',()=>{if(!productSelect.value)manualCategory=document.querySelector('#category').value;});
+productSelect.addEventListener("change",()=>{publishTouched=false;renderActions();persistDraft();});
+ document.querySelector('#category').addEventListener('change',()=>{if(!productSelect.value)manualCategory=document.querySelector('#category').value;renderActions();});
  document.querySelector('#reject-product').addEventListener('click',()=>{
   if(matchedProduct)return;
   ++lookupVersion;
@@ -209,15 +348,19 @@ async function identifyProduct() {
   if(matchedProduct)products.set(matchedProduct.id,matchedProduct);
   for(const product of data.suggestions || [])products.set(product.id,product);
   const suggested=(data.suggestions || [])[0];
+  detectedCategory=data.detectedCategory || null;
+  const select=document.querySelector("#category");
+  if(!manualCategory && detectedCategory?.category && [...select.options].some(option=>option.value===detectedCategory.category))manualCategory=detectedCategory.category;
   renderProducts(matchedProduct?.id || "");
   if(!document.querySelector("#search").value)document.querySelector("#search").value=snapshot.name;
   document.querySelector("#search-controls").open=false;
   document.querySelector("#match-status").textContent=matchedProduct?`Já cadastrado: ${matchedProduct.name}. Escolha o que deseja atualizar.`:suggested?`Sugestão para conferir: ${suggested.name}. Nenhuma sugestão foi selecionada automaticamente. Mantenha Importar como produto novo e escolha a categoria, ou selecione uma ficha somente se for o mesmo modelo.`:"Nenhum produto equivalente encontrado automaticamente. Você pode importar um novo produto ou abrir a busca abaixo.";
   persistDraft();
-  // Only an exact linked announcement can be disabled automatically.
-  // Suggestions by title must never change an existing product's availability.
+  // Only an exact linked announcement with explicit out-of-stock text is disabled
+  // automatically; a price that has not loaded yet is no evidence.
   if(snapshot.price===null && matchedProduct && snapshot===captured && version===lookupVersion) {
-    await saveProduct("unavailable");
+    if(explicitUnavailable)await saveProduct("unavailable");
+    else status.textContent="Preço não encontrado na página. Se ela ainda estava carregando, clique em Coletar página aberta de novo; se o produto estiver mesmo indisponível, use Marcar oferta como indisponível.";
   }
 }
 async function searchProducts() {
@@ -241,9 +384,10 @@ async function searchProducts() {
     if(snapshot!==captured || version!==lookupVersion)return;
     products.clear();if(matchedProduct)products.set(matchedProduct.id,matchedProduct);
     for(const product of data.products)products.set(product.id,product);
-    renderProducts(matchedProduct?.id || data.products[0]?.id || "");
-    searchStatus.textContent=data.products.length?`${data.products.length} produto(s) encontrado(s). Confira a ficha selecionada acima; outras opções estão em Produto no Comparacel.`:"Nenhum produto encontrado. Tente buscar pelo modelo ou por parte do nome.";
-    document.querySelector("#match-status").textContent=data.products.length?`Resultado da busca: ${products.get(productSelect.value)?.name}. Confira se é o mesmo produto antes de adicionar a oferta.`:"Nenhum produto encontrado nesta busca.";
+    // Results are suggestions: nothing is selected until the user picks the same model.
+    renderProducts(matchedProduct?.id || "");
+    searchStatus.textContent=data.products.length?`${data.products.length} produto(s) encontrado(s). Escolha a ficha na lista Produto no ComparaCel.`:"Nenhum produto encontrado. Tente buscar pelo modelo ou por parte do nome.";
+    document.querySelector("#match-status").textContent=data.products.length?`${data.products.length} resultado(s) da busca na lista acima. Selecione a ficha somente se for o mesmo modelo.`:"Nenhum produto encontrado nesta busca.";
     status.textContent=data.products.length?"Selecione a ficha do mesmo produto para adicionar a oferta desta loja.":"Nenhum produto encontrado. Tente buscar pelo modelo ou por parte do nome.";
     persistDraft();
   }catch(error){searchStatus.textContent=error.message;status.textContent=error.message;}
@@ -251,6 +395,13 @@ async function searchProducts() {
 }
 document.querySelector("#search-button").addEventListener("click",searchProducts);
 document.querySelector("#search").addEventListener("keydown",event=>{if(event.key==="Enter")void searchProducts();});
+function publishChoice(mode,productId) {
+  if(mode==="unavailable")return {};
+  const checked=document.querySelector("#publish").checked;
+  if(!productId)return {isActive:checked};
+  const product=products.get(productId);
+  return publishTouched && typeof product?.isActive==="boolean" && checked!==product.isActive ? {isActive:checked} : {};
+}
 async function saveProduct(mode) {
   if(!captured || saving)return;
   saving=true;
@@ -268,11 +419,16 @@ async function saveProduct(mode) {
     if(!productId && !category)throw new Error("Escolha uma categoria.");
     if(!productId)await chrome.storage.local.set({category});
     status.textContent=mode==="unavailable"?"Marcando oferta como indisponível…":mode==="price"?"Atualizando o preço…":mode==="offer"?"Salvando oferta e link de afiliado…":"Salvando produto e imagem…";
-    const result=await api("POST",{capture:captured,affiliateUrl,category,mode,...(productId?{productId}:{})});
+    const result=await api("POST",{capture:captured,affiliateUrl,category,mode,...(productId?{productId}:{}),...(!productId && confirmedCategory===category?{categoryConfirmed:true}:{}),...publishChoice(mode,productId)});
     matchedProduct=result.product;products.clear();products.set(result.product.id,result.product);renderProducts();
     document.querySelector("#match-status").textContent=`Já cadastrado: ${result.product.name}.`;
-    status.textContent=`${result.product.name}: ${result.message} ${(result.warnings || []).join(" ")}`;
-  }catch(error){status.textContent=error.message;}
+    publishTouched=false;
+    status.textContent=`${result.product.name}: ${result.message} ${(result.warnings || []).join(" ")}${typeof result.product.isActive==="boolean"?` Situação: ${result.product.isActive?"publicado na vitrine":"não publicado"}.`:""}`;
+  }catch(error){
+    status.textContent=error.message;
+    // The next click confirms the chosen category explicitly.
+    if(error.code==="category-mismatch"){confirmedCategory=document.querySelector("#category").value;if(error.expectedCategory && !detectedCategory?.category)detectedCategory={category:error.expectedCategory,source:"title"};status.textContent=`${error.message} Para manter ${categoryName(confirmedCategory)}, clique de novo em importar.`;}
+  }
   finally{controls.forEach((control,index)=>control.disabled=disabled[index]);saving=false;renderActions();persistDraft();}
 }
 for(const [id,mode] of [["import","import"],["update-price","price"],["mark-unavailable","unavailable"],["update-full","full"],["save-offer","offer"]])document.querySelector(`#${id}`).addEventListener("click",()=>void saveProduct(mode));
@@ -296,7 +452,7 @@ function persistDraft() {
     capture:captured,site:site.value,savedAt:Date.now(),matchedProduct,
     products:[...products.values()],selected:productSelect.value,
     search:document.querySelector("#search").value,affiliate:document.querySelector("#affiliate").value,
-    category:document.querySelector("#category").value,searchOpen:document.querySelector("#search-controls").open,
+    category:document.querySelector("#category").value,detectedCategory,captureWarning,searchOpen:document.querySelector("#search-controls").open,
     matchStatus:document.querySelector("#match-status").textContent,status:status.textContent
   }});
 }

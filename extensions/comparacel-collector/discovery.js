@@ -155,6 +155,16 @@ async function save() {
 }
 const mustStopAutomation = error => [401,403].includes(error.status)||['SHOPEE_LOGIN_REQUIRED','SHOPEE_PORTAL_CHANGED'].includes(error.code);
 const storeGate = error => /captcha|conclua a verifica|conclua.*login|fa[cç]a.*login|sign.?in|access denied|sitestripe|tag exigida|entre na amazon|conta de afiliado|não consegui obter (?:o )?(?:afiliado|link completo)|verifica[cç][aã]o ou login/i.test(error.message||'');
+// Marketplaces block accounts that load product pages back to back.
+const PAGE_INTERVAL=[6000,14000],lastPageAt={};
+function pageStore(url){try{const host=new URL(url).hostname;return /amazon|amzn/.test(host)?'amazon':/shopee/.test(host)?'shopee':/magazine/.test(host)?'magalu':/mercadolivre|meli\.la/.test(host)?'mercado-livre':host;}catch{return 'other';}}
+async function paceStore(url){
+ if(!state.generalRun)return;
+ const store=pageStore(url),[min,max]=PAGE_INTERVAL;
+ const until=(lastPageAt[store]||0)+min+Math.random()*(max-min);
+ while(Date.now()<until){if(paused)throw new Error('Operação pausada.');await sleep(Math.min(500,until-Date.now()));}
+ lastPageAt[store]=Date.now();
+}
 function queueScope(){return $('#queue-scope')?.value||'single';}
 function eligibleQueue(){
  const filter=core.normalize($('#filter').value);
@@ -264,6 +274,7 @@ async function open(url,reuse=false,activate=false) {
   if(tab?.url===url){if(activate)await editTab(()=>chrome.tabs.update(tab.id,{active:true}));return tab.id;}
  }
  await closeTab();
+ await paceStore(url);
  const tab=await editTab(()=>chrome.tabs.create({url,active:activate}));state.tabId=tab.id;await save();return tab.id;
 }
 async function waitTab(id) {
@@ -283,7 +294,7 @@ async function readWithReload(id,read,label){
   if(attempt<3){
    message(`${label}: aguardando 5 segundos antes de recarregar…`);await save();await sleep(5000);
    if(paused)throw new Error('Operação pausada.');
-   await editTab(()=>chrome.tabs.reload(id));await waitTab(id);
+   await paceStore((await chrome.tabs.get(id)).url||'');await editTab(()=>chrome.tabs.reload(id));await waitTab(id);
   }
  }
  const error=new Error(`${label}: falhou após 3 tentativas. ${lastError?.message||''}`);
@@ -394,7 +405,7 @@ async function search(stores=marketplaces) {
   if(state.generalRun)storeJob(item.id,marketplace,state.searchStats[marketplace].available?'results':'not_found',{read:results.length,compatible:state.searchStats[marketplace].available});
   }catch(error){
    if(!state.generalRun||paused)throw error;
-   recordGeneralIssue(item.id,marketplace,error.message,true);storeJob(item.id,marketplace,storeGate(error)?'waiting_user':'error',{message:error.message});
+   recordGeneralIssue(item.id,marketplace,error.message,true);noteStoreGate(marketplace,error);storeJob(item.id,marketplace,storeGate(error)?'waiting_user':'error',{message:error.message});
    if(mustStopAutomation(error))throw error;
    state.searched.push(marketplace);await closeTab().catch(()=>{});await save();
   }
@@ -612,7 +623,7 @@ async function auditExistingOffers(key){
    },'Conferindo oferta cadastrada');
    const result=await automaticWrite({mode:'maintenance-offer',runId:batch.runId,productId:key,offerId:link.id,expectedUrl:link.product_url,capture:read.capture,itemCondition:read.itemCondition});
    if(result.status==='removed'){item.links=item.links.filter(other=>other.id!==link.id);batch.removed=(batch.removed||0)+1;}
-   else{link.available=result.status==='verified';link.verified=result.status==='verified';}
+   else if(result.status!=='pending'){link.available=result.status==='verified';link.verified=result.status==='verified';}
    if(result.status==='verified'){batch.updated=(batch.updated||0)+1;batch.pricesUpdated=(batch.pricesUpdated||0)+1;}
    if(result.status==='pending'){recordGeneralIssue(key,link.marketplace,'Compatibilidade ou condição ainda não confirmada. Link preservado para revisão.');if(batch.pass===1){batch.retryIds ||= [];if(!batch.retryIds.includes(key))batch.retryIds.push(key);}}
    batch.audited[checkKey]={status:result.status,decisionId:result.decisionId,price:result.price,at:new Date().toISOString()};persistedGroups=undefined;
@@ -622,7 +633,8 @@ async function auditExistingOffers(key){
    if(paused)break;
    if(mustStopAutomation(error))throw error;
    if(error.status===409)await refreshMaintenanceProduct(key).catch(()=>{});
-   link.verified=false;recordGeneralIssue(key,link.marketplace,error.message);
+   // A failed read is no evidence against the link: keep it counted so no extra offer is searched.
+   recordGeneralIssue(key,link.marketplace,error.message);noteStoreGate(link.marketplace,error);
    if(batch.pass===1){batch.retryIds ||= [];if(!batch.retryIds.includes(key))batch.retryIds.push(key);}
    storeJob(key,link.marketplace,'review',{message:error.message});await closeTab().catch(()=>{});await save();
   }
@@ -638,6 +650,17 @@ function appendRetryPass(){
  const batch=state.generalBatch;
  if(batch.cursor>=batch.ids.length&&batch.pass===1&&batch.retryIds?.length){batch.ids.push(...batch.retryIds);batch.retryIds=[];batch.pass=2;}
 }
+// A captcha or login on one store pauses that store with a growing cool-down
+// instead of opening page after page on it; the other stores keep working.
+const STORE_COOLDOWN=20*60000,STORE_COOLDOWN_MAX=4*3600000;
+function noteStoreGate(marketplace,error){
+ const batch=state.generalBatch;if(!state.generalRun||!batch||!storeGate(error))return;
+ batch.gateCount ||= {};batch.blockedUntil ||= {};
+ const count=batch.gateCount[marketplace]=(batch.gateCount[marketplace]||0)+1;
+ batch.blockedUntil[marketplace]=Date.now()+Math.min(STORE_COOLDOWN_MAX,STORE_COOLDOWN*2**(count-1));
+ message(`${storeName(marketplace)} pediu verificação ou login. Loja pausada até ${new Date(batch.blockedUntil[marketplace]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}; as outras lojas continuam.`);
+}
+const storeBlocked=marketplace=>(state.generalBatch?.blockedUntil?.[marketplace]||0)>Date.now();
 async function runGeneralBatch(){
  state.generalRun=true;chrome.power?.requestKeepAwake('system');
  try{
@@ -677,8 +700,15 @@ async function runGeneralBatch(){
     }
    }
    renderGroups();render();await save();
+   const blocked=missingStores.filter(storeBlocked);
+   if(blocked.length&&marketplaces.every(storeBlocked)){
+    const until=Math.min(...blocked.map(store=>state.generalBatch.blockedUntil[store]));
+    message(`Todas as lojas pendentes pediram verificação ou login. Automação pausada; resolva nas lojas ou retome depois das ${new Date(until).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`);
+    paused=true;break;
+   }
    for(const marketplace of missingStores){
     if(state.generalBatch.savedByProduct?.[key]?.[marketplace]?.length)continue;
+    if(storeBlocked(marketplace)){recordGeneralIssue(key,marketplace,`${storeName(marketplace)} em pausa após pedir verificação ou login.`,true);storeJob(key,marketplace,'waiting_user',{message:'Loja em pausa após pedir verificação ou login; será tentada de novo.'});continue;}
     storeJob(key,marketplace,'searching');await save();
     await search([marketplace]);if(paused)break;
     let saved=state.generalBatch.savedByProduct?.[key]?.[marketplace]?.length || 0;
@@ -690,7 +720,7 @@ async function runGeneralBatch(){
      attempted.push(core.identity(candidate.marketplace,candidate.url)||candidate.url);
      storeJob(key,marketplace,'checking',{title:candidate.title,message:`Conferindo candidato ${attempted.length} de ${core.automaticCandidateLimit}: ${candidate.title}`});await save();
      try{await prepareCandidate(candidate);}catch(error){
-      if(paused)break;candidate.error=error.message;recordGeneralIssue(key,marketplace,error.message,!['CANDIDATE_UNAVAILABLE','AFFILIATE_UNAVAILABLE'].includes(error.code));storeJob(key,marketplace,storeGate(error)?'waiting_user':'error',{message:error.message});if(mustStopAutomation(error))throw error;await closeTab().catch(()=>{});await save();continue;
+      if(paused)break;candidate.error=error.message;recordGeneralIssue(key,marketplace,error.message,!['CANDIDATE_UNAVAILABLE','AFFILIATE_UNAVAILABLE'].includes(error.code));noteStoreGate(marketplace,error);if(storeBlocked(marketplace))break;storeJob(key,marketplace,storeGate(error)?'waiting_user':'error',{message:error.message});if(mustStopAutomation(error))throw error;await closeTab().catch(()=>{});await save();continue;
      }
      if(candidate.reuseCapture&&candidate.capture&&candidate.affiliateUrl&&candidate.condition==='new'&&candidate.shippingOrigin!=='international'){
       await sleep(Math.max(0,lastWriteAt+4100-Date.now()));if(paused)break;lastWriteAt=Date.now();
@@ -730,7 +760,7 @@ async function runGeneralBatch(){
      storeJob(key,marketplace,'saved',{externalId:candidate.capture.externalId,affiliateUrl:candidate.affiliateUrl,price:candidate.capture.price});
      state.generalBatch.savedByProduct ||= {};state.generalBatch.savedByProduct[key] ||= {};state.generalBatch.savedByProduct[key][marketplace] ||= [];
      const savedIds=state.generalBatch.savedByProduct[key][marketplace];if(!savedIds.includes(candidate.capture.externalId))savedIds.push(candidate.capture.externalId);saved=savedIds.length;
-     state.generalBatch.updated=(state.generalBatch.updated||0)+1;message(`Oferta salva na base: ${target().product_name} · ${storeName(marketplace)}.`);if(state.generalBatch.failures)state.generalBatch.failures[marketplace]=0;await save();render();await closeTab();
+     state.generalBatch.updated=(state.generalBatch.updated||0)+1;message(`Oferta salva na base: ${target().product_name} · ${storeName(marketplace)}.`);if(state.generalBatch.failures)state.generalBatch.failures[marketplace]=0;if(state.generalBatch.gateCount)state.generalBatch.gateCount[marketplace]=0;await save();render();await closeTab();
     }
     if(!saved && state.generalBatch.jobs?.[`${key}:${marketplace}`]?.status==='checking')storeJob(key,marketplace,'review',{message:state.generalBatch.pending?.[`${key}:${marketplace}`]||'Nenhum candidato teve identidade comprovada.'});
    }

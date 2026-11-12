@@ -77,9 +77,15 @@
       const info = document.createElement('span');
       info.textContent = `Lojas: ${[...stores].join(', ') || 'sem oferta destas lojas'}. ${result.product ? 'Pode atualizar este anúncio.' : `Pode adicionar outro anúncio de ${current} à mesma ficha, preservando os existentes.`} ${result.product ? '' : 'Confira modelo, capacidade e versão.'}`;
       details.append(info);
-      const edit = document.createElement('a');edit.href = new URL(product.editPath, response.origin).href;edit.target = '_blank';edit.rel = 'noopener noreferrer';edit.textContent = 'Ver ficha no painel';details.append(edit);
+      const edit = document.createElement('a');edit.href = adminEditUrl(product.editPath, response.origin);edit.target = '_blank';edit.rel = 'noopener noreferrer';edit.textContent = 'Ver ficha no painel';details.append(edit);
     }
     const open = document.createElement('a');open.href = item.pageUrl;open.textContent = product ? 'Abrir anúncio e usar extensão' : 'Abrir anúncio';details.append(open);
+  }
+// Older API versions return /admin?produto=, which the public site redirects to its home.
+  function adminEditUrl(editPath,origin) {
+    const legacy=String(editPath || "").match(/^\/admin\?produto=([^&#]+)/);
+    if(legacy && /^https:\/\/(?:www\.)?comparacel\.com\.br$/.test(origin))return `https://gerencia.comparacel.com.br/painel/produtos/${legacy[1]}`;
+    return new URL(editPath,origin).href.replace(/\/painel\/painel\//,"/painel/");
   }
   async function scan() {
     if(busy)return;

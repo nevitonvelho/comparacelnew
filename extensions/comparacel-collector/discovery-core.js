@@ -17,11 +17,22 @@ globalThis.comparacelDiscovery = (() => {
    return id ? `MLB${id}` : /\/p\/(MLB\d+)(?:\/|$)/i.test(url.pathname) ? 'catalog:'+url.pathname.match(/\/p\/(MLB\d+)(?:\/|$)/i)[1].toUpperCase() : null;
   } catch { return null; }
  }
+ // Same rule as lib/catalog-curation.ts listingMarkers: accessories naming the
+ // model ("Capa iPhone 15") and non-new units are never the catalog product.
+ function listingMarkers(value){
+  const text=normalize(value);
+  return {
+   accessory:/\b(?:capas?|capinhas?|peliculas?|vidro temperado|protetor de tela|(?:carregador|fonte|cabo|case) para)\b/.test(text),
+   notNew:/\b(?:usad[oa]s?|seminov[oa]s?|recondicionad[oa]s?|reembalad[oa]s?|vitrine|mostruario|open box|refurbished|renewed)\b/.test(text)
+  };
+ }
+ function markerConflict(title,base){const page=listingMarkers(title),product=listingMarkers(base);return page.accessory!==product.accessory||page.notNew&&!product.notNew;}
  function matches(title, target) {
   const titleText=value=>normalize(String(value || '').replace(/([a-z0-9]*[a-z][a-z0-9]*\d[a-z0-9]*)\/[a-z0-9-]+/gi,'$1'));
   const colors=value=>value.replace(/\b(preta|branca|vermelha|dourada|roxa)\b/g,color=>({preta:'preto',branca:'branco',vermelha:'vermelho',dourada:'dourado',roxa:'roxo'}[color]));
   const text=colors(titleText(title)), base=colors(titleText(target.product_name));
   if(/\b(usado|usada|seminovo|seminova|recondicionado|renewed|replica)\b/.test(text))return false;
+  if(markerConflict(title,target.product_name||''))return false;
   const stop=new Set(['de','da','do','das','dos','com','para','e','a','o','um','uma','produto','novo','nova']);
   const tokens=value=>normalize(value).replace(/(\d)\s+(gb|tb|mb|kg|btu|btus|hz|v|w)\b/g,'$1$2').split(' ').filter(w=>w && !stop.has(w));
   const expected=tokens(base), actual=tokens(text);
@@ -57,9 +68,12 @@ globalThis.comparacelDiscovery = (() => {
   const observed=brand(actualBrand);const unknown=new Set(['','generico','generic','sem marca']);
   if(!unknown.has(expectedBrand)&&!unknown.has(observed)&&expectedBrand!==observed)return false;
   const text=normalize(title),base=normalize(target.product_name||target.name);
+  // Without a brand read from the page, the title itself must name the product's
+  // brand: generic words ("air cooler amd intel 120mm preto") prove nothing.
+  if(unknown.has(observed)&&!unknown.has(expectedBrand)&&!(' '+text+' ').includes(' '+expectedBrand+' ')&&!(expectedBrand.includes(' ')&&text.replace(/ /g,'').includes(expectedBrand.replace(/ /g,''))))return false;
   if(listingCondition(text)==='used')return false;
   const accessory=value=>/^(suporte|capa|pelicula|carregador|cabo|controle remoto|refil|peca|capsulas)\b/.test(value);
-  if(accessory(text)!==accessory(base))return false;
+  if(accessory(text)!==accessory(base)||markerConflict(text,base))return false;
   const nums=(value,unit)=>Array.from(value.matchAll(new RegExp('\\b(\\d+)\\s*'+unit+'\\b','g')),m=>m[1]);
   for(const unit of ['gb','tb','v']){const a=nums(base,unit),b=nums(text,unit);if(a.length&&b.length&&!a.some(value=>b.includes(value)))return false;}
   const generation=value=>value.match(/\biphone\s*(\d+)\b/)?.[1];
@@ -198,6 +212,7 @@ globalThis.comparacelDiscovery = (() => {
   });
  }
  function offerFamilyCandidate(title,target,actualBrand=''){
+  if(markerConflict(title,target.product_name||target.name||''))return false;
   return offerCandidate(title,target,actualBrand)||Boolean(globalThis.comparacelProductFamily?.sameProductFamily(target,{name:title,brand:actualBrand||target.brand_name||target.brandName||'',category:target.category}));
  }
  const automaticCandidateLimit=5;
@@ -234,5 +249,5 @@ globalThis.comparacelDiscovery = (() => {
    return ['amazon.com.br','www.amazon.com.br'].includes(url.hostname) && Boolean(url.searchParams.get('tag')) && identity('amazon',url.href) === expectedId;
   } catch { return false; }
  }
- return { normalize, identity, matches, offerCandidate, offerSimilarity, searchTerms, searchUrl, magaluProductUrl, magaluAffiliate, syncQueueIds, resumeQueueIds, affiliateCoverage, singleLinkProducts, listingCondition, shippingOrigin, rank, recommend, automaticCandidates, nextAutomaticCandidates, automaticCandidateLimit, discoveryCandidates, familyCandidates, offerFamilyCandidate, missingAffiliateStores, affiliate };
+ return { normalize, identity, listingMarkers, matches, offerCandidate, offerSimilarity, searchTerms, searchUrl, magaluProductUrl, magaluAffiliate, syncQueueIds, resumeQueueIds, affiliateCoverage, singleLinkProducts, listingCondition, shippingOrigin, rank, recommend, automaticCandidates, nextAutomaticCandidates, automaticCandidateLimit, discoveryCandidates, familyCandidates, offerFamilyCandidate, missingAffiliateStores, affiliate };
 })();

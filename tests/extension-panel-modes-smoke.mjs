@@ -21,7 +21,7 @@ try{
  assert.equal(await page.locator('#product').inputValue(),'','Suggestions must not be auto-selected');
  assert.equal(await page.locator('#category').isEnabled(),true);
  await page.locator('#category').selectOption('consoles-e-controles');
- await page.locator('#product').selectOption('wrong-headset');assert.equal(await page.locator('#category').isDisabled(),true);
+ await page.locator('.product-card[data-value="wrong-headset"]').click();assert.equal(await page.locator('.product-card[aria-checked=true]').getAttribute('data-value'),'wrong-headset');assert.equal(await page.locator('#category').isDisabled(),true);
  assert.equal(await page.locator('#category').inputValue(),'fones-de-ouvido');
  await page.locator('#reject-product').click();
  assert.equal(await page.locator('#product').inputValue(),'');assert.equal(await page.locator('#category').isEnabled(),true);
