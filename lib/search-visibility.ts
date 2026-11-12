@@ -35,8 +35,8 @@ async function liveSearchPaths(now = Date.now()) {
 
 // A saved report counts only while recent; stale data would drop pages that started ranking since.
 async function storedSearchPaths(now = Date.now()) {
-  const doc = await getAdminDatabase().collection("adminSeoReports").doc("latest").get();
-  const snapshot = doc.exists ? doc.data()?.snapshot : null;
+  const { readSeoReport } = await import("./seo-report-store");
+  const snapshot = await readSeoReport(getAdminDatabase()) ?? null;
   const fetchedAt = Date.parse(String(snapshot?.fetchedAt ?? ""));
   return Number.isFinite(fetchedAt) && now - fetchedAt < STORED_MAX_AGE ? searchPathsFromReport(snapshot) : null;
 }

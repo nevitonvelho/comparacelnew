@@ -1,4 +1,5 @@
 import { ServerRequest, ServerResponse } from "@/lib/http";
+import { readSeoReport } from "@/lib/seo-report-store";
 import { adminFailure, adminHeaders, readAdminJson, requireAdministrator } from "@/lib/admin-api";
 import { getAdminDatabase } from "@/lib/firebase/admin";
 import { catalogSeoChecks, claimSeoAction, readSeoTarget, saveSeoFields } from "@/lib/admin-seo";
@@ -21,7 +22,7 @@ export async function POST(request: ServerRequest) {
     await claimSeoAction(db, actor.uid, "generate", Date.now(), path);
     const [audit, catalogChecks] = await Promise.all([auditSeoPage(path), catalogSeoChecks(db, path, target.page.fields)]);
     audit.checks.push(...catalogChecks);
-    const snapshot = (await db.collection("adminSeoReports").doc("latest").get()).data()?.snapshot as SearchSnapshot | undefined;
+    const snapshot = await readSeoReport(db) as SearchSnapshot | undefined;
     let queries: SearchRow[] = [];
     if (snapshot) { try { queries = (await querySearchConsole({ startDate: snapshot.startDate, endDate: snapshot.endDate, dimensions: ["query"], rowLimit: 20, dimensionFilterGroups: [{ filters: [{ dimension: "page", operator: "equals", expression: absoluteUrl(path) }] }] })).rows; } catch { /* Catalog facts remain available. */ } }
     const result = await generateSeoSuggestion({ ...target.context, diagnosis: audit.checks }, target.page.fields, queries);

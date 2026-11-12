@@ -15,8 +15,9 @@ const searchUrl=url('export async function querySearchConsole(){globalThis.seoCa
 const seoUrl=url('export const absoluteUrl=path=>"https://comparacel.com.br"+path;');
 const auditUrl=url('export async function auditSeoPage(){globalThis.seoCalls.push(["audit"]);return {checks:[{id:"http",status:"pass"}]};}');
 const catalogUrl=url('export function invalidateServerCatalog(){globalThis.seoCalls.push(["invalidate"]);}');
+const reportUrl=url(compile(await readFile('lib/seo-report-store.ts','utf8')));
 async function loadRoute(file){let source=compile(await readFile(file,'utf8'));
- for(const [key,value]of Object.entries({'@/lib/http':import.meta.resolve('./helpers/http.mjs'),'@/lib/admin-api':apiUrl,'@/lib/firebase/admin':dbUrl,'@/lib/admin-seo':serviceUrl,'@/lib/openai-seo':openaiUrl,'@/lib/search-console':searchUrl,'@/lib/seo':seoUrl,'@/lib/server-catalog':catalogUrl,'@/lib/admin-model':modelUrl,'@/lib/seo-workbench':workbenchUrl,'@/lib/seo-audit':auditUrl}))source=source.replaceAll(JSON.stringify(key),JSON.stringify(value));
+ for(const [key,value]of Object.entries({'@/lib/http':import.meta.resolve('./helpers/http.mjs'),'@/lib/admin-api':apiUrl,'@/lib/firebase/admin':dbUrl,'@/lib/admin-seo':serviceUrl,'@/lib/openai-seo':openaiUrl,'@/lib/search-console':searchUrl,'@/lib/seo':seoUrl,'@/lib/server-catalog':catalogUrl,'@/lib/admin-model':modelUrl,'@/lib/seo-workbench':workbenchUrl,'@/lib/seo-audit':auditUrl,'@/lib/seo-report-store':reportUrl}))source=source.replaceAll(JSON.stringify(key),JSON.stringify(value));
  return import(url(source));
 }
 const optimize=await loadRoute('server/api/admin/seo/optimize/route.ts');

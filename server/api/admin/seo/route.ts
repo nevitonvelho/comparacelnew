@@ -1,4 +1,5 @@
 import { ServerRequest, ServerResponse } from "@/lib/http";
+import { readSeoReport, saveSeoReport } from "@/lib/seo-report-store";
 import { adminFailure, adminHeaders, requireAdministrator } from "@/lib/admin-api";
 import { getAdminDatabase } from "@/lib/firebase/admin";
 import { claimSeoAction, readSeoTarget } from "@/lib/admin-seo";
@@ -14,7 +15,7 @@ export async function GET(request: ServerRequest) {
     const [products, comparisons, activity, custom, saved] = await Promise.all([
       db.collection("products").get(), db.collection("comparisons").limit(2500).get(), db.collection("comparisonActivity").limit(2500).get(), db.collection("seoPages").limit(2500).get(), db.collection("adminSeoReports").doc("latest").get(),
     ]);
-    const snapshot = saved.data()?.snapshot as SearchSnapshot | undefined;
+    const snapshot = await readSeoReport(db, saved) as SearchSnapshot | undefined;
     const preload = { products: new Map(products.docs.map(doc => [doc.id, doc.data()])), seo: new Map(custom.docs.map(doc => [String(doc.data().path), doc.data()])) };
     const paths = new Set(products.docs.map(doc => `/produto/${doc.id}`));
     for (const doc of [...comparisons.docs, ...activity.docs]) {
@@ -48,7 +49,7 @@ export async function POST(request: ServerRequest) {
     const db = getAdminDatabase();
     await claimSeoAction(db, actor.uid, "sync");
     const snapshot = await fetchSearchSnapshot();
-    await db.collection("adminSeoReports").doc("latest").set({ snapshot });
+    await saveSeoReport(db, snapshot);
     return ServerResponse.json({ fetchedAt: snapshot.fetchedAt }, { headers: adminHeaders });
   } catch (error) { return adminFailure(error); }
 }

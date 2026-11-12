@@ -1,4 +1,5 @@
 import { ServerRequest, ServerResponse } from "@/lib/http";
+import { readSeoReport } from "@/lib/seo-report-store";
 import { adminFailure, adminHeaders, readAdminJson, requireAdministrator } from "@/lib/admin-api";
 import { getAdminDatabase } from "@/lib/firebase/admin";
 import { claimSeoAction, readSeoTarget } from "@/lib/admin-seo";
@@ -16,7 +17,7 @@ export async function POST(request: ServerRequest) {
     const target = await readSeoTarget(db, path);
     if (input?.fingerprint !== target.page.fingerprint) throw new AdminError("A página mudou. Reabra o diagnóstico antes de gerar.", 409);
     await claimSeoAction(db, actor.uid, "generate", Date.now(), path);
-    const snapshot = (await db.collection("adminSeoReports").doc("latest").get()).data()?.snapshot as SearchSnapshot | undefined;
+    const snapshot = await readSeoReport(db) as SearchSnapshot | undefined;
     let queries: SearchRow[] = [];
     let warning: string | undefined;
     if (snapshot) {

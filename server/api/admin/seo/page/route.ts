@@ -1,4 +1,5 @@
 import { ServerRequest, ServerResponse } from "@/lib/http";
+import { readSeoReport } from "@/lib/seo-report-store";
 import { adminFailure, adminHeaders, readAdminJson, requireAdministrator } from "@/lib/admin-api";
 import { getAdminDatabase } from "@/lib/firebase/admin";
 import { readSeoTarget, saveSeoFields, seoHistory } from "@/lib/admin-seo";
@@ -11,7 +12,7 @@ export async function GET(request: ServerRequest) {
     await requireAdministrator(request, "seo.manage");
     const path = validateSeoPath(request.urlInfo.searchParams.get("path")).path;
     const db = getAdminDatabase();
-    const snapshot = (await db.collection("adminSeoReports").doc("latest").get()).data()?.snapshot as SearchSnapshot | undefined;
+    const snapshot = await readSeoReport(db) as SearchSnapshot | undefined;
     if (request.urlInfo.searchParams.get("compact") === "1") {
       const { page } = await readSeoTarget(db, path, snapshot);
       return ServerResponse.json({ page, queries: [], history: [] } satisfies SeoDetail, { headers: adminHeaders });
