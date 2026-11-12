@@ -74,5 +74,5 @@ const coverFor = (href: string) => {
 const categoryTiles = categories.map((category, index) => ({ ...category, image: index === categories.length - 1 ? undefined : coverFor(category.href) }));
 const listData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: pool.slice(0,24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: p.href, name: p.name })) }).replaceAll('<', '\\u003c');
 ---
-<Layout title="Comparacel — compare preços e escolha sua próxima compra" description="Compare preços de celulares, notebooks, TVs e muito mais. Veja ofertas de diferentes lojas e compare fichas técnicas lado a lado no Comparacel.">
+<Layout title="Comparacel — compare preços e escolha sua próxima compra" description="Compare preços de geladeiras, fogões, máquinas de lavar, TVs e celulares. Veja ofertas de várias lojas e compare fichas técnicas lado a lado.">
 <Header client:load /><PageLoadingShell /><Home client:load {featured} {pool} {pair} {notebook} {headphones} categories={categoryTiles} {available} /><Footer /><SelectionDock client:load /><script type="application/ld+json" set:html={listData} /></Layout>

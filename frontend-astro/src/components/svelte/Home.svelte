@@ -14,7 +14,7 @@ $: shown=candidates.slice(0,visibleCount);
         <div class="hero-copy">
           <p class="eyebrow"><span class="eyebrow-dots" aria-hidden="true"><i></i><i></i><i></i></span>COMPARE ANTES. ESCOLHA MELHOR.</p>
           <h1 id="hero-title">Compare sua<br class="desktop-break" /> próxima compra.<br /><em>Sem tanta dúvida.</em></h1>
-          <p class="hero-description">Celulares, notebooks, TVs, eletrodomésticos e muito mais.<br class="wide-break" /> Coloque seus favoritos lado a lado e escolha com mais clareza.</p>
+          <p class="hero-description">Geladeiras, fogões, máquinas de lavar, TVs, celulares e muito mais.<br class="wide-break" /> Coloque seus favoritos lado a lado e escolha com mais clareza.</p>
           <div class="hero-actions">
             <a class="btn explore-button" href={siteLink('/catalogo')}>Explorar produtos<Icon name="arrow" size={18} /></a>
             <a class="btn comparison-button" href={siteLink('/comparar')}>Fazer uma comparação<Icon name="arrow" size={18} /></a>
