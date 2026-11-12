@@ -348,7 +348,7 @@ func Make(input map[string]any) Identity {
 		n, _ := strconv.Atoi(btu[1])
 		add("cooling_btu", []string{strconv.Itoa(n * 1000)})
 	}
-	versions := re(`\b(?:ultra|pro|max|plus|mini|lite|cellular|gps)\b`).FindAllString(title, -1)
+	versions := re(`\b(?:ultra|pro|max|plus|mini|lite|fe|cellular|gps)\b`).FindAllString(title, -1)
 	if len(versions) > 0 || match(`\b(?:iphone\s*\d+|galaxy\s*[asz]\d+)\b`, title) {
 		if len(versions) == 0 {
 			versions = []string{"standard"}
@@ -369,10 +369,10 @@ func Make(input map[string]any) Identity {
 		}
 	}
 	condition := "unknown"
-	if match(`\b(usado|usada|used|seminovo|seminova|recondicionado|recondicionada|reembalado|reembalada|mostruario|renewed|refurbished|open box)\b`, title+" "+first(input, "item_condition")) {
+	if match(`\b(usado|usada|used|seminovo|seminova|recondicionado|recondicionada|reembalado|reembalada|mostruario|vitrine|renewed|refurbished|open box)\b`, title+" "+first(input, "item_condition")) {
 		condition = "used"
 	} else if input["item_condition"] == "new" {
 		condition = "new"
 	}
-	return Identity{Title: title, RawTitle: rawTitle, Brand: brand, Category: category, GTINs: unique(gtins), MPNs: unique(mpns), Models: unique(append(append([]string{}, models...), titleModels...)), ExplicitModels: unique(models), Attributes: attributes, Accessory: match(`^(?:suporte|capa|pelicula|carregador|cabo|controle remoto|peca|refil|reposicao|capsulas|jarra para|bolsa|case)\b`, title), Condition: condition}
+	return Identity{Title: title, RawTitle: rawTitle, Brand: brand, Category: category, GTINs: unique(gtins), MPNs: unique(mpns), Models: unique(append(append([]string{}, models...), titleModels...)), ExplicitModels: unique(models), Attributes: attributes, Accessory: match(`^(?:suporte|capa|pelicula|carregador|cabo|controle remoto|peca|refil|reposicao|capsulas|jarra para|bolsa|case)\b`, title) || match(`\b(?:capas?|capinhas?|peliculas?|vidro temperado|protetor de tela|(?:carregador|fonte|cabo|case) para)\b`, title), Condition: condition}
 }

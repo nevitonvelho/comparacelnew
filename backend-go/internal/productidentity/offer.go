@@ -7,10 +7,24 @@ import (
 	"strings"
 )
 
-func OfferIdentities(expected, actual Identity) (Identity, Identity, bool) {
-	if FamilySame(IdentityInput(expected), IdentityInput(actual)) && !actual.Accessory && actual.Condition != "used" {
-		return expected, actual, true
+// Attributes that make two listings of one family different products with
+// different prices. Colour is left out: grouped families list colours per offer.
+var variantAttributes = []string{"storage", "ram", "voltage", "size", "capacity", "cooling_btu", "version"}
+
+func variantConflict(expected, actual Identity) bool {
+	for _, attribute := range variantAttributes {
+		left, right := expected.Attributes[attribute], actual.Attributes[attribute]
+		if len(left) > 0 && len(right) > 0 && !reflect.DeepEqual(left, right) {
+			return true
+		}
 	}
+	return len(expected.GTINs) > 0 && len(actual.GTINs) > 0 && len(intersect(expected.GTINs, actual.GTINs)) == 0
+}
+
+// OfferIdentities accepts an offer of the same brand and line without a full
+// comparison only when no variant attribute differs: a 220V fridge, a 512GB
+// notebook or a 45mm watch is never priced on the 127V/256GB/41mm product.
+func OfferIdentities(expected, actual Identity) (Identity, Identity, bool) {
 	titleAttributes := func(i Identity) map[string][]string {
 		raw := i.RawTitle
 		if raw == "" {
@@ -27,7 +41,8 @@ func OfferIdentities(expected, actual Identity) (Identity, Identity, bool) {
 		attributes[k] = v
 	}
 	actual.Attributes = attributes
-	return expected, actual, false
+	family := FamilySame(IdentityInput(expected), IdentityInput(actual)) && !actual.Accessory && actual.Condition != "used" && !variantConflict(expected, actual)
+	return expected, actual, family
 }
 func FamilyOffer() map[string]any {
 	return map[string]any{"score": 90, "proof": true, "reasons": []string{"Marca e linha coincidem; versões identificadas individualmente nas ofertas"}, "conflicts": []string{}, "unknown": []string{}, "method": "offer_brand_family", "family": true}
