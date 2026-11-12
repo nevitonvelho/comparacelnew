@@ -77,3 +77,6 @@ ui-debug.log
 # Dependencias Python do matcher: reinstalar com requirements.txt
 /services/product-matching/vendor/
 __pycache__/
+
+# Personal Claude Code settings
+.claude/settings.local.json
