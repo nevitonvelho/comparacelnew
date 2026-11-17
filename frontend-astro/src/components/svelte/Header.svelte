@@ -10,7 +10,7 @@ const categories = [['Celulares', '/celulares'], ['Notebooks', '/notebooks'], ['
     <form action={siteLink('/catalogo')} class="search-bar" role="search" aria-label="Buscar no catálogo">
       <Icon name="search" size={20} />
       <input class="input" type="search" name="q" placeholder="Busque produtos, marcas ou modelos..." aria-label="Busque produtos, marcas ou modelos" maxlength="200" required />
-      <button class="btn search-submit" type="submit"><Icon name="search" size={15} /><span>Buscar</span></button>
+      <button class="btn search-submit" type="submit">Buscar</button>
     </form>
     <nav class="account-navigation" aria-label="Sua conta e comparação">
       <a href="/comparar" class="header-action"><Icon name="compare" size={23} /><span>Comparar</span><span class="badge compare-count" data-compare-count hidden>0</span></a>

@@ -53,7 +53,7 @@ svg { flex: 0 0 auto; }
 .search-bar { display: flex; align-items: center; gap: 9px; background: #fff; border: 1px solid #eaddff; border-radius: 10px; padding: 5px 5px 5px 14px; flex: 1; height: 43px; min-width: 160px; box-shadow: 0 2px 12px #33116917; color: #777399; }
 .search-bar .input { flex: 1; width: 100%; min-width: 40px; height: 30px; border: 0; padding: 0; outline: none; box-shadow: none; background: transparent; font-size: 11px; color: #1c1a24; }
 .search-bar .input::placeholder { color: #9996b8; }
-.search-submit { background: var(--accent); color: #ffffff; height: 31px; padding: 0 12px; font-size: 11px; border-radius: 7px; gap: 5px; }
+.search-submit { background: var(--accent); color: #ffffff; height: 31px; padding: 0 16px; font-size: 11px; border-radius: 7px; gap: 5px; }
 .search-submit:hover, .explore-button:hover, .offer-button:hover { background: #4500b5; }
 .account-navigation { display: flex; align-items: center; gap: 23px; flex-shrink: 0; }
 .header-action { display: flex; align-items: center; gap: 7px; color: #fff; font-size: 10px; white-space: nowrap; }
