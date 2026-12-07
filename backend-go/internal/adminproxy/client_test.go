@@ -59,7 +59,7 @@ func TestConfigurationAndPermissionBoundary(t *testing.T) {
 			t.Fatalf("invalid origin accepted: %s", origin)
 		}
 	}
-	cases := map[string]string{"products/phone/price": "products.view", "awin/feed": "import.manage", "users": "users.manage", "seo/oauth": "seo.manage", "references": ""}
+	cases := map[string]string{"products/phone/price": "products.view", "awin/feed": "import.manage", "users": "users.manage", "seo/oauth": "seo.manage", "references": "", "specs-ai": "products.edit"}
 	for path, expected := range cases {
 		actual, ok := Permission(path)
 		if !ok || actual != expected {

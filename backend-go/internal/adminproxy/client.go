@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-var allowed = regexp.MustCompile(`^/api/admin/(?:products(?:/[a-z0-9-]+(?:/(?:status|price))?)?|categories|references|dashboard|users|extension|upload|catalog-search|awin(?:/feed)?|stories(?:/(?:generate|poster))?|blog(?:/(?:generate|image|products))?|seo(?:/(?:page|generate|audit|optimize|oauth(?:/callback)?))?|import)$`)
+var allowed = regexp.MustCompile(`^/api/admin/(?:products(?:/[a-z0-9-]+(?:/(?:status|price))?)?|categories|references|dashboard|users|extension|upload|catalog-search|awin(?:/feed)?|stories(?:/(?:generate|poster))?|blog(?:/(?:generate|image|products))?|seo(?:/(?:page|generate|audit|optimize|oauth(?:/callback)?))?|import|specs-ai)$`)
 
 func Allowed(path string) bool { return allowed.MatchString(path) }
 
@@ -24,7 +24,7 @@ func Permission(path string) (string, bool) {
 	if !Allowed("/api/admin/"+path) || path == "seo/oauth/callback" {
 		return "", false
 	}
-	permissions := map[string]string{"products": "products.view", "categories": "categories.manage", "references": "", "dashboard": "", "users": "users.manage", "extension": "import.manage", "upload": "products.edit", "catalog-search": "products.view", "awin": "import.manage", "blog": "blog.manage", "stories": "blog.manage", "seo": "seo.manage", "import": "import.manage"}
+	permissions := map[string]string{"products": "products.view", "categories": "categories.manage", "references": "", "dashboard": "", "users": "users.manage", "extension": "import.manage", "upload": "products.edit", "catalog-search": "products.view", "awin": "import.manage", "blog": "blog.manage", "stories": "blog.manage", "seo": "seo.manage", "import": "import.manage", "specs-ai": "products.edit"}
 	permission, ok := permissions[strings.Split(path, "/")[0]]
 	return permission, ok
 }
