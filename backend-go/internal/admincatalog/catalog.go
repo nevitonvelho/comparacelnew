@@ -224,17 +224,18 @@ func SearchPattern(query string) string {
 	return "%" + strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(query) + "%"
 }
 
-func (c *Catalog) List(ctx context.Context, query, status, category string, page, size int, byName bool) ([]dbgen.ListAdminProductsRow, int64, error) {
-	if page < 1 || page > math.MaxInt32 || size < 1 || size > 100 {
+// maxSpecs keeps products with at most that many filled specs; negative disables it.
+func (c *Catalog) List(ctx context.Context, query, status, category string, maxSpecs, page, size int, byName bool) ([]dbgen.ListAdminProductsRow, int64, error) {
+	if page < 1 || page > math.MaxInt32 || size < 1 || size > 100 || maxSpecs > 1000 {
 		return nil, 0, &documents.Error{Status: 422, Message: "Invalid pagination"}
 	}
 	q := dbgen.New(c.Documents.Pool)
 	pattern := SearchPattern(query)
-	count, e := q.CountAdminProducts(ctx, dbgen.CountAdminProductsParams{Column1: pattern, Column2: status, Column3: category})
+	count, e := q.CountAdminProducts(ctx, dbgen.CountAdminProductsParams{Column1: pattern, Column2: status, Column3: category, Column4: int32(min(maxSpecs, 1000))})
 	if e != nil {
 		return nil, 0, e
 	}
-	rows, e := q.ListAdminProducts(ctx, dbgen.ListAdminProductsParams{Column1: pattern, Column2: status, Column3: category, Column4: byName, Column5: int32(size), Column6: int64(page-1) * int64(size)})
+	rows, e := q.ListAdminProducts(ctx, dbgen.ListAdminProductsParams{Column1: pattern, Column2: status, Column3: category, Column4: byName, Column5: int32(size), Column6: int64(page-1) * int64(size), Column7: int32(min(maxSpecs, 1000))})
 	return rows, count, e
 }
 

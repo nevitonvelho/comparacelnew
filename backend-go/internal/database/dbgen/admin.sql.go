@@ -154,27 +154,36 @@ SELECT count(*) FROM products WHERE (data->>'mergedInto' IS NULL OR data->>'merg
 AND ($1::text='' OR name COLLATE comparacel_mysql_ci LIKE $1 ESCAPE '\')
 AND ($2::text='' OR is_active=($2='active'))
 AND ($3::text='' OR rtrim(category_slug) COLLATE comparacel_mysql_ci=rtrim($3) COLLATE comparacel_mysql_ci)
+AND ($4::integer<0 OR (SELECT count(*)::integer FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data->'specs')='array' THEN data->'specs' ELSE '[]'::jsonb END) AS s(v) WHERE COALESCE(NULLIF(btrim(v->>'display'),''),NULLIF(btrim(v->>'value_text'),''),v->>'value_number',v->>'value_bool') NOT IN ('—','-'))<=$4)
 `
 
 type CountAdminProductsParams struct {
 	Column1 string `json:"column_1"`
 	Column2 string `json:"column_2"`
 	Column3 string `json:"column_3"`
+	Column4 int32  `json:"column_4"`
 }
 
+// $4: maximum filled specs (negative disables the spec sheet filter).
 func (q *Queries) CountAdminProducts(ctx context.Context, arg CountAdminProductsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countAdminProducts, arg.Column1, arg.Column2, arg.Column3)
+	row := q.db.QueryRow(ctx, countAdminProducts,
+		arg.Column1,
+		arg.Column2,
+		arg.Column3,
+		arg.Column4,
+	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
 }
 
 const listAdminProducts = `-- name: ListAdminProducts :many
-SELECT firebase_id,name,category_slug,is_active,best_price_cents,image_url FROM products
+SELECT firebase_id,name,category_slug,is_active,best_price_cents,image_url,(SELECT count(*)::integer FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data->'specs')='array' THEN data->'specs' ELSE '[]'::jsonb END) AS s(v) WHERE COALESCE(NULLIF(btrim(v->>'display'),''),NULLIF(btrim(v->>'value_text'),''),v->>'value_number',v->>'value_bool') NOT IN ('—','-')) AS spec_count FROM products
 WHERE (data->>'mergedInto' IS NULL OR data->>'mergedInto'='')
 AND ($1::text='' OR name COLLATE comparacel_mysql_ci LIKE $1 ESCAPE '\')
 AND ($2::text='' OR is_active=($2='active'))
 AND ($3::text='' OR rtrim(category_slug) COLLATE comparacel_mysql_ci=rtrim($3) COLLATE comparacel_mysql_ci)
+AND ($7::integer<0 OR (SELECT count(*)::integer FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data->'specs')='array' THEN data->'specs' ELSE '[]'::jsonb END) AS s(v) WHERE COALESCE(NULLIF(btrim(v->>'display'),''),NULLIF(btrim(v->>'value_text'),''),v->>'value_number',v->>'value_bool') NOT IN ('—','-'))<=$7)
 ORDER BY CASE WHEN $4::boolean THEN name END COLLATE comparacel_mysql_ci,source_hash COLLATE "C"
 LIMIT $5::integer OFFSET $6::bigint
 `
@@ -186,6 +195,7 @@ type ListAdminProductsParams struct {
 	Column4 bool   `json:"column_4"`
 	Column5 int32  `json:"column_5"`
 	Column6 int64  `json:"column_6"`
+	Column7 int32  `json:"column_7"`
 }
 
 type ListAdminProductsRow struct {
@@ -195,6 +205,7 @@ type ListAdminProductsRow struct {
 	IsActive       bool        `json:"is_active"`
 	BestPriceCents pgtype.Int8 `json:"best_price_cents"`
 	ImageUrl       pgtype.Text `json:"image_url"`
+	SpecCount      int32       `json:"spec_count"`
 }
 
 func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsParams) ([]ListAdminProductsRow, error) {
@@ -205,6 +216,7 @@ func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsPa
 		arg.Column4,
 		arg.Column5,
 		arg.Column6,
+		arg.Column7,
 	)
 	if err != nil {
 		return nil, err
@@ -220,6 +232,7 @@ func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsPa
 			&i.IsActive,
 			&i.BestPriceCents,
 			&i.ImageUrl,
+			&i.SpecCount,
 		); err != nil {
 			return nil, err
 		}

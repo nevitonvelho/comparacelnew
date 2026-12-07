@@ -42,7 +42,7 @@ type Page struct {
 
 type Products struct {
 	Rows                                    []dbgen.ListAdminProductsRow
-	Query, Status, Category, Previous, Next string
+	Query, Status, Category, Specs, Previous, Next string
 	Total                                   int64
 	Page, Last                              int
 }

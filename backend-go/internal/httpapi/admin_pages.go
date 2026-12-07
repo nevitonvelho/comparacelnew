@@ -56,7 +56,16 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 		page := s.adminPage(c)
 		page.Title = "Produtos"
 		page.Module = "products"
-		query, status, category := c.Query("q"), c.Query("status"), c.Query("category")
+		query, status, category, specs := c.Query("q"), c.Query("status"), c.Query("category"), c.Query("fichas")
+		maxSpecs := -1
+		switch specs {
+		case "":
+		case "0", "4", "8", "15":
+			maxSpecs, _ = strconv.Atoi(specs)
+		default:
+			c.Status(422)
+			return
+		}
 		number := 1
 		var e error
 		if value, ok := c.GetQuery("page"); ok {
@@ -66,7 +75,7 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 			c.Status(422)
 			return
 		}
-		rows, total, e := catalog.List(c.Request.Context(), query, status, category, number, 25, true)
+		rows, total, e := catalog.List(c.Request.Context(), query, status, category, maxSpecs, number, 25, true)
 		if e != nil {
 			s.failure(c, e)
 			return
@@ -83,7 +92,7 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 		paging := paginateSized(nil, int(total), number, 25, path)
 		previous, _ := paging["prev_page_url"].(string)
 		next, _ := paging["next_page_url"].(string)
-		page.Products = adminui.Products{Rows: rows, Query: query, Status: status, Category: category, Total: total, Page: number, Last: paging["last_page"].(int), Previous: previous, Next: next}
+		page.Products = adminui.Products{Rows: rows, Query: query, Status: status, Category: category, Specs: specs, Total: total, Page: number, Last: paging["last_page"].(int), Previous: previous, Next: next}
 		s.renderAdmin(c, "products", page)
 	})
 	for _, module := range adminui.Modules {

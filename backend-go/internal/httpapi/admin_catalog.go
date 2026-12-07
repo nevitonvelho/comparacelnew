@@ -52,7 +52,7 @@ func (s *Server) adminCatalogRoutes(r *gin.Engine, sessions *identity.Sessions) 
 			s.failure(c, &documents.Error{Status: 422, Message: "Invalid query or page"})
 			return
 		}
-		products, total, e := catalog.List(c.Request.Context(), query, "", "", page, 100, false)
+		products, total, e := catalog.List(c.Request.Context(), query, "", "", -1, page, 100, false)
 		if e != nil {
 			s.failure(c, e)
 			return
