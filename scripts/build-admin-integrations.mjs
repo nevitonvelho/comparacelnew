@@ -17,7 +17,7 @@ function compile(file){
  const result=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true},fileName:file});
  const dest=join(out,relative(root,file).replace(/\.ts$/,'.js'));mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,result.outputText);
 }
-const routes=['products','products/[id]','products/[id]/status','products/[id]/price','products/reload-preview','categories','references','dashboard','users','extension','upload','catalog-search','awin','awin/feed','blog','blog/products','blog/generate','blog/image','stories','stories/generate','stories/poster','seo','seo/page','seo/generate','seo/audit','seo/optimize','seo/oauth','seo/oauth/callback','import'];
+const routes=['products','products/[id]','products/[id]/status','products/[id]/price','products/reload-preview','categories','references','dashboard','users','extension','upload','catalog-search','awin','awin/feed','blog','blog/products','blog/generate','blog/image','stories','stories/generate','stories/poster','seo','seo/page','seo/generate','seo/audit','seo/optimize','seo/oauth','seo/oauth/callback','import','specs-ai'];
 for(const route of routes)compile(join(root,'server/api/admin',route,'route.ts'));
 writeFileSync(join(out,'routes.json'),JSON.stringify(routes));
 writeFileSync(join(out,'package.json'),'{"type":"commonjs"}');
