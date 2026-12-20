@@ -164,11 +164,15 @@ export async function POST(request:ServerRequest) {
       }
     }
     if(mode==="import"&&!existing)existing=await findImportProduct(db,capture.source,collected,categorySlug);
-    // No path, manual or automatic, may link a listing that contradicts the product. Listings already linked keep updating.
-    if(mode!=="unavailable" && existing && !existing.offers.some(offer=>offerBelongsToSource(offer,capture.source) && offerMatchesIdentity(offer,capture.source,identity)) && !batchValidation?.catalogRedirect) {
+    // No path, manual or automatic, may link a listing that contradicts the product. Listings already
+    // linked keep updating the price, but a different version never rewrites the spec sheet.
+    let differentVersion=false;
+    if(mode!=="unavailable" && existing) {
       const catalog=await getServerProducts(),product=existing;
       const mismatch=offerMismatch({name:product.name,brand:catalog.find(item=>item.id===product.id)?.brand ?? product.brandId},{name:collected.name,brand:collected.brand},new Set(catalog.map(item=>item.brand)));
-      if(mismatch)throw new AdminError(`Este anúncio não é do produto "${product.name.slice(0,120)}" (${mismatch}). Escolha outro produto ou importe como produto novo.`,409);
+      const linked=product.offers.some(offer=>offerBelongsToSource(offer,capture.source) && offerMatchesIdentity(offer,capture.source,identity)) || batchValidation?.catalogRedirect;
+      if(mismatch && !linked)throw new AdminError(`Este anúncio não é do produto "${product.name.slice(0,120)}" (${mismatch}). Escolha outro produto ou importe como produto novo.`,409);
+      differentVersion=mismatch!==null;
     }
     if(batchValidation?.catalogRedirect) collected.externalId=String(input.expectedIdentity);
     if(batchValidation?.redirectedUnavailable) {
@@ -208,7 +212,7 @@ export async function POST(request:ServerRequest) {
     // shared catalog read and defer the site-wide cache invalidation.
     const lightBatch=input.batch===true && (mode==="price" || mode==="unavailable");
     if(!lightBatch)clearExtensionCandidates(db);
-    const result=await persistImportedProduct(db,actor,capture.source,collected,existing,categorySlug,imageUrl,mode,input.batch===true?String(input.storeId):undefined,refreshAffiliate,input.automatic===true || batchFields.specs,mode==="import",typeof input.isActive==="boolean" && input.batch!==true && input.automatic!==true && mode!=="unavailable"?input.isActive:undefined,batchFields.image);
+    const result=await persistImportedProduct(db,actor,capture.source,collected,existing,categorySlug,imageUrl,mode,input.batch===true?String(input.storeId):undefined,refreshAffiliate,(input.automatic===true || batchFields.specs) && !differentVersion,mode==="import",typeof input.isActive==="boolean" && input.batch!==true && input.automatic!==true && mode!=="unavailable"?input.isActive:undefined,batchFields.image);
     if(input.maintenance===true&&input.automatic===true&&matchingDecisionId)await recordMaintenanceAddedOffer(db,result.product.id,input.runId,capture,matchingDecisionId);
     if(lightBatch)invalidateServerCatalogSoon();
     else {clearExtensionCandidates(db);invalidateServerCatalog();revalidatePath(`/produto/${result.product.id}`);}

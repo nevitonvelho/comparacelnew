@@ -21,6 +21,7 @@ export async function findImportProduct(db: Firestore, source: ImportSource, col
   if(!product.exists)throw new AdminError('O produto correspondente foi alterado. Repita a coleta.',409);
   return adminProductFromData(product.id,product.data()!);
 }
+const IDENTITY_SPEC = /^(?:marca|fabricante|linha|cor|cor-principal|voltagem|tensao|ean|gtin|upc|mpn|asin|referencia.*|(?:nome-do-|numero-do-|codigo-do-)?modelo.*|nome-da-marca|numero-da-peca)$/;
 export type ExtensionUpdateMode = "import" | "price" | "full" | "offer" | "unavailable";
 export function mergeImportedProduct(collected: CollectedProduct, existing: AdminProduct | null, category: string, brandId: string, storeId: string, imageUrl: string, mode: ExtensionUpdateMode = "import", refreshAffiliate = false, refreshSpecs = false, refreshImage = false): AdminProduct {
   // An announcement is an offer; a marketplace can have many announcements.
@@ -43,6 +44,8 @@ export function mergeImportedProduct(collected: CollectedProduct, existing: Admi
     const specs=[...(existing.specs || [])];
     if(refreshSpecs)for(const spec of collected.specs){
       const index=specs.findIndex(item=>item.slug===spec.slug);
+      // A refresh never renames the product: another colour or voltage of the line has its own codes.
+      if(index>=0&&specs[index].value&&IDENTITY_SPEC.test(spec.slug))continue;
       if(index>=0)specs[index]={...spec,group:specs[index].group,order:specs[index].order,higherIsBetter:specs[index].higherIsBetter};
       else if(specs.length<200)specs.push({...spec,order:specs.length});
     }

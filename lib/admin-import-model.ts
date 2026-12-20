@@ -69,7 +69,9 @@ export function inferImportSpec(name: string, value: string, group = "Especifica
   const clean = value.trim().slice(0, 2000);
   const lower = clean.toLowerCase();
   const boolean = ["sim", "yes", "true"].includes(lower) ? "true" : ["não", "nao", "no", "false"].includes(lower) ? "false" : null;
-  const numeric = clean.match(/^(-?\d+(?:[.,]\d+)?)\s*([^\d.,]{0,16})$/);
+  // "12.000 BTU", "1.400 W" and "10.000 dpi" use the Brazilian thousands dot; weights and lengths may use it as a decimal.
+  const thousands = /^\d{1,3}(?:\.\d{3})+\s*(?:btus?(?:\/h)?|w|watts?|va|dpi|rpm|mhz|mah|pa|lm)$/i.test(clean) ? clean.replace(/\.(?=\d{3})/g, "") : clean;
+  const numeric = thousands.match(/^(-?\d+(?:[.,]\d+)?)\s*([^\d.,]{0,16})$/);
   return { slug: slugify(name), name: name.trim().slice(0, 200), group: group.trim().slice(0, 200), type: boolean !== null ? "bool" : numeric ? "number" : "text", value: boolean ?? (numeric ? numeric[1].replace(",", ".") : clean), unit: numeric && boolean === null ? numeric[2].trim() : "", higherIsBetter: null, order };
 }
 

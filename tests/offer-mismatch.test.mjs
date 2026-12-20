@@ -27,3 +27,14 @@ test('missing data, synonyms, colours and memory never block', () => {
     ['Notebook Dell Intel Core i5', 'Dell', 'Dell i5 Windows 11', 'Dell'],
   ]) assert.equal(check(name, brand, title, listed), null, title);
 });
+test('air conditioners of another type, cycle or short capacity are refused', () => {
+  const base = 'Ar Condicionado Portátil Midea 12.000 BTUs Frio';
+  assert.match(check(base, 'Midea', 'Ar Condicionado de Janela Midea 12.000 BTUs Frio'), /^tipo/);
+  assert.match(check('Ar-Condicionado Split Elgin 9.000 BTUs Só Frio', 'Elgin', 'Ar-Condicionado Split Elgin 9.000 BTUs Quente/Frio'), /^ciclo/);
+  assert.match(check('Ar Condicionado 12k Elgin Q/f', 'Elgin', 'Ar-Condicionado Elgin 30.000 BTUs Quente/Frio'), /^BTUs/);
+  assert.match(check('Cooktop Itatiaia 4 Bocas Preto', 'Itatiaia', 'COOKTOP ITATIAIA ESS 5Q 127/220V'), /^bocas/);
+});
+test('a part made for the product is refused', () => {
+  assert.match(check('Geladeira Electrolux Multidoor IM8B', 'Electrolux', 'Filtro De Água Para A Geladeira Electrolux Im8b'), /^acessório/);
+  assert.equal(check('Suporte para Notebook X', 'X', 'Suporte para Notebook X Preto'), null);
+});

@@ -16,7 +16,7 @@ const number = (value: string) => String(Number(value.replace(",", ".")));
 const all = (text: string, pattern: RegExp, read: (match: RegExpMatchArray) => string) => new Set([...text.matchAll(pattern)].map(read));
 const MEASURES: [string, (title: string) => Set<string>][] = [
   ["voltagem", title => /\bbivolt\b|\b1[12]\d\s*v?\s*\/\s*2[23]0/.test(title) ? new Set() : all(title, /\b(110|115|120|127|220|230|240)\s*-?\s*(?:v\b|volts?\b)/g, match => Number(match[1]) < 200 ? "127 V" : "220 V")],
-  ["BTUs", title => all(title, /\b(\d{1,2}[.,]?\d{3})\s*btus?\b/g, match => match[1].replace(/\D/g, ""))],
+  ["BTUs", title => { const full = all(title, /\b(\d{1,2}[.,]?\d{3})\s*btus?\b/g, match => match[1].replace(/\D/g, "")); return full.size || !/\bar[ -]condicionado\b/.test(title) ? full : all(title, /\b(\d{1,2})k\b/g, match => `${match[1]}000`); }],
   // The largest figure is the storage; below 64 GB it may be memory, and "até 1 TB" is only an expansion limit.
   ["armazenamento", title => {
     const sizes = [...title.matchAll(/(ate\s+|expansivel[a-z\s]*)?\b(\d+(?:[.,]\d+)?)\s*(gb|tb)\b/g)].filter(match => !match[1]).map(match => Number(match[2].replace(",", ".")) * (match[3] === "tb" ? 1000 : 1)).map(value => value >= 1024 && value % 1024 === 0 ? value / 1024 * 1000 : value);
@@ -24,7 +24,9 @@ const MEASURES: [string, (title: string) => Set<string>][] = [
     return new Set(storage >= 64 ? [storage >= 1000 ? `${storage / 1000} TB` : `${storage} GB`] : []);
   }],
   ["tamanho da tela", title => all(title, /\b(\d{2}(?:[.,]\d+)?)\s*(?:["”″]|''|pol\b|polegadas?\b)/g, match => number(match[1]))],
-  ["bocas", title => all(title, /\b([1-9])\s*(?:bocas|queimadores)\b/g, match => match[1])],
+  ["tipo", title => /\bar[ -]condicionado\b/.test(title) ? new Set(/\bportatil\b/.test(title) ? ["portátil"] : /\bjanela\b/.test(title) ? ["de janela"] : /\bcassete\b/.test(title) ? ["cassete"] : /\b(?:split|hi[ -]?wall|hw)\b/.test(title) ? ["split"] : []) : new Set()],
+  ["ciclo", title => /\bar[ -]condicionado\b/.test(title) ? new Set(/\bquente\b|\bq\/?f\b/.test(title) ? ["quente e frio"] : /\bfrio\b/.test(title) ? ["só frio"] : []) : new Set()],
+  ["bocas", title => all(title, /\b([1-9])\s*(?:bocas|queimadores|q(?= ))/g, match => match[1])],
 ];
 
 /** Returns the reason in words, or null when nothing contradicts the product. */
@@ -35,6 +37,9 @@ export function offerMismatch(product: OfferSubject, listing: OfferSubject, know
   const related = [...own].some(left => [...other].some(right => left === right || ` ${left} `.includes(` ${right} `) || ` ${right} `.includes(` ${left} `) || left.replace(/ /g, "") === right.replace(/ /g, "")));
   if (own.size && other.size && !related) return `marca: o produto é ${[...own].join("/")} e o anúncio é ${[...other].join("/")}`;
   const left = plain(product.name), right = plain(listing.name);
+  // A part made for the product is not the product.
+  const part = /^(?:kit )?(?:filtro|refil|capa|capinha|pelicula|suporte|copo|jarra|lamina|peca|borracha|bateria|carregador|controle remoto|bolsa|case)\b.*\b(?:para|pra|compativel)\b/;
+  if (part.test(right) && !part.test(left)) return "acessório: o anúncio é de uma peça ou acessório";
   for (const [label, read] of MEASURES) {
     const a = read(left), b = read(right);
     if (a.size && b.size && ![...a].some(value => b.has(value))) return `${label}: o produto é ${[...a].join("/")} e o anúncio é ${[...b].join("/")}`;
