@@ -20,6 +20,7 @@ import { adminProductFromData } from "@/lib/admin-store";
 import { extensionPriceQueue, validateExtensionBatchOffer, extensionProductIdentity, offerBelongsToSource, offerMatchesIdentity, extensionProductSummary, lookupExtensionProduct, lookupExtensionProductWithSuggestions, searchExtensionProducts, detectExtensionCategory, titleCategory, extensionEditUrl, clearExtensionCandidates } from "@/lib/extension-products";
 import { revalidatePath } from "@/lib/server-cache";
 import { lookupExtensionListing } from "@/lib/extension-products";
+import { offerMismatch } from "@/lib/offer-mismatch";
 export async function OPTIONS(request:ServerRequest) {
   try{return new ServerResponse(null,{status:204,headers:extensionHeaders(request)});}
   catch{return new ServerResponse(null,{status:403});}
@@ -163,6 +164,12 @@ export async function POST(request:ServerRequest) {
       }
     }
     if(mode==="import"&&!existing)existing=await findImportProduct(db,capture.source,collected,categorySlug);
+    // No path, manual or automatic, may link a listing that contradicts the product. Listings already linked keep updating.
+    if(mode!=="unavailable" && existing && !existing.offers.some(offer=>offerBelongsToSource(offer,capture.source) && offerMatchesIdentity(offer,capture.source,identity)) && !batchValidation?.catalogRedirect) {
+      const catalog=await getServerProducts(),product=existing;
+      const mismatch=offerMismatch({name:product.name,brand:catalog.find(item=>item.id===product.id)?.brand ?? product.brandId},{name:collected.name,brand:collected.brand},new Set(catalog.map(item=>item.brand)));
+      if(mismatch)throw new AdminError(`Este anúncio não é do produto "${product.name.slice(0,120)}" (${mismatch}). Escolha outro produto ou importe como produto novo.`,409);
+    }
     if(batchValidation?.catalogRedirect) collected.externalId=String(input.expectedIdentity);
     if(batchValidation?.redirectedUnavailable) {
       collected.externalId=String(input.expectedIdentity);

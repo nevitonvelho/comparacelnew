@@ -134,6 +134,7 @@ const {mergeImportedProduct}=await import(mergeStoreUrl);
 const routeDependencies={
   '@/lib/automatic-capture': url('export const automaticCaptureCategory=()=>"cafeteiras";'),
   "@/lib/product-family": url(compile(await readFile("lib/product-family.ts","utf8"))),
+  "@/lib/offer-mismatch": url(compile(await readFile("lib/offer-mismatch.ts","utf8"))),
   '@/lib/catalog-curation': url(compile(await readFile('lib/catalog-curation.ts','utf8'))),
   '@/lib/catalog-maintenance': url('export const maintainExistingOffer=async()=>({});export const finalizeMaintenanceProduct=async()=>({});export const recordMaintenanceAddedOffer=async()=>{};export const validateMaintenanceRun=()=>{};'),
   'node:crypto': 'node:crypto',
@@ -623,4 +624,11 @@ test('Amazon registration without price or link uses the API price and this site
  assert.equal(records.lavadora.offers.find(item=>item.externalId==='B012345678').url,'https://amzn.to/owner');
  const refused=await sendExtension({capture:{...capture,price:null},mode:'offer',productId:'lavadora',affiliateUrl:'https://meli.la/x'});
  assert.equal(refused.status,400);
+});
+test('extension API refuses a listing of another brand, even when the product was picked by hand',async()=>{
+  const {records}=routeFixture();Object.assign(records.lavadora,{name:'Micro-ondas Philco 20l Branco Pmo23b 110v',brandId:'philco'});
+  const send=name=>sendExtension({capture:{...capture,name,brand:'Midea'},mode:'offer',productId:'lavadora',affiliateUrl:'https://meli.la/owner'});
+  const refused=await send('Micro-ondas 20L Branco MasterCook Midea 110V');
+  assert.equal(refused.status,409);assert.match((await refused.json()).error,/marca: o produto é philco/);
+  assert.equal(records.lavadora.offers.length,1);
 });

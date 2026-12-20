@@ -363,7 +363,13 @@ func Make(input map[string]any) Identity {
 		}
 	}
 	ignored := strings.Fields("btu btus voice free wifi wi usb hdmi hdr de com ate tv hd full smart ai frio vento sem cor preta preto branca branco da do dos das em as max pro plus mini ultra")
-	for _, model := range re(`(?i)\b([a-z]{1,5})[\s-]+(\d{1,5}[a-z]{0,3})\b`).FindAllStringSubmatch(title, -1) {
+	// "Midea 12.000 BTUs", "Dell 15" and "Ryzen 7" are a brand, a size and a processor, never the model "midea12".
+	notModel := append(strings.Split(brand, " "), "core", "ryzen", "intel", "amd", "rtx", "gtx", "rx", "tela", "ssd", "ram")
+	withoutPower := re(`\b\d{1,3}(?: \d{3}|\d{2,3})? (?:btus?|btu h)\b`).ReplaceAllString(title, " | ")
+	for _, model := range re(`(?i)\b([a-z]{1,5})[\s-]+(\d{1,5}[a-z]{0,3})\b`).FindAllStringSubmatch(withoutPower, -1) {
+		if contains(notModel, model[1]) && match(`^\d+$`, model[2]) {
+			continue
+		}
 		if !match(`^\d+(?:gb|tb|mb|mbps|ghz|mhz|hz|w|v|kg|l|mm|cm|g|k)$`, model[2]) && !contains(ignored, model[1]) && !match(`^(?:r32|r410a|r290|ac\d{3,5}|ax\d{3,5}|be\d{3,5})$`, model[1]+model[2]) {
 			titleModels = append(titleModels, model[1]+model[2])
 		}

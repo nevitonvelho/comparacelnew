@@ -64,3 +64,18 @@ func TestOfferFamilyShortcutRejectsDifferentGTIN(t *testing.T) {
 		t.Fatal("different GTINs must not use the family shortcut")
 	}
 }
+
+func TestBrandAndPowerAreNotAModel(t *testing.T) {
+	for _, c := range [][3]string{
+		{"Ar Condicionado Portátil Springer Midea 12.000 Btus Frio Cor Branco", "Midea", "ar-condicionado"},
+		{"Notebook Dell 15 Intel Core 5 8GB", "Dell", "notebooks"},
+		{"Notebook Acer AMD Ryzen 7 16GB", "Acer", "notebooks"},
+	} {
+		if models := listing(c[0], c[1], c[2]).Models; len(models) > 0 {
+			t.Fatalf("%q must not yield models, got %v", c[0], models)
+		}
+	}
+	if models := listing("Drone DJI Air 3", "DJI", "cameras-e-drones").Models; !contains(models, "air3") {
+		t.Fatalf("named lines must remain models, got %v", models)
+	}
+}
