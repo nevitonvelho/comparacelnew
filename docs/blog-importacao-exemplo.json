@@ -1,0 +1,39 @@
+{
+  "assunto": "Como escolher um carregador de celular",
+  "tipo": "informativo",
+  "palavra_chave": "carregador de celular",
+  "titulo": "Como escolher um carregador de celular: potência, cabo e padrão",
+  "slug": "como-escolher-carregador-de-celular",
+  "descricao": "Veja como conferir a potência, o padrão de carga rápida e o cabo antes de comprar um carregador de celular, sem pagar por watts que o aparelho não usa.",
+  "introducao": "O carregador certo é o que fala a **mesma língua** do celular. Potência alta na embalagem não adianta se o aparelho não aceita aquele padrão.\n\nEste guia se baseia nas páginas de suporte dos fabricantes. Não fizemos testes próprios.",
+  "secoes": [
+    {
+      "titulo": "O que conferir antes de comprar",
+      "conteudo": "Siga esta ordem:\n\n1. Veja no manual a potência máxima que o celular aceita.\n2. Confira o padrão de carga rápida.\n3. Escolha um cabo que suporte essa potência.\n\n### Na embalagem, procure\n\n- O selo da **Anatel**\n- A potência por porta\n- O tipo de conector",
+      "produto_slug": null
+    },
+    {
+      "titulo": "Padrões de carga rápida",
+      "conteudo": "| Padrão | Conector | Onde aparece |\n| --- | --- | --- |\n| USB Power Delivery | USB-C | Celulares, tablets e notebooks |\n| USB Power Delivery com PPS | USB-C | Parte dos celulares Android |\n\nO nome do padrão costuma estar na página do aparelho, no site do fabricante.",
+      "produto_slug": null
+    },
+    {
+      "titulo": "Quando o problema não é o carregador",
+      "conteudo": "Se o celular não carrega com nenhum carregador, veja [as causas mais comuns e como resolver](https://comparacel.com.br/blog/celular-nao-carrega-causas-e-como-resolver) antes de comprar outro.\n\nA Samsung também explica [o que fazer quando o aparelho não carrega](https://www.samsung.com/br/support/mobile-devices/celular-samsung-nao-esta-carregando/).",
+      "produto_slug": null
+    }
+  ],
+  "fontes": [
+    {
+      "nome": "Suporte Samsung Brasil: celular não está carregando",
+      "url": "https://www.samsung.com/br/support/mobile-devices/celular-samsung-nao-esta-carregando/"
+    }
+  ],
+  "capa_url": null,
+  "capa_alt": "",
+  "categoria": "Celulares",
+  "autor": "",
+  "sobre_autor": "",
+  "situacao": "rascunho",
+  "data_publicacao": null
+}

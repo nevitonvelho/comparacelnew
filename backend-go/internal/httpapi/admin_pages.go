@@ -204,7 +204,7 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 	})
 	get(r, "/painel/assets/blog-editor/:asset", s.adminGuard(sessions, "blog.manage"), func(c *gin.Context) {
 		asset := c.Param("asset")
-		if asset != "editorjs.js" && asset != "header.js" && asset != "list.js" && asset != "quote.js" {
+		if asset != "editorjs.js" && asset != "header.js" && asset != "list.js" && asset != "quote.js" && asset != "table.js" {
 			c.Status(404)
 			return
 		}

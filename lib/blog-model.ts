@@ -4,7 +4,8 @@ export type BlogContentBlock =
   | { type: "paragraph"; data: { text: string } }
   | { type: "header"; data: { text: string; level: 3 | 4 } }
   | { type: "quote"; data: { text: string; caption: string } }
-  | { type: "list"; data: { style: "ordered" | "unordered" | "checklist"; items: BlogListItem[] } };
+  | { type: "list"; data: { style: "ordered" | "unordered" | "checklist"; items: BlogListItem[] } }
+  | { type: "table"; data: { withHeadings: boolean; content: string[][] } };
 export type BlogSection = { heading: string; body: string; productId?: string; blocks?: BlogContentBlock[] };
 
 export function validateBlogBlocks(value: unknown): BlogContentBlock[] | undefined {
@@ -29,6 +30,10 @@ export function validateBlogBlocks(value: unknown): BlogContentBlock[] | undefin
     if (block.type === "header" && [3, 4].includes(data.level)) return { type: "header", data: { text: content(data.text), level: data.level } };
     if (block.type === "quote") return { type: "quote", data: { text: content(data.text), caption: content(data.caption || "") } };
     if (block.type === "list" && ["ordered", "unordered", "checklist"].includes(data.style)) return { type: "list", data: { style: data.style, items: items(data.items) } };
+    if (block.type === "table") {
+      if (!Array.isArray(data.content) || !data.content.length || data.content.length > 60 || data.content.some((row: unknown) => !Array.isArray(row) || row.length > 12)) throw new AdminError("Confira a tabela: até 60 linhas e 12 colunas.");
+      return { type: "table", data: { withHeadings: data.withHeadings === true, content: data.content.map((row: unknown[]) => row.map(content)) } };
+    }
     throw new AdminError("Tipo de bloco não suportado.");
   });
 }

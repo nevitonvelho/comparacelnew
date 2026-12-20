@@ -1,6 +1,7 @@
 import { EditOutlined, EllipsisOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Dropdown, Empty, Input, Pagination, Segmented, Select, Tag } from 'antd';
 import { useState } from 'react';
+import { defaultBlogCover } from '../../../lib/blog-covers';
 import { api, boot, go, plain, useLoad, when } from '../core';
 import { A, GoButton, Loadable, PageHead, Panel, Thumb } from '../ui';
 
@@ -30,7 +31,7 @@ export default function Blog() {
       </div>
       <Loadable state={state}>
         {rows.slice((current - 1) * size, current * size).map(post => <article className="library" key={post.slug}>
-          <Thumb src={post.coverUrl} size={96} />
+          <Thumb src={post.coverUrl || defaultBlogCover(post.category).path} size={96} />
           <div><p><Tag color={statuses[post.status]?.[1]}>{statuses[post.status]?.[0] || 'Rascunho'}</Tag><small>{post.category || 'Sem categoria'}</small></p><h2><A href={edit(post)}>{post.title}</A></h2>{post.description && <p className="clamp">{post.description}</p>}
             <small>{post.publishAt ? 'Publicação' : 'Atualizado'}: {when(date(post)) || 'sem data'} · {post.productIds?.length || 0} produtos</small></div>
           <div className="actions"><GoButton icon={<EditOutlined />} href={edit(post)} aria-label={`Editar artigo: ${post.title}`}>Editar</GoButton>

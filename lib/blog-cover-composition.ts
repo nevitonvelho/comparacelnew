@@ -1,4 +1,4 @@
-type CoverContext = { name?: string; category?: string; topic: string; title: string };
+type CoverContext = { name?: string; category?: string; topic: string; title: string; articleCategory?: string };
 const normalize = (value = "") => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const rules: { kind: string; match: RegExp; instruction: string }[] = [
   { kind: "personal-care", match: /\b(secador de cabelo|chapinha|prancha de cabelo|barbeador|aparador de pelos|escova secadora)\b/, instruction: "Show one personal-care appliance switched off on a dry appropriate surface. Preserve its form and fitted parts. No extra heads, duplicate appliance, floating attachments, hands, exposed heating element or nearby water." },
@@ -33,7 +33,7 @@ const rules: { kind: string; match: RegExp; instruction: string }[] = [
 export function blogCoverComposition(context: CoverContext) {
   // A real catalogue category/name takes precedence over an unrelated article title.
   let rule: typeof rules[number] | undefined;
-  for (const value of [context.name, context.category, `${context.topic} ${context.title}`]) {
+  for (const value of [context.name, context.category, `${context.topic} ${context.title}`, context.articleCategory]) {
     const text = normalize(value);
     rule = rules.find(candidate => candidate.match.test(text));
     if (rule) break;

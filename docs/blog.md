@@ -163,3 +163,17 @@ Validação em navegador: abas, navegação pelo teclado, campos obrigatórios, 
 ## Biblioteca de artigos no painel
 
 A listagem mostra miniatura de capa com fallback, título vinculado à edição, resumo, categoria, situação, data e quantidade de produtos. O topo resume artigos, publicados, rascunhos e agendados. A busca ignora acentos e inclui título, URL e categoria; filtros por situação e ordenação reiniciam a paginação de seis artigos. Estados vazios distinguem biblioteca sem artigos e busca sem resultados. O link público aparece somente para artigos revisados cuja data de publicação já chegou. Testes em navegador cobrem filtros, ordenação, paginação, capas, estados vazios, layout móvel e abertura do editor.
+
+## Importar artigo pronto
+
+Os textos são escritos fora do painel. Em **Novo artigo > Pauta e importação**, cole o JSON em “Importar artigo” e clique em “Preencher editor”. Exemplo válido: [`blog-importacao-exemplo.json`](blog-importacao-exemplo.json).
+
+- A conversão e a validação rodam no navegador (`admin-react/src/blog-import.ts`), com a sessão do painel. Não há endpoint, token ou chave próprios. Nada é salvo até clicar em “Salvar artigo”.
+- A importação nunca marca “Revisei as informações…” e recusa `"situacao": "publicado"`. Só preenche artigos novos: um artigo já salvo não pode ser sobrescrito.
+- Erros impedem o preenchimento e citam o campo; avisos não impedem. `data_publicacao` sem fuso é horário de Brasília. `produto_slug` aceita o slug ou o endereço da página do produto.
+- `assunto`, `tipo` e `palavra_chave` ajudam a buscar produtos e não são gravados no artigo.
+- Markdown aceito: parágrafos, listas, negrito, itálico, H3/H4, links, citações e tabelas (até 60 linhas e 12 colunas). HTML, imagens no texto e links sem HTTPS são retirados. O site limpa o conteúdo de novo ao exibir (`lib/blog-render.ts`).
+- Links do próprio site saem relativos e sem `rel`; externos com `rel="noopener"`; links da Amazon, do Mercado Livre e da Shopee mantêm `nofollow`, porque podem ser de afiliado.
+- Sem capa, o site usa a imagem da categoria (`lib/blog-covers.ts`, desenhadas por `frontend-astro/scripts/blog-covers.mjs`). O artigo gravado não muda.
+
+O editor não gera mais texto por IA. `lib/openai-blog.ts` e as ações de geração de `blog/generate` continuam no servidor, sem uso pelo painel; a rota ainda lê o CSV de palavras-chave.

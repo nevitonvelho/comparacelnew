@@ -1,33 +1,45 @@
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EyeOutlined, PictureOutlined, PlusOutlined, RobotOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EyeOutlined, ImportOutlined, PictureOutlined, PlusOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Drawer, Empty, Input, Segmented, Select, Skeleton, Table, Tabs, Tag, Upload } from 'antd';
 import { useEffect, useRef, useState } from 'react';
-import { api, boot, failure, isHttps, money, notify, replaceUrl, slugify, useAction, useGuard, validSlug, type PageData } from '../core';
+import { defaultBlogCover } from '../../../lib/blog-covers';
+import { importArticle, type ImportResult } from '../blog-import';
+import { api, ApiError, boot, failure, imageUrl, isHttps, money, notify, plain, replaceUrl, slugify, useAction, useGuard, validSlug, type PageData } from '../core';
 import { RichText, type RichTextHandle } from '../RichText';
 import { Field, PageHead, Thumb } from '../ui';
-import type { Post } from './Blog';
+import { statuses, type Post } from './Blog';
 
 type Product = { id: string; name: string; imageUrl?: string; price?: number | null; specCount?: number };
 type Section = Post['sections'][number] & { key: string };
 type Draft = Omit<Post, 'sections'> & { sections: Section[] };
 const key = () => crypto.randomUUID();
-const empty: Post = { slug: '', title: '', description: '', introduction: '', category: 'Guias de compra', author: '', authorBio: '', sections: [], productIds: [], sources: [], coverUrl: '', coverAlt: '', coverProductId: '', status: 'draft', reviewed: false, publishAt: '', revision: 0 };
+const empty: Post = { slug: '', title: '', description: '', introduction: '', category: '', author: '', authorBio: '', sections: [], productIds: [], sources: [], coverUrl: '', coverAlt: '', coverProductId: '', status: 'draft', reviewed: false, publishAt: '', revision: 0 };
 const draftOf = (post: Partial<Post>): Draft => { const value = { ...empty, ...post }; return { ...value, sections: value.sections.map(section => ({ ...section, key: key() })) }; };
+/** Bio used in the latest article signed by this person: accounts do not have one. */
+const bioOf = (posts: Post[], author: string) => posts.filter(post => post.author === author && post.authorBio).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0]?.authorBio || '';
+const count = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;
 const local = (iso: string) => { const at = new Date(iso); return iso && at.getTime() ? new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''; };
 
 export default function BlogEditor({ page }: { page: PageData }) {
-  const [post, setPost] = useState<Draft | null>(page.slug ? null : () => draftOf({})), [version, setVersion] = useState(0), [missing, setMissing] = useState(''), [dirty, setDirty] = useState(false), [tab, setTab] = useState(page.slug ? 'conteudo' : 'pauta'), [busy, run] = useAction();
+  const [post, setPost] = useState<Draft | null>(page.slug ? null : () => draftOf({ author: boot.name })), [version, setVersion] = useState(0), [missing, setMissing] = useState(''), [dirty, setDirty] = useState(false), [tab, setTab] = useState(page.slug ? 'conteudo' : 'pauta'), [busy, run] = useAction();
   const [known, setKnown] = useState<Record<string, Product>>({}), [results, setResults] = useState<Product[]>([]), [status, setStatus] = useState('Busque pela pauta, na aba anterior, ou escolha uma categoria.');
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]), [category, setCategory] = useState(''), [query, setQuery] = useState(''), browse = useRef(0);
-  const [brief, setBrief] = useState({ topic: '', contentType: 'product-guide', keyword: '' }), [ideas, setIdeas] = useState<string[]>([]), [csv, setCsv] = useState<{ name: string; text: string; keywords: any[] } | null>(null), [preview, setPreview] = useState<string | null>(null);
+  const [brief, setBrief] = useState({ topic: '', contentType: 'product-guide', keyword: '' }), [csv, setCsv] = useState<{ name: string; keywords: any[] } | null>(null), [preview, setPreview] = useState<string | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]), [json, setJson] = useState(''), [report, setReport] = useState<ImportResult | null>(null), [newCategory, setNewCategory] = useState('');
   const editors = useRef(new Map<string, RichTextHandle>());
   useGuard(dirty, 'As alterações deste artigo ainda não foram salvas.');
 
   const remember = (products: Product[]) => setKnown(old => ({ ...old, ...Object.fromEntries(products.map(product => [product.id, product])) }));
   const show = (value: Partial<Post>) => { editors.current.clear(); setPost(draftOf(value)); setVersion(old => old + 1); if (value.productIds?.length) api('blog/products', 'POST', { productIds: value.productIds }).then(result => remember(result.products), failure); };
   useEffect(() => {
-    if (page.slug) api('blog').then(result => { const found = result.posts.find((item: Post) => item.slug === page.slug); if (found) show(found); else setMissing('Artigo não encontrado. Volte à lista de artigos.'); }, error => setMissing(error.message));
+    api('blog').then(result => {
+      const stored: Post[] = result.posts; setPosts(stored);
+      if (!page.slug) { const bio = bioOf(stored, boot.name); setPost(old => old && old.author === boot.name && !old.authorBio ? { ...old, authorBio: bio } : old); return; }
+      const found = stored.find(item => item.slug === page.slug); if (found) show(found); else setMissing('Artigo não encontrado. Volte à lista de artigos.');
+    }, error => page.slug ? setMissing(error.message) : failure(error));
     api('blog/products', 'POST', { action: 'categories' }).then(result => setCategories(result.categories), failure);
   }, []);
+  const heading = post?.title.trim() || page.title;
+  useEffect(() => { document.title = `${heading} · ComparaCel`; }, [heading]);
   if (!post) return <><PageHead title="Editar artigo" back={['/painel/blog', 'Todos os artigos']} />{missing ? <Alert type="error" showIcon title={missing} /> : <Skeleton active paragraph={{ rows: 8 }} />}</>;
 
   const set = (change: Partial<Draft>) => { setPost(old => old && { ...old, ...change }); setDirty(true); };
@@ -50,19 +62,22 @@ export default function BlogEditor({ page }: { page: PageData }) {
     notify.ok('Artigo salvo. A publicação segue a situação e a data escolhidas.');
   };
   const needTopic = () => { if (!brief.topic.trim()) throw new Error('Informe o assunto do artigo.'); };
-  const suggestIdeas = async () => { needTopic(); setIdeas((await api('blog/generate', 'POST', { ...brief, action: 'ideas', keywordCsv: csv?.text || '', productIds: post.productIds })).ideas || []); };
   const findProducts = async () => {
     needTopic(); const result = await api('blog/products', 'POST', brief);
     setResults(result.products); remember(result.products); setTab('produtos');
     setStatus(result.products.length ? `${result.products.length} produtos compatíveis com a pauta. Adicione os modelos que deseja incluir.` : 'Nenhum produto compatível com a pauta. Busque pela categoria ou pelo nome.');
   };
-  const generate = async () => {
-    needTopic(); const current = await read();
-    const result = await api('blog/generate', 'POST', { ...brief, action: 'draft', keywordCsv: csv?.text || '', productIds: post.productIds });
-    if (!result.post) throw new Error('A IA não devolveu um artigo. Tente de novo.');
-    remember(result.products || []);
-    show({ ...current, ...result.post, introductionBlocks: undefined, author: current.author, authorBio: current.authorBio, revision: current.revision, slug: current.revision ? current.slug : result.post.slug || current.slug });
-    setDirty(true); setTab('conteudo'); notify.ok('Artigo gerado. Confira o texto e salve como rascunho ou publique após revisar.');
+  const importJson = async () => {
+    const { posts: stored } = await api('blog') as { posts: Post[] }; setPosts(stored);
+    const found: Product[] = [];
+    const result = await importArticle(json, { slugs: stored.map(item => item.slug), author: boot.name, authorBio: bioOf(stored, boot.name),
+      product: async slug => { try { const { products } = await api('blog/products', 'POST', { productIds: [slug] }); if (products[0]) found.push(products[0]); return products[0]?.id || null; } catch (error) { if (error instanceof ApiError && error.status < 500) return null; throw error; } } });
+    setReport(result);
+    if (!result.article) return;
+    if (dirty && !await notify.confirm({ title: 'Substituir o que está no editor?', content: 'O artigo importado ocupa todas as abas. O que você escreveu e não salvou será perdido.', ok: 'Substituir' })) { setReport(null); return; }
+    const { brief: nextBrief, post: next } = result.article;
+    setBrief(nextBrief); remember(found); editors.current.clear(); setPost(draftOf(next)); setVersion(old => old + 1); setDirty(true);
+    notify.ok('Editor preenchido. Confira as abas e salve quando estiver pronto.');
   };
   const catalog = async (nextCategory = category) => {
     const mine = ++browse.current;
@@ -75,11 +90,11 @@ export default function BlogEditor({ page }: { page: PageData }) {
   const importCsv = async (file: File) => {
     if (file.size > 200000) throw new Error('Use um arquivo de até 200 KB.');
     const text = await file.text(), { keywords } = await api('blog/generate', 'POST', { action: 'import-keywords', keywordCsv: text });
-    setCsv({ name: file.name, text, keywords });
+    setCsv({ name: file.name, keywords });
     setBrief(old => ({ ...old, keyword: old.keyword.trim() || keywords[0].keyword, topic: old.topic.trim() || keywords[0].keyword }));
   };
   const cover = async () => {
-    const result = await api('blog/image', 'POST', { title: post.title, topic: brief.topic, productIds: post.productIds, coverProductId: post.coverProductId || '' }), product = result.referenceProduct;
+    const result = await api('blog/image', 'POST', { title: post.title, topic: brief.topic, category: post.category, productIds: post.productIds, coverProductId: post.coverProductId || '' }), product = result.referenceProduct;
     set({ coverUrl: result.url, coverAlt: post.coverAlt || post.title });
     notify.ok(product ? `Capa gerada com a foto de ${product.name} (${money(product.price)}). Salve o artigo para aplicar.` : 'Capa gerada. Salve o artigo para aplicar.');
   };
@@ -89,17 +104,26 @@ export default function BlogEditor({ page }: { page: PageData }) {
       : <Button size="small" type="primary" disabled={selected.length >= 8} onClick={() => set({ productIds: [...selected, product.id] })}>Adicionar</Button>}</article>;
   const candidates = results.filter(product => !selected.includes(product.id));
 
+  const typedCategory = newCategory.trim().slice(0, 100), usedCategories = [...new Set([...posts.map(item => item.category), post.category].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const categoryOptions = [...usedCategories.map(value => ({ value, label: value })), ...(typedCategory && !usedCategories.some(value => plain(value) === plain(typedCategory)) ? [{ value: typedCategory, label: `Criar “${typedCategory}”` }] : [])];
+  const standard = defaultBlogCover(post.category);
   return <>
     <PageHead title={post.revision ? post.title || 'Editar artigo' : 'Novo artigo'} back={['/painel/blog', 'Todos os artigos']}><Button icon={<EyeOutlined />} loading={busy === 'preview'} onClick={() => run('preview', async () => { const value = await read(); setPreview([value.title, value.description, value.introduction, ...value.sections.flatMap(section => [section.heading, section.body])].filter(Boolean).join('\n\n')); })}>Prévia do conteúdo</Button></PageHead>
     <Card className="panel"><Tabs activeKey={tab} onChange={setTab} items={[
-      { key: 'pauta', label: 'Pauta e IA', children: <div className="stack">
+      { key: 'pauta', label: 'Pauta e importação', children: <div className="stack">
+        {post.revision ? <p className="muted">A importação preenche artigos novos. Este já foi salvo: edite o texto na aba Conteúdo.</p> : <>
+          <Field label="Importar artigo" hint="Cole o JSON do artigo pronto. Nada é salvo nem publicado: você confere as abas e salva."><Input.TextArea className="json" rows={10} spellCheck={false} placeholder={'{ "titulo": "…", "introducao": "…", "secoes": [ … ] }'} value={json} onChange={event => { setJson(event.target.value); setReport(null); }} /></Field>
+          <div className="actions"><Button type="primary" icon={<ImportOutlined />} loading={busy === 'import'} disabled={!json.trim()} onClick={() => run('import', importJson)}>Preencher editor</Button></div>
+          {report && <div role="status" className="stack">
+            {report.errors.length > 0 && <Alert type="error" showIcon title={report.errors.length === 1 ? 'Corrija 1 ponto do JSON. O editor não foi alterado.' : `Corrija ${report.errors.length} pontos do JSON. O editor não foi alterado.`} description={<ul>{report.errors.map(text => <li key={text}>{text}</li>)}</ul>} />}
+            {report.article && <Alert type="success" showIcon title="Editor preenchido, ainda sem salvar" description={`${count(report.article.post.sections.length, 'seção', 'seções')}, ${count(report.article.post.sources.length, 'fonte', 'fontes')}, ${count(report.article.post.productIds.length, 'produto', 'produtos')} e ${count(report.warnings.length, 'aviso', 'avisos')}. Situação: ${statuses[report.article.post.status][0].toLowerCase()}.`} />}
+            {report.warnings.length > 0 && <Alert type="warning" showIcon title="Avisos" description={<ul>{report.warnings.map(text => <li key={text}>{text}</li>)}</ul>} />}</div>}</>}
+        <h3>Pauta</h3>
         <Field label="Assunto" required><Input value={brief.topic} maxLength={1000} placeholder="Ex.: Como escolher uma TV de 55 polegadas" onChange={event => setBrief({ ...brief, topic: event.target.value })} /></Field>
         <div className="form-grid two"><Field label="Tipo"><Segmented block value={brief.contentType} onChange={contentType => setBrief({ ...brief, contentType })} options={[{ value: 'product-guide', label: 'Guia de compra' }, { value: 'informational', label: 'Informativo' }, { value: 'seo', label: 'SEO' }]} /></Field>
           <Field label="Palavra-chave"><Input value={brief.keyword} maxLength={120} onChange={event => setBrief({ ...brief, keyword: event.target.value })} /></Field></div>
-        <div className="actions"><Button loading={busy === 'ideas'} onClick={() => run('ideas', suggestIdeas)}>Sugerir ideias</Button><Button loading={busy === 'products'} onClick={() => run('products', findProducts)}>Buscar produtos para o post</Button><Button type="primary" icon={<RobotOutlined />} loading={busy === 'draft'} onClick={() => run('draft', generate)}>Gerar artigo com produtos</Button></div>
-        {ideas.length > 0 && <div className="ideas">{ideas.map(idea => <Button key={idea} onClick={() => setBrief({ ...brief, topic: idea })}>{idea}</Button>)}</div>}
-        <p className="muted">Sem produtos escolhidos, buscamos até 8 modelos com ofertas ativas. A geração prepara um rascunho: revise o texto e as fontes. Posições no Google não são garantidas.</p>
-        <fieldset><legend>Palavras-chave do concorrente (opcional)</legend><p className="muted">Importe o CSV do Ubersuggest de uma única página, até 100 termos e 200 KB. Não gasta créditos de IA e vale só enquanto este editor estiver aberto.</p>
+        <div className="actions"><Button loading={busy === 'products'} onClick={() => run('products', findProducts)}>Buscar produtos para o post</Button></div>
+        <fieldset><legend>Palavras-chave do concorrente (opcional)</legend><p className="muted">Importe o CSV do Ubersuggest de uma única página, até 100 termos e 200 KB. Vale só enquanto este editor estiver aberto.</p>
           <div className="actions"><Upload accept=".csv,text/csv" showUploadList={false} beforeUpload={file => { void run('csv', () => importCsv(file)); return false; }}><Button icon={<UploadOutlined />} loading={busy === 'csv'}>Importar CSV</Button></Upload>{csv && <Button danger type="text" onClick={() => setCsv(null)}>Remover pesquisa importada</Button>}</div>
           {csv && <><p role="status">{csv.keywords.length} termos importados de {csv.name}. Os números são estimativas.</p><Table size="small" rowKey="keyword" dataSource={csv.keywords} pagination={{ pageSize: 10, hideOnSinglePage: true }} scroll={{ x: 760 }} columns={[{ title: 'Palavra-chave', dataIndex: 'keyword' }, ...([['volume', 'Volume'], ['position', 'Posição'], ['visits', 'Visitas'], ['difficulty', 'Dificuldade']].map(([dataIndex, title]) => ({ title, dataIndex, align: 'right' as const, render: (value: number | null) => value ?? '—' }))), { title: '', render: (_: unknown, item: any) => item.keyword === brief.keyword ? <Tag color="success">Principal</Tag> : <Button size="small" onClick={() => setBrief({ ...brief, keyword: item.keyword })}>Usar como principal</Button> }]} /></>}</fieldset></div> },
       { key: 'produtos', label: `Produtos (${selected.length}/8)`, children: <div className="stack">
@@ -123,15 +147,15 @@ export default function BlogEditor({ page }: { page: PageData }) {
         <h3>Fontes consultadas</h3>{post.sources.map((source, index) => <div className="inline-row" key={index}><Input aria-label="Nome da fonte" placeholder="Nome da fonte" value={source.label} onChange={event => set({ sources: post.sources.map((old, i) => i === index ? { ...old, label: event.target.value } : old) })} /><Input aria-label="URL da fonte" type="url" placeholder="https://" value={source.url} onChange={event => set({ sources: post.sources.map((old, i) => i === index ? { ...old, url: event.target.value } : old) })} /><Button type="text" danger icon={<DeleteOutlined />} aria-label="Remover fonte" onClick={() => set({ sources: post.sources.filter((_, i) => i !== index) })} /></div>)}
         <div><Button icon={<PlusOutlined />} onClick={() => set({ sources: [...post.sources, { label: '', url: '' }] })}>Adicionar fonte</Button></div></div> },
       { key: 'capa', label: 'Capa', children: <div className="split even"><div className="stack">
-        <Field label="Produto de referência" hint="No automático, usamos o produto com a maior oferta ativa. A imagem é gerada sem texto."><Select value={post.coverProductId || ''} onChange={coverProductId => set({ coverProductId })} options={[{ value: '', label: 'Automático: maior oferta ativa' }, ...selected.map(id => ({ value: id, label: nameOf(id) }))]} /></Field>
+        <Field label="Produto de referência" hint={selected.length ? 'No automático, usamos o produto com a maior oferta ativa. A imagem é gerada sem texto.' : 'Sem produto no artigo, a imagem é criada a partir do título e da categoria, sem texto.'}><Select value={post.coverProductId || ''} onChange={coverProductId => set({ coverProductId })} options={[{ value: '', label: 'Automático: maior oferta ativa' }, ...selected.map(id => ({ value: id, label: nameOf(id) }))]} /></Field>
         <Button type="primary" icon={<PictureOutlined />} loading={busy === 'cover'} onClick={() => run('cover', cover)}>Gerar imagem de capa</Button>
         <Field label="Imagem de capa (HTTPS)"><Input name="coverUrl" type="url" value={post.coverUrl} onChange={event => set({ coverUrl: event.target.value })} /></Field>
         <Field label="Descrição da imagem"><Input name="coverAlt" maxLength={250} value={post.coverAlt} onChange={event => set({ coverAlt: event.target.value })} /></Field></div>
-        <div className="cover">{isHttps(post.coverUrl) ? <img key={post.coverUrl} src={post.coverUrl} alt={post.coverAlt || 'Prévia da capa do artigo'} /> : <Empty description={post.coverUrl ? 'Informe uma URL HTTPS válida.' : 'A prévia da capa aparece aqui.'} />}</div></div> },
+        <div className="cover">{isHttps(post.coverUrl) ? <img key={post.coverUrl} src={post.coverUrl} alt={post.coverAlt || 'Prévia da capa do artigo'} /> : post.coverUrl ? <Empty description="Informe uma URL HTTPS válida." /> : <figure><img src={imageUrl(standard.path)} alt={standard.alt} /><figcaption>Capa padrão da categoria, usada enquanto não houver outra.</figcaption></figure>}</div></div> },
       { key: 'publicacao', label: 'Publicação', children: <div className="stack">
         <Field label="Situação"><Segmented value={post.status} onChange={value => set({ status: value as Post['status'] })} options={[{ value: 'draft', label: 'Rascunho' }, { value: 'published', label: 'Publicado' }, { value: 'scheduled', label: 'Agendado' }]} /></Field>
         <div className="form-grid two"><Field label="Data de publicação" hint={post.status === 'scheduled' ? 'O artigo aparece no site nesta data.' : 'Vazia: usa o momento da publicação.'}><Input type="datetime-local" value={local(post.publishAt)} onChange={event => set({ publishAt: event.target.value ? new Date(event.target.value).toISOString() : '' })} /></Field>
-          <Field label="Categoria" required><Input name="category" maxLength={100} value={post.category} onChange={event => set({ category: event.target.value })} /></Field></div>
+          <Field label="Categoria" required><Select aria-label="Categoria" placeholder="Escolha uma categoria" showSearch={{ onSearch: setNewCategory }} value={post.category || undefined} onChange={category => { set({ category }); setNewCategory(''); }} options={categoryOptions} /></Field></div>
         <Field label="Autor"><Input name="author" maxLength={120} value={post.author} onChange={event => set({ author: event.target.value })} /></Field>
         <Field label="Sobre o autor (opcional)"><Input.TextArea name="authorBio" rows={3} maxLength={800} value={post.authorBio} onChange={event => set({ authorBio: event.target.value })} /></Field>
         <Checkbox checked={post.reviewed} onChange={event => set({ reviewed: event.target.checked })}>Revisei as informações, fontes e conteúdo antes de publicar.</Checkbox></div> },

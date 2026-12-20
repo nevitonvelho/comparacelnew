@@ -28,3 +28,16 @@ test('citation rendering keeps text escaped and refuses unsafe URLs',()=>{
  assert(!result.includes('<script'));assert(!result.includes('<img'));assert(!result.includes('href="javascript:'));
  assert(result.includes('&lt;script&gt;'));assert(result.includes('href="https://example.org"'));
 });
+test('own links are followed, other sites only get noopener and store links keep nofollow',()=>{
+ const result=render({text:'',blocks:[{type:'paragraph',data:{text:'<a href="https://comparacel.com.br/blog/x?a=1#b">a</a> <a href="https://www.samsung.com/br/" rel="nofollow" style="x">b</a> <a href="https://www.amazon.com.br/dp/1?tag=t">c</a> <a href="https://meli.la/1">d</a> <a href="https://comparacel.com.br.evil.com/">e</a>'}}]});
+ assert(result.includes('<a href="/blog/x?a=1#b">a</a>'));assert(result.includes('<a href="https://www.samsung.com/br/" rel="noopener">b</a>'));
+ assert.equal((result.match(/nofollow/g)||[]).length,2);assert(result.includes('<a href="https://comparacel.com.br.evil.com/" rel="noopener">'));assert(!result.includes('style'));
+});
+test('tables render with headings and sanitized cells, and the model limits them',async()=>{
+ const block={type:'table',data:{withHeadings:true,content:[['Modelo','Litros'],['<b>A</b><script>alert(1)</script>','<iframe src="https://a.com">x</iframe>380']]}};
+ const result=render({text:'',blocks:[block]});
+ assert(result.includes('<thead><tr><th scope="col">Modelo</th>'));assert(result.includes('<td><b>A</b></td>'));assert(!/script|iframe/.test(result));
+ const {validateBlogBlocks}=await import(model);
+ assert.deepEqual(validateBlogBlocks([{...block,data:{...block.data,stretched:true}}]),[block]);
+ assert.throws(()=>validateBlogBlocks([{type:'table',data:{content:[Array(13).fill('x')]}}]),/12 colunas/);
+});
