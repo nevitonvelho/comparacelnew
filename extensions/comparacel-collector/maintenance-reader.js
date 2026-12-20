@@ -1,7 +1,7 @@
 /* global comparacelDiscovery, collectProduct, comparacelReadCondition */
 globalThis.comparacelReadMaintenance = function () {
  const host=location.hostname,core=globalThis.comparacelDiscovery;
- const source=/(^|\.)kabum\.com\.br$/.test(host)?'kabum':/(^|\.)amazon\.com\.br$/.test(host)?'amazon':/(^|\.)mercadolivre\.com\.br$/.test(host)?'mercadolivre':/^(?:www\.)?(?:magazinevoce|magazineluiza)\.com\.br$/.test(host)?'magalu':/^(?:www\.)?shopee\.com\.br$/.test(host)?'shopee':null;
+ const source=/(^|\.)kabum\.com\.br$/.test(host)?'kabum':/(^|\.)amazon\.com\.br$/.test(host)?'amazon':/(^|\.)mercadolivre\.com\.br$/.test(host)?'mercadolivre':/^(?:www\.)?shopee\.com\.br$/.test(host)?'shopee':null;
  if(!source||location.protocol!=='https:')throw new Error('Loja não suportada para conferência. Link preservado para revisão.');
  if(document.querySelector('#captchacharacters, #captcha, .g-recaptcha, form[action*="captcha"]')||/captcha|challenge|account-verification|az-request-verify|\/login/i.test(location.pathname))throw new Error('Conclua a verificação ou login da loja e continue.');
  const clean=value=>String(value||'').replace(/\s+/g,' ').trim();

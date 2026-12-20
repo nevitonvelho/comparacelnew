@@ -76,49 +76,8 @@ globalThis.prepareProductCollection = async function () {
     if(expand)await new Promise(resolve=>setTimeout(resolve,500));
   }finally {scrollTo(original.x,original.y);}
 };
-globalThis.collectProduct = function () {
-  if(location.protocol === 'https:' && ['magazinevoce.com.br','www.magazinevoce.com.br','magazineluiza.com.br','www.magazineluiza.com.br'].includes(location.hostname)) {
-    if(/captcha|challenge|login|az-request-verify/i.test(location.pathname) || document.querySelector('#captcha, .g-recaptcha'))throw new Error('Conclua a verificação do Magazine Luiza e abra o produto.');
-
- const pageErrorText=(document.body?.innerText || document.body?.textContent || '').slice(0,12000);
- if(/writableEnded|internal server error|500\s*[-–:]?\s*(?:server|internal|cannot)/i.test(pageErrorText) || (/^\s*500\s*$/.test(document.querySelector('h1')?.textContent || '') && pageErrorText.length<2000)){
-  const error=new Error('A página da Magazine Luiza retornou erro 500. A loja não carregou a busca ou o produto.');error.code='STORE_SERVER_ERROR';throw error;
- }
-    const id=location.pathname.match(/\/p\/([a-z0-9]{6,20})(?:\/|$)/i)?.[1];
-    if(!id)throw new Error('Abra a página individual do produto no Magazine Luiza.');
-    const clean=value=>String(value || '').replace(/\s+/g,' ').trim();
-    const products=[];
-    function visit(value){
-      if(Array.isArray(value)){value.forEach(visit);return;}
-      if(!value || typeof value!=='object')return;
-      if([value['@type']].flat().includes('Product'))products.push(value);
-      if(value['@graph'])visit(value['@graph']);
-    }
-    for(const node of document.querySelectorAll('script[type="application/ld+json"]'))try{visit(JSON.parse(node.textContent));}catch{/* Optional metadata. */}
-    const product=products.find(item=>String(item.sku || item.productID || '').toLowerCase()===id.toLowerCase() || String(item.url || '').includes(`/p/${id}/`)) || (products.length===1?products[0]:{});
-    const name=clean(document.querySelector('h1, [data-testid="heading-product-title"]')?.textContent || product.name);
-    if(!name)throw new Error('Aguarde a ficha do produto Magazine Luiza carregar antes de coletar.');
-    const offers=Array.isArray(product.offers)?product.offers:product.offers?[product.offers]:[];
-    const seller=new URL(location.href).searchParams.get('seller_id');
-    const offer=offers.length===1?offers[0]:offers.find(item=>{try{return seller && new URL(item.url).searchParams.get('seller_id')===seller;}catch{return false;}});
-    const priceNode=document.querySelector('[data-testid="price-value"], [data-testid="product-price"]');
-    const raw=clean(priceNode?.textContent);
-    const prices=[...raw.matchAll(/R\$\s*(\d[\d.]*(?:,\d{2})?)/g)];
-    let price=prices.length===1?Number(prices[0][1].replaceAll('.','').replace(',','.')):offer?.priceCurrency==='BRL'?Number(offer.price):null;
-    const stock=clean(document.querySelector('[data-testid="availability"], [data-testid="product-unavailable"]')?.textContent);
-    const unavailable=/OutOfStock|Discontinued|SoldOut/i.test(offer?.availability || '') || /indisponível|não disponível|esgotado/i.test(stock);
-    if(unavailable)price=null;
-    else if(!Number.isFinite(price) || price<=0)throw new Error('Não consegui confirmar o preço principal do Magazine Luiza. Aguarde o carregamento da oferta.');
-    const specs=[];const seen=new Set();
-    const add=(label,value)=>{label=clean(label);value=clean(value);if(label&&value&&!/R\$|\d+x de|parcelas|com juros|sem juros/i.test(label)&&!seen.has(label)&&specs.length<200){seen.add(label);specs.push({name:label.slice(0,200),value:value.slice(0,2000)});}};
-    for(const item of [product.additionalProperty || []].flat())if(item && typeof item==='object')add(item.name,item.value);
-    for(const row of document.querySelectorAll('[data-testid="product-specification"] tr, [data-testid="product-specifications"] tr, table tr')){const cells=row.querySelectorAll('th,td');if(cells.length>=2)add(cells[0].textContent,cells[1].textContent);}
-    const rawImage=Array.isArray(product.image)?product.image[0]:product.image;
-    const imageUrl=typeof rawImage==='string'?rawImage:rawImage?.url || document.querySelector('meta[property="og:image"]')?.content || '';
-    const brand=typeof product.brand==='string'?product.brand:product.brand?.name || specs.find(item=>/^(marca|fabricante)$/i.test(item.name))?.value || 'Genérico';
-    return {version:1,source:'magalu',pageUrl:location.href,capturedAt:new Date().toISOString(),name:name.slice(0,300),price,condition:/pix/i.test(raw)?'pix':'standard',brand:clean(brand).slice(0,120),description:clean(product.description || document.querySelector('[data-testid="product-description"]')?.textContent).slice(0,50000),imageUrl,specs};
-  }
-
+// priceOptional: the site confirms Amazon prices through the official API when saving.
+globalThis.collectProduct = function ({priceOptional = false} = {}) {
   if(location.protocol === "https:" && ["shopee.com.br","www.shopee.com.br"].includes(location.hostname)) {
     if(/captcha|verify|login|buyer\/login/i.test(location.pathname) || document.querySelector('#captcha, .g-recaptcha, iframe[src*="captcha"]'))throw new Error("Conclua a verificação da Shopee e abra o produto.");
     if(!/^\/product\/\d+\/\d+(?:\/|$)/.test(location.pathname) && !/-i\.\d+\.\d+(?:\/|$)/.test(location.pathname))throw new Error("Abra uma página de produto da Shopee, com a loja e o produto na URL.");
@@ -225,7 +184,8 @@ globalThis.collectProduct = function () {
     if(!name)throw new Error("Abra uma página de produto da Amazon.");
     let price=globalThis.comparacelReadAmazonMainPrice();
     if(!price || !Number.isFinite(price))price=globalThis.comparacelReadAmazonOffer()?.price;
-    if(!price || !Number.isFinite(price))throw new Error("O preço principal não está disponível na página.");
+    if(priceOptional && (!price || !Number.isFinite(price)))price=null;
+    else if(!price || !Number.isFinite(price))throw new Error("O preço principal não está disponível na página.");
     const specs=[];const seen=new Set();
     document.querySelectorAll("#productDetails_techSpec_section_1 tr, #productDetails_techSpec_section_2 tr, #productDetails_detailBullets_sections1 tr, #productOverview_feature_div tr").forEach(row=>{
       const cells=row.querySelectorAll("th,td");const label=cells[0]?.textContent.trim();const value=cells[1]?.textContent.trim();

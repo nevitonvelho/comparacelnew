@@ -12,10 +12,10 @@ const product = { id: 'teste', name: 'Produto teste', brand: 'Marca', category: 
 test('structured offers only use available offers with known positive prices and never fake ratings', () => {
   assert.equal(productSchema(product).offers, undefined);
   const result = productSchema({ ...product, offers: [
-    { available: true, price: 100, url: 'https://loja.example/um', store: 'Uma' },
-    { available: true, price: 200, url: 'https://loja.example/dois', store: 'Duas' },
-    { available: false, price: 1, url: 'https://loja.example/tres' },
-    { available: true, price: null, url: 'https://loja.example/quatro' },
+    { available: true, price: 100, url: 'https://www.amazon.com.br/um', store: 'Uma' },
+    { available: true, price: 200, url: 'https://www.amazon.com.br/dois', store: 'Duas' },
+    { available: false, price: 1, url: 'https://www.amazon.com.br/tres' },
+    { available: true, price: null, url: 'https://www.amazon.com.br/quatro' },
   ] });
   assert.equal(result.offers.offerCount, 2);
   assert.equal(result.offers.lowPrice, 100);
@@ -49,14 +49,14 @@ test('product schema uses only unambiguous GTINs with valid check digits from ex
 });
 
 test('family pages do not identify multiple variants as one GTIN or aggregate offer', () => {
-  const result = productSchema({ ...product, familyGrouped: true, specs: [{ name: 'EAN', display: '4006381333931' }], offers: [{ available: true, price: 100, url: 'https://store.example/item', store: 'Loja' }] });
+  const result = productSchema({ ...product, familyGrouped: true, specs: [{ name: 'EAN', display: '4006381333931' }], offers: [{ available: true, price: 100, url: 'https://www.amazon.com.br/item', store: 'Loja' }] });
   assert.equal(result.gtin13, undefined);
   assert.equal(result.offers, undefined);
 });
 
 test('structured offers reject nonfinite prices and nonweb destinations', () => {
   const result = productSchema({ ...product, offers: [
-    { available: true, price: Infinity, url: 'https://store.example/item' },
+    { available: true, price: Infinity, url: 'https://www.amazon.com.br/item' },
     { available: true, price: 100, url: 'javascript:alert(1)' },
   ] });
   assert.equal(result.offers, undefined);

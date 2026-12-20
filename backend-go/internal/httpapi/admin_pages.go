@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"net/url"
+	"regexp"
 	"strconv"
 	"unicode/utf8"
 
@@ -11,6 +12,8 @@ import (
 	"comparacel/backend/internal/identity"
 	"github.com/gin-gonic/gin"
 )
+
+var appAsset = regexp.MustCompile(`^(app|c)-[A-Za-z0-9_-]+\.js$`)
 
 func (s *Server) adminPage(c *gin.Context) adminui.Page {
 	state := c.MustGet("adminSession").(*identity.Session)
@@ -51,6 +54,8 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 		page.Stats = stats
 		s.renderAdmin(c, "dashboard", page)
 	})
+	// Asked when a panel tab becomes visible again: 204 while signed in, else 401.
+	get(r, "/painel/sessao", s.adminGuard(sessions, ""), func(c *gin.Context) { c.Status(204) })
 	get(r, "/painel/", s.adminGuard(sessions, ""), func(c *gin.Context) { c.Redirect(302, "/painel") })
 	get(r, "/painel/produtos", s.adminGuard(sessions, "products.view"), func(c *gin.Context) {
 		page := s.adminPage(c)
@@ -85,14 +90,7 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 			s.failure(c, e)
 			return
 		}
-		path := page.Base + "/produtos"
-		if raw := c.Request.URL.RawQuery; raw != "" {
-			path += "?" + raw
-		}
-		paging := paginateSized(nil, int(total), number, 25, path)
-		previous, _ := paging["prev_page_url"].(string)
-		next, _ := paging["next_page_url"].(string)
-		page.Products = adminui.Products{Rows: rows, Query: query, Status: status, Category: category, Specs: specs, Total: total, Page: number, Last: paging["last_page"].(int), Previous: previous, Next: next}
+		page.Products = &adminui.Products{Rows: rows, Query: query, Status: status, Category: category, Specs: specs, Total: total, Page: number}
 		s.renderAdmin(c, "products", page)
 	})
 	for _, module := range adminui.Modules {
@@ -130,7 +128,6 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 		render := func(c *gin.Context) {
 			page := s.adminPage(c)
 			page.Module = kind
-			page.BlogEditor = kind == "blog"
 			page.Slug = c.Param("slug")
 			page.Title = "Novo artigo"
 			if kind == "stories" {
@@ -185,21 +182,24 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 			s.failure(c, e)
 			return
 		}
-		page.EditorJSON, e = adminui.ScriptJSON(map[string]any{"product": editable, "stores": stores, "mergedInto": merged})
-		if e != nil {
-			s.failure(c, e)
-			return
-		}
+		page.Editor = map[string]any{"product": editable, "stores": stores, "mergedInto": merged}
 		s.renderAdmin(c, "product", page)
 	}
 	get(r, "/painel/produtos/novo", s.adminGuard(sessions, "products.create"), product)
 	get(r, "/painel/produtos/:id", s.adminGuard(sessions, "products.view"), product)
-	get(r, "/painel/assets/admin.js", s.adminGuard(sessions, ""), func(c *gin.Context) {
-		raw, e := adminui.Assets.ReadFile("assets/admin.js")
-		if e != nil {
-			s.failure(c, e)
+	// Compiled app. Names carry a content hash, so a release never reuses one.
+	get(r, "/painel/assets/app/:asset", s.adminGuard(sessions, ""), func(c *gin.Context) {
+		asset := c.Param("asset")
+		if !appAsset.MatchString(asset) {
+			c.Status(404)
 			return
 		}
+		raw, e := adminui.Assets.ReadFile("assets/app/" + asset)
+		if e != nil {
+			c.Status(404)
+			return
+		}
+		c.Header("Cache-Control", "private, max-age=31536000, immutable")
 		c.Data(200, "application/javascript", raw)
 	})
 	get(r, "/painel/assets/blog-editor/:asset", s.adminGuard(sessions, "blog.manage"), func(c *gin.Context) {

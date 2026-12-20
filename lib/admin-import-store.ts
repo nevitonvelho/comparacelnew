@@ -22,7 +22,7 @@ export async function findImportProduct(db: Firestore, source: ImportSource, col
   return adminProductFromData(product.id,product.data()!);
 }
 export type ExtensionUpdateMode = "import" | "price" | "full" | "offer" | "unavailable";
-export function mergeImportedProduct(collected: CollectedProduct, existing: AdminProduct | null, category: string, brandId: string, storeId: string, imageUrl: string, mode: ExtensionUpdateMode = "import", refreshAffiliate = false, refreshSpecs = false): AdminProduct {
+export function mergeImportedProduct(collected: CollectedProduct, existing: AdminProduct | null, category: string, brandId: string, storeId: string, imageUrl: string, mode: ExtensionUpdateMode = "import", refreshAffiliate = false, refreshSpecs = false, refreshImage = false): AdminProduct {
   // An announcement is an offer; a marketplace can have many announcements.
   const previousOffer = existing?.offers.find(offer => offer.storeId === storeId && (
     offer.externalId === collected.externalId || offer.url === collected.buyUrl ||
@@ -46,7 +46,7 @@ export function mergeImportedProduct(collected: CollectedProduct, existing: Admi
       if(index>=0)specs[index]={...spec,group:specs[index].group,order:specs[index].order,higherIsBetter:specs[index].higherIsBetter};
       else if(specs.length<200)specs.push({...spec,order:specs.length});
     }
-    return {...existing, specs, offers: [...existing.offers.filter(offer => offer.id !== offerId), offer]};
+    return {...existing, specs, ...(refreshImage && imageUrl ? {imageUrl} : {}), offers: [...existing.offers.filter(offer => offer.id !== offerId), offer]};
   }
   const specs = [...(existing?.specs ?? [])];
   for (const spec of collected.specs) if (!specs.some(item => item.group === spec.group && item.slug === spec.slug) && specs.length < 200) specs.push({ ...spec, order: specs.length });
@@ -58,12 +58,14 @@ export function mergeImportedProduct(collected: CollectedProduct, existing: Admi
   const refreshed = mode === "full" ? {name: collected.name, description: collected.description || existing?.description || "", brandId, imageUrl: imageUrl || existing?.imageUrl || ""} : {};
   return { id: existing?.id ?? collected.catalogProductId ?? `${slugify(collected.name).slice(0, 180).replace(/-$/, "")}-${collected.externalId.toLowerCase()}`, revision: existing?.revision ?? 0, name: existing?.name ?? collected.name, description: existing?.description || collected.description, brandId: existing?.brandId || brandId, category: existing?.category ?? category, imageUrl: existing?.imageUrl || imageUrl, isActive: existing?.isActive ?? false, overallScore: existing?.overallScore ?? 0, metaTitle: existing?.metaTitle ?? "", metaDescription: existing?.metaDescription ?? "", specs, offers: [...(existing?.offers.filter(item => item.id !== offerId) ?? []), offer], highlights: existing?.highlights.length ? existing.highlights : collected.highlights ?? [], ...refreshed };
 }
-export async function persistImportedProduct(db: Firestore, actor: { uid: string; email?: string }, source: ImportSource, collected: CollectedProduct, existing: AdminProduct | null, category: string, imageUrl: string, mode: ExtensionUpdateMode = "import", targetStoreId?: string, refreshAffiliate = false, refreshSpecs = false, publishNew = false, activation?: boolean) {
+export async function persistImportedProduct(db: Firestore, actor: { uid: string; email?: string }, source: ImportSource, collected: CollectedProduct, existing: AdminProduct | null, category: string, imageUrl: string, mode: ExtensionUpdateMode = "import", targetStoreId?: string, refreshAffiliate = false, refreshSpecs = false, publishNew = false, activation?: boolean, refreshImage = false) {
+  // A Magazine Luiza deixou de ser parceira em 07/12/2026: nenhuma importação recria a loja ou suas ofertas.
+  if (source === "magalu") throw new AdminError("A Magazine Luiza não faz mais parte das lojas parceiras. Esta oferta não foi importada.");
   if (targetStoreId && (!["price", "unavailable"].includes(mode) || !existing?.offers.some(offer => offer.storeId === targetStoreId))) throw new AdminError("Oferta do lote inválida.");
   const brandId = (mode !== "full" && existing?.brandId) || await ensureImportReference(db, actor, "brands", collected.brand);
-  const storeId = targetStoreId ?? await ensureImportReference(db, actor, "stores", source === "magalu" ? "Magazine Luiza" : source === "shopee" ? "Shopee" : source === "amazon" ? "Amazon" : "Mercado Livre");
+  const storeId = targetStoreId ?? await ensureImportReference(db, actor, "stores", source === "shopee" ? "Shopee" : source === "amazon" ? "Amazon" : "Mercado Livre");
   for(let attempt=0;;attempt++){
-    const input=mergeImportedProduct(collected,existing,category,brandId,storeId,imageUrl,mode,refreshAffiliate,refreshSpecs);
+    const input=mergeImportedProduct(collected,existing,category,brandId,storeId,imageUrl,mode,refreshAffiliate,refreshSpecs,refreshImage);
     if(publishNew && !existing)input.isActive=true;
     // An explicit choice from the extension wins over both defaults.
     if(typeof activation==="boolean")input.isActive=activation;

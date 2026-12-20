@@ -12,11 +12,13 @@ export async function startPreview({ production = false, authenticated = false, 
   const products = Array.from({length:30}, (_, index) => ({
     id: `phone-${index}`, name: `Celular Modelo ${String(index).padStart(2,'0')}`, brand: 'Marca', category: 'celulares', score: '8', price: index+100,
     imageUrl: '/brand/favicon.svg', label: '', specs: [{key:'tela',slug:'tela',name:'Tela',group:'Tela',order:1,display:'6 polegadas',number:6,higherIsBetter:true}], highlights: [],
-    offers: [{id:'offer',store:'Loja',url:'https://example.com/offer',price:index+100,available:true}],
+    offers: [{id:'offer',store:'Amazon',url:'https://www.amazon.com.br/dp/B000000000',price:index+100,available:true}],
   }));
   products[0].description='Confira as características deste modelo, compare preços entre lojas e escolha a oferta que atende à sua necessidade. Verifique a versão, a disponibilidade e as condições de pagamento antes de comprar.';
   products[0].specs.push({key:'ram',slug:'memoria-ram',name:'Memória RAM',group:'Memória',order:2,display:'8 GB de RAM',number:8,higherIsBetter:true},{key:'storage',slug:'armazenamento',name:'Armazenamento',group:'Memória',order:3,display:'128 GB',number:128,higherIsBetter:true},{key:'cor',slug:'cor',name:'Cor',group:'Design',order:4,display:'Azul',number:null,higherIsBetter:null});
-  products[0].offers=['Amazon','Mercado Livre','Magazine Luiza','KaBuM'].map((store,index)=>({id:'offer-'+index,store,url:'https://example.com/offer-'+index,price:100+index*12,available:true,priceCondition:index===0?'pix':'standard'}));
+  products[0].offers=['Amazon','Mercado Livre','Shopee'].map((store,index)=>({id:'offer-'+index,store,url:['https://www.amazon.com.br/dp/B000000000','https://produto.mercadolivre.com.br/MLB-1','https://shopee.com.br/product/1/1'][index],price:100+index*12,available:true,priceCondition:index===0?'pix':'standard'}));
+  products[0].seoLinks=[{path:'/produto/phone-1',label:'Notebook VAIO FE16 AMD Ryzen 5-5625U com 16 GB de memória, SSD de 512 GB, tela Full HD de 16 polegadas e teclado numérico'}];
+  products[1].name='Celular Modelo 01 com nome comercial muito comprido, 256 GB, 12 GB de RAM e câmera tripla';
   const histories={'phone-0':Array.from({length:8},(_,index)=>({date:new Date(Date.now()-(16-index*2)*86400000).toISOString(),price:[120,140,110,100,110,120,115,125][index],storeId:'offer-0'}))};
   const date = new Date(Date.now()-86400000).toISOString();
   const posts = Array.from({length:8},(_, index)=>({slug:`guia-${index}`,title:`Guia de compra ${index}`,description:`Descrição do guia ${index}`,category:'Celulares',coverUrl:'/brand/favicon.svg',coverAlt:'Capa do guia',author:'Comparacel',authorBio:'Equipe editorial',publishAt:date,updatedAt:date,introduction:'Como escolher seu modelo.',sections:[{heading:'Tela e bateria',body:'Confira as características antes de comprar.',productId:'phone-0'}],sources:[{label:'Fabricante',url:'https://example.com/fonte'}],productIds:['phone-0','phone-1']}));

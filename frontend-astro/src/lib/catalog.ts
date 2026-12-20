@@ -49,6 +49,8 @@ export function storeLogo(name: string) {
   if (/magalu|magazine luiza/.test(normalized)) return '/brand/magalu.svg';
   if (/shopee/.test(normalized)) return '/brand/shopee.svg';
   if (/gigantec/.test(normalized)) return '/brand/gigantec.svg';
+  if (/benoit/.test(normalized)) return '/brand/benoit.svg';
+  if (/\barno\b/.test(normalized)) return '/brand/arno.svg';
   return null;
 }
 

@@ -30,11 +30,12 @@ test('deduplica, ordena vendas e preço e identifica envio',()=>{
  assert.equal(core.shippingOrigin('Fabricado na China'),'unknown');
 });
 
-test('Magazine Luiza recognizes only the expected storefront affiliate for the captured product',()=>{
+test('Magazine Luiza is no longer a supported store: links are not recognized as products or affiliates',()=>{
  const url='https://www.magazinevoce.com.br/magazinecomparacel/geladeira/p/240733300/ed/ref2/?seller_id=magazineluiza';
- assert.equal(core.identity('magalu',url),'MAG240733300');
- assert.equal(core.affiliate('magalu',url,'MAG240733300'),true);
- for(const invalid of [url.replace('240733300','240733301'),url.replace('magazinecomparacel','magazineoutraconta'),url.replace('magazinevoce.com.br','magazinevoce.com.br.evil.test')])assert.equal(core.affiliate('magalu',invalid,'MAG240733300'),false);
+ assert.equal(core.identity('magalu',url),null);
+ assert.equal(core.affiliate('magalu',url,'MAG240733300'),false);
+ assert.equal('magaluAffiliate' in core,false);
+ assert.equal('magaluProductUrl' in core,false);
 });
 
 test('restored searches keep only two distinct candidates for Amazon and Mercado Livre, removing restored Magalu candidates',async()=>{
@@ -50,14 +51,11 @@ test('restored searches keep only two distinct candidates for Amazon and Mercado
 
 test('all stores search the complete catalogue title, including punctuation and model suffix',()=>{
  const tv={product_name:'Philips, Smart TV, 32 HD, 32PHG6910/78, HDR10, HDMI, USB, Dolby Audio, Wi-Fi',brand_name:'Philips',specs:[{name:'Modelo',value:'32PHG6910/78'}]};
- for(const store of ['amazon','mercado-livre','magalu']){
+ for(const store of ['amazon','mercado-livre']){
   assert.equal(core.searchTerms(tv,store),tv.product_name);
   assert.equal(core.searchTerms(tv,store,true),tv.product_name,'no shortened alternative query');
  }
  assert.equal(new URL(core.searchUrl(tv,'amazon')).searchParams.get('k'),tv.product_name);
- const magalu=new URL(core.searchUrl(tv,'magalu')).pathname.split('/busca/')[1].replace(/\/$/,'');
- assert.equal(magalu.split('+').map(decodeURIComponent).join(' '),tv.product_name);
- assert.equal(new URL(core.searchUrl(tv,'magalu',true)).hostname,'www.magazineluiza.com.br');
  assert.equal(core.searchTerms({name:'Cafeteira TRES Passione Preta 127V'}),'Cafeteira TRES Passione Preta 127V');
 });
 
@@ -148,16 +146,6 @@ test('single-link queue includes KaBuM and preserves existing affiliate stores',
  assert.deepEqual(Array.from(core.missingAffiliateStores(one)),['mercado-livre']);
  assert.deepEqual(Array.from(core.missingAffiliateStores(kabum)),['mercado-livre','amazon']);
  assert.equal(core.affiliateCoverage({...one,links:[...one.links,...one.links]}).affiliates,1,'duplicate rows do not count twice');
-});
-
-test('official Magalu fallback retains product, seller and owned storefront affiliation',()=>{
- const official='https://www.magazineluiza.com.br/geladeira-midea/p/240733300/ed/ref2/?seller_id=lojaparceira';
- const affiliate=core.magaluAffiliate(official);
- assert.equal(affiliate,'https://www.magazinevoce.com.br/magazinecomparacel/geladeira-midea/p/240733300/ed/ref2/?seller_id=lojaparceira');
- assert.equal(core.magaluProductUrl(affiliate),official);
- assert.equal(core.identity('magalu',affiliate),core.identity('magalu',official));
- assert.equal(core.magaluAffiliate(official.replace('magazineluiza.com.br','evil.example')),null);
- assert.equal(core.magaluAffiliate(affiliate.replace('magazinecomparacel','magazineoutraconta')),null);
 });
 
 test('automatic candidate analysis accepts different wording and missing fields before server validation',()=>{
@@ -271,13 +259,6 @@ test('reuses search results with different wording without attaching them to the
  assert.equal(core.offerFamilyCandidate(candidates[0].title,target),false);
  assert.equal(core.nextAutomaticCandidates(items,target,candidates.map(c=>core.identity(c.marketplace,c.url)),true).length,0);
 });
-test('Magalu empty searches can retry a shorter title on the official site',()=>{
- const target={product_name:'Apple Watch Ultra 2 GPS + Cellular, Caixa Natural de Titânio 49mm Pulseira Oceano'};
- const url=new URL(core.searchUrl(target,'magalu',true,true));
- assert.equal(url.hostname,'www.magazineluiza.com.br');
- assert.equal(decodeURIComponent(url.pathname),'/busca/Apple+Watch+Ultra+2+GPS+Cellular/');
-});
-
 test('accessories and non-new listings naming the model are never the catalog product',()=>{
  const target={product_name:'Smartphone Samsung Galaxy S24 Ultra 256GB Preto',brand_name:'Samsung'};
  for(const title of ['Kit Capa + Película Samsung Galaxy S24 Ultra','Capinha Silicone Galaxy S24 Ultra Preta','Samsung Galaxy S24 Ultra 256GB Preto Vitrine','Samsung Galaxy S24 Ultra 256GB Recondicionado'])

@@ -8,6 +8,8 @@ import { AdminError } from "@/lib/admin-model";
 import { getAdminDatabase } from "@/lib/firebase/admin";
 import { parseImportLine, type ImportEntry } from "@/lib/admin-import-model";
 import { fetchAmazonProduct } from "@/lib/admin-import-amazon";
+import { fetchAmazonBuyingOptions } from "@/lib/amazon-buying-options";
+import { amazonApiConfigured, fetchAmazonApiPrice, keepAmazonPixPrice } from "@/lib/amazon-creators";
 import { fetchMercadoApiProduct } from "@/lib/admin-import-mercado-api";
 import { getMercadoToken } from "@/lib/mercado-token";
 import { saveRefreshedPrice } from "@/lib/admin-price-update";
@@ -47,7 +49,12 @@ export async function POST(request:ServerRequest,{params}:{params:Promise<{id:st
     }
     sourceGuard=db.doc(`adminPriceSourceStatus/${source}-${source==="mercadolivre"?"api":"http"}`);
     const sourceStatus=(await sourceGuard.get()).data();
-    if(Number(sourceStatus?.blockedUntil)>Date.now())return ServerResponse.json({changed:false,skipped:true,blocked:true,attempts:0,message:`${source==="amazon"?"Amazon":"Mercado Livre"}: consultas temporariamente suspensas após bloqueio de acesso. Tente depois de ${new Intl.DateTimeFormat("pt-BR",{timeStyle:"short",timeZone:"America/Bahia"}).format(Number(sourceStatus!.blockedUntil))}. Último preço preservado.`},{headers:adminHeaders});
+    // The page guard does not apply to the official API, only to reading the product page.
+    const pageBlocked=Number(sourceStatus?.blockedUntil)>Date.now();
+    const asin=source==="amazon"?[entry.externalId,external.toUpperCase()].find(value=>/^[A-Z0-9]{10}$/.test(value)) ?? "":"";
+    const useAmazonApi=Boolean(asin) && amazonApiConfigured();
+    const blockedResponse=()=>ServerResponse.json({changed:false,skipped:true,blocked:true,attempts:0,message:`${source==="amazon"?"Amazon":"Mercado Livre"}: consultas temporariamente suspensas após bloqueio de acesso. Tente depois de ${new Intl.DateTimeFormat("pt-BR",{timeStyle:"short",timeZone:"America/Bahia"}).format(Number(sourceStatus!.blockedUntil))}. Último preço preservado.`},{headers:adminHeaders});
+    if(pageBlocked && !useAmazonApi)return blockedResponse();
     const lease=randomUUID();const budget=db.doc("adminPriceBudgets/global");
     await db.runTransaction(async tx=>{
       const old=(await tx.get(budget)).data() ?? {};const now=Date.now();
@@ -82,7 +89,21 @@ export async function POST(request:ServerRequest,{params}:{params:Promise<{id:st
           if(sourceAccessBlocked(sourceWarning))await browserGuard.set({blockedUntil:Date.now()+PRICE_SOURCE_COOLDOWN_MS,message:sourceWarning}).catch(()=>{});
         }
       }
-    } else {const collected=await fetchAmazonProduct(entry);price=collected.price;attempts=collected.attempts ?? 1;}
+    } else {
+      if(useAmazonApi) {
+        try {const result=await fetchAmazonApiPrice(asin);price=result.price===null?null:keepAmazonPixPrice(result.price,offer.priceCents ?? null);sourceWarning=price!==null?" Fonte: API da Amazon.":` API da Amazon: ${result.reason}; conferido na página.`;}
+        catch(error){sourceWarning=` API da Amazon: ${error instanceof AdminError?error.message:"falha na consulta"}; conferido na página.`;}
+      }
+      if(price===null) {
+        if(pageBlocked)return blockedResponse();
+        // Sellers without a featured offer do not appear in the main price of the page.
+        const options=asin?await fetchAmazonBuyingOptions(asin).catch(()=>null):null;
+        if(options?.price){price=keepAmazonPixPrice(options.price,offer.priceCents ?? null);sourceWarning=" Fonte: opções de compra da Amazon.";}
+      }
+      if(price===null) {
+        const collected=await fetchAmazonProduct(entry);price=collected.price;attempts=(useAmazonApi?1:0)+(collected.attempts ?? 1);
+      }
+    }
     const result=await saveRefreshedPrice(db,actor,id,input.offerId,offer.url,price!,offer.priceCents ?? null,priceCondition);
     if(source==="mercadolivre" && price!==null)await writeMercadoPriceCache(db,entry,cacheSource,price,priceCondition,Date.now()).catch(()=>{});
     if(result.changed)invalidateServerCatalog();

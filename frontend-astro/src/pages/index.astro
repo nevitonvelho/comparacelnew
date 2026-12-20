@@ -1,16 +1,16 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import PageLoadingShell from '../components/PageLoadingShell.astro';
-import Header from '../components/svelte/Header.svelte';
-import Home from '../components/svelte/Home.svelte';
-import SelectionDock from '../components/svelte/SelectionDock.svelte';
-import Footer from '../components/svelte/Footer.svelte';
-
-
-import { getHomeProducts, homeSelection, money, siteLink } from '../lib/catalog';
+import { Dock, Footer, Header } from '../ui/Shell';
+import { Categories, Featured, Gaps, GroupBanner, GroupStrip, Hero, Paths } from '../ui/Home';
+import { listingCard } from '../../../lib/catalog-listing';
+import { shortProductName } from '../../../lib/product-model';
+import { purchaseOffers } from '../../../lib/product-offers';
+import { getHomeProducts, homeSelection } from '../lib/catalog';
 import { getSettings } from '../lib/public-data';
+import { groupInvite } from '../lib/group-invite';
 import { pageCacheControl } from '../lib/cache-headers';
 
+const groupOpen = Boolean(groupInvite());
 let products = [] as Awaited<ReturnType<typeof getHomeProducts>>;
 let available = true;
 try { products = await getHomeProducts(); } catch { available = false; Astro.response.status = 503; Astro.response.headers.set('Retry-After', '60'); }
@@ -41,8 +41,6 @@ for (let offset = 0; pool.length < 72; offset++) {
 }
 const phones = featured.filter(p => p.category === 'celulares').slice(0, 2);
 const pair = phones.length === 2 ? phones : featured.filter(p => p.category === featured[0]?.category).slice(0, 2);
-const notebook = featured.find(p => p.category === 'notebooks');
-const headphones = featured.find(p => p.category === 'fones-de-ouvido');
 const categories = [
   // Appliance buyers are the main audience: their categories come first.
   { label: 'Geladeiras', icon: 'appliance', href: '/geladeiras', active: true },
@@ -71,8 +69,28 @@ const coverFor = (href: string) => {
   }
   return undefined;
 };
-const categoryTiles = categories.map((category, index) => ({ ...category, image: index === categories.length - 1 ? undefined : coverFor(category.href) }));
+const categoryTiles = categories.map((category, index) => ({ ...category, count: products.filter(p => '/' + p.category === category.href).length, image: index === categories.length - 1 ? undefined : coverFor(category.href) }));
+// Only what each card shows goes to the browser; full spec sheets stay on the server.
+const cards = pool.map(listingCard);
+const cheapest = [...cards].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+const hero = pair.map(p => ({ id: p.id, href: p.href, name: shortProductName(p.name, 44), imageUrl: p.imageUrl, price: p.price, store: p.bestOffer.store }));
+const pairHref = pair.length === 2 ? '/comparar/' + pair.map(p => p.slug).sort().join('-vs-') : '/comparar';
+// Same sheet, different stores. Grouped versions are left out (their prices may be for different
+// models) and so are gaps above 25%, which usually mean a wrong match rather than a bargain.
+const gapGroups = new Set<string>();
+const gaps = products.filter(p => !p.familyGrouped).flatMap(product => {
+  const perStore = purchaseOffers(product).filter((offer, i, all) => offer.price != null && i === all.findIndex(other => other.store === offer.store)).slice(0, 3);
+  if (perStore.length < 2) return [];
+  const last = perStore[perStore.length - 1].price!, saving = Math.round((last - perStore[0].price!) * 100) / 100;
+  return saving >= 50 && saving / last <= .25 ? [{ card: listingCard(product), offers: perStore.map(o => ({ id: o.id, store: o.store, price: o.price! })), saving }] : [];
+}).sort((a, b) => b.saving - a.saving).filter(gap => !gapGroups.has(gap.card.category) && gapGroups.add(gap.card.category)).slice(0, 6);
 const listData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: pool.slice(0,24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: p.href, name: p.name })) }).replaceAll('<', '\\u003c');
 ---
 <Layout title="Comparacel — compare preços e escolha sua próxima compra" description="Compare preços de geladeiras, fogões, máquinas de lavar, TVs e celulares. Veja ofertas de várias lojas e compare fichas técnicas lado a lado.">
-<Header client:load /><PageLoadingShell /><Home client:load {featured} {pool} {pair} {notebook} {headphones} categories={categoryTiles} {available} /><Footer /><SelectionDock client:load /><script type="application/ld+json" set:html={listData} /></Layout>
+<Header client:load /><main id="conteudo"><Hero pair={hero} pairHref={pairHref} total={products.length} /><Categories categories={categoryTiles} />{groupOpen && <GroupStrip />}<Gaps client:visible gaps={gaps} /><Featured client:visible featured={cards} cheapest={cheapest} {available} />{groupOpen && <GroupBanner />}<Paths /></main><Footer /><Dock client:load /><script type="application/ld+json" set:html={listData} /></Layout>
+<script>
+  const target = window as Window & { dataLayer?: Record<string, unknown>[] };
+  for (const link of document.querySelectorAll<HTMLElement>('[data-group-promo]')) link.addEventListener('click', () => {
+    (target.dataLayer ??= []).push({ event: 'saiba_mais_grupo', posicao: link.dataset.groupPromo });
+  });
+</script>

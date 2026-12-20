@@ -33,7 +33,7 @@ test('cover sends the photo of the highest active affiliate offer as an OpenAI i
  const originalFetch=globalThis.fetch,key=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY='fixture-key';
  const photo=await sharp({create:{width:120,height:180,channels:3,background:'#15a366'}}).png().toBuffer();
  const expensive='https://api.comparacel.com.br/api/v1/media/'+'a'.repeat(64);
- const offer=(id,price,available=true)=>({id,price,available,url:'https://example.org/affiliate/'+id,store:'Loja'});
+ const offer=(id,price,available=true)=>({id,price,available,url:'https://www.amazon.com.br/affiliate/'+id,store:'Loja'});
  globalThis.coverProducts=[{id:'a',name:'Ar-condicionado Split A',imageUrl:expensive,offers:[offer('cheap',100),offer('highest',500),offer('unavailable',1000,false)]},{id:'b',name:'Produto B',imageUrl:'https://api.comparacel.com.br/api/v1/media/'+'b'.repeat(64),offers:[offer('other',400)]}];
  let downloads=0,generations=0;
  globalThis.fetch=async(url,options)=>{
@@ -49,7 +49,7 @@ test('cover sends the photo of the highest active affiliate offer as an OpenAI i
 test('cover rejects invalid selection or missing/untrusted reference images before paid generation',async()=>{
  const originalFetch=globalThis.fetch,key=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY='fixture-key';let calls=0;globalThis.fetch=async()=>{calls++;throw new Error('No calls expected');};
  try{
-  for(const [ids,products]of [[['../private'],[]],[['a'],[{id:'a',name:'A',imageUrl:null,offers:[{id:'a',price:100,available:true,url:'https://example.org/aff'}]}]],[['a'],[{id:'a',name:'A',imageUrl:'http://127.0.0.1/private',offers:[{id:'a',price:100,available:true,url:'https://example.org/aff'}]}]]]){
+  for(const [ids,products]of [[['../private'],[]],[['a'],[{id:'a',name:'A',imageUrl:null,offers:[{id:'a',price:100,available:true,url:'https://www.amazon.com.br/aff'}]}]],[['a'],[{id:'a',name:'A',imageUrl:'http://127.0.0.1/private',offers:[{id:'a',price:100,available:true,url:'https://www.amazon.com.br/aff'}]}]]]){
    globalThis.coverProducts=products;const response=await POST(new Request('https://example.org/api/admin/blog/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'Guia',topic:'Produtos',productIds:ids})}));assert.equal(response.status,400);
   }
   assert.equal(calls,0);
@@ -61,7 +61,7 @@ test('explicit cover product overrides the highest-priced product and rejects st
  const originalFetch=globalThis.fetch,key=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY='fixture-key';
  const photo=await sharp({create:{width:80,height:80,channels:3,background:'#dddddd'}}).png().toBuffer();
  const image='https://api.comparacel.com.br/api/v1/media/'+'c'.repeat(64);
- const offer=(price)=>({id:'offer',price,available:true,url:'https://example.org/affiliate',store:'Loja'});
+ const offer=(price)=>({id:'offer',price,available:true,url:'https://www.amazon.com.br/affiliate',store:'Loja'});
  globalThis.coverProducts=[{id:'chosen',name:'Cafeteira escolhida',imageUrl:image,offers:[offer(100)]},{id:'expensive',name:'Mais caro',imageUrl:image+'invalid',offers:[offer(1000)]}];
  let calls=0;
  globalThis.fetch=async(url,options)=>{calls++;if(url===image)return new Response(photo,{headers:{'Content-Type':'image/png'}});assert.equal(url,'https://api.openai.com/v1/images/edits');assert.match(options.body.get('prompt'),/Cafeteira escolhida/);return Response.json({data:[{b64_json:photo.toString('base64')}]});};

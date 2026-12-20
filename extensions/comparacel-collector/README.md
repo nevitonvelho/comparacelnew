@@ -416,3 +416,29 @@ Um anúncio efetivamente vinculado pelo identificador continua identificado como
 A API de importação passa a publicar produtos novos com oferta válida na importação manual, além do fluxo automático. A publicação acontece no servidor e vale também para extensões anteriores conectadas ao site atualizado. A versão 1.13.4 atualiza o aviso do painel para refletir esse comportamento.
 
 O estado de publicação de produtos já cadastrados é preservado ao adicionar ofertas ou atualizar informações. Preço, categoria, link de afiliado e demais validações da importação continuam obrigatórios. A invalidação do catálogo é executada após salvar. Produtos antigos pendentes não são publicados em massa por essa mudança.
+
+## 1.16.0 — escolher o que atualizar e lote contínuo
+
+Em **Atualizar preços**, o bloco **O que atualizar?** define o que cada oferta grava além de preço e disponibilidade (sempre atualizados): **Ficha técnica**, **Imagem principal** e **Link de afiliado**. O padrão é somente preço: o afiliado, a ficha e a imagem cadastrados são mantidos. A escolha fica salva na extensão. Extensões antigas, que não enviam a escolha, continuam renovando a ficha técnica como antes.
+
+Com **Link de afiliado** marcado, uma falha ao gerar o link (botão de afiliados ausente, SiteStripe deslogado, tag diferente) não pausa mais o lote: o preço é salvo, o link anterior é mantido e a oferta aparece em **Repetir falhas de afiliado**.
+
+**Não pausar sozinho** (ligado por padrão): captcha, login, página que não carrega ou sequência de anúncios sem preço registram a falha e deixam só aquela loja descansando (5 min, dobrando até 1 h) enquanto as outras seguem. Falhas temporárias do site (429, 5xx, rede) são repetidas na mesma oferta com espera crescente. Chave inválida/sem permissão e servidor desatualizado continuam pausando.
+
+**Modo contínuo**: ao terminar a fila, repete uma vez as falhas temporárias, espera o intervalo escolhido e recarrega a fila começando pelos preços mais antigos. O histórico das últimas 30 rodadas fica no progresso salvo. A fila intercala as lojas para que o intervalo entre anúncios de uma mesma loja não atrase as demais. Enquanto o lote roda, a extensão pede ao sistema para não suspender o computador (a tela pode desligar). Anúncios do Mercado Livre com aviso de **Anúncio pausado/finalizado** são marcados como indisponíveis em vez de terem o preço antigo salvo.
+
+**Velocidade** (Execução): *Segura* mantém 7–15 s entre anúncios da mesma loja; *Rápida* (padrão) usa 2,5–5 s e já abre a próxima oferta em uma aba de fundo enquanto a atual é gravada; *Máxima* não espera entre anúncios. No modo só preço, o preço é lido assim que aparece, sem esperar anúncios e imagens da página terminarem de carregar. O servidor novo aceita gravações do lote a cada 1 s (antes 4 s). O contador mostra o tempo médio por oferta e a previsão de término.
+
+Publique também a API do site: imagem em lote e a escolha de não renovar a ficha dependem do servidor novo (`batchFields` em `?capabilities=1`).
+
+## 1.16.1 — Magazine Luiza removida
+
+A Magazine Luiza deixou de ser loja parceira em 07/12/2026. A extensão não pede mais acesso a `magazinevoce.com.br` nem a `magazineluiza.com.br`, não coleta páginas da Magalu e não oferece mais a loja na busca de ofertas, na automação nem na atualização em lote. Links da Magalu não são reconhecidos como produto ou afiliado. O servidor também recusa importações da Magalu. As menções nas seções anteriores descrevem versões antigas.
+
+## 1.17.0 — Nova identidade visual
+
+Telas refeitas com a marca de 2026-12 (Azul Profundo, Azul Vibrante, Verde Economia; Manrope nos títulos, Inter no texto). A coleta, a automação e o lote funcionam como na 1.16.1. A ação principal fica no topo de cada tela, as explicações longas foram para **Como funciona** e a versão exibida vem sempre do `manifest.json`. As cores ficam no início de `popup.css`; `listing.css` repete as que usa porque roda dentro das páginas das lojas.
+
+## 1.18.0 — Amazon pela API oficial
+
+O site atualiza os preços da Amazon a cada seis horas pela API oficial, então a extensão deixou de fazer isso: a Amazon saiu de **Atualizar preços** (uma fila antiga continua sem ela) e a automação não abre mais páginas da Amazon para conferir preço. A exceção são produtos desativados, cuja compatibilidade ainda é conferida antes de voltar à vitrine. Ao cadastrar, o servidor busca o preço na API (depois nas opções de compra) e monta o link com a tag `comparacel06-20`; o preço lido na página só vale se a Amazon não responder. O SiteStripe não é mais usado. A busca de ofertas que faltam continua incluindo a Amazon.

@@ -1,6 +1,6 @@
 # Operação do frontend Astro
 
-O frontend de produção usa `frontend-astro`, SSR com Astro e componentes Svelte, com daisyUI e fonte Manrope.
+O frontend de produção usa `frontend-astro`, SSR com Astro e componentes React com Ant Design.
 O backend Go, a base de dados e as sessões existentes são preservados.
 O código atual executa as APIs de `server/api` diretamente no Astro, por meio de
 `frontend-astro/src/lib/api-router.ts`, sem proxy para Next ou `API_SERVICE_URL`.

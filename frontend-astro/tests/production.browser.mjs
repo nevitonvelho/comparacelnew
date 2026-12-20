@@ -28,34 +28,29 @@ try {
       const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 120000 });
       assert.equal(response.status(), 200, path);
       console.log(JSON.stringify({ path, width, phase: 'loaded' }));
-      await page.waitForFunction(() => [...document.querySelectorAll('astro-island')].every(island => !island.hasAttribute('ssr')), null, { timeout: 30000 });
+      await page.waitForFunction(() => [...document.querySelectorAll('astro-island[client=load]')].every(island => !island.hasAttribute('ssr')), null, { timeout: 30000 });
       await page.locator('main h1').waitFor();
-      assert.equal(await page.locator('[data-page-loading-shell]').count(),1,path);
-      assert.equal(await page.locator('[data-page-loading-shell]').isVisible(),false,`${path}: initial skeleton must clear when content arrives`);
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 5000))]));
       await page.evaluate(() => scrollTo(0, 0));
       assert.equal(await page.locator('.site-header').count(),1,path);
       assert.equal(await page.locator('.site-footer').count(),1,path);
-      assert.equal(await page.locator('astro-island[renderer-url*=react]').count(),0,path);
-      assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily),/Plus Jakarta Sans/,path);
+      assert.match(await page.locator('body').evaluate(el => getComputedStyle(el).fontFamily),/Inter/,path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${path}: overflow at ${width}`);
       const logos = page.locator('.site-header img[src^="/brand/comparacel"], .site-footer img[src^="/brand/comparacel"]');
       assert.ok(await logos.count() >= 2, path);
       await logos.evaluateAll(images => images.forEach(img => { img.loading = 'eager'; }));
       await page.waitForFunction(() => [...document.querySelectorAll('.site-header img[src^="/brand/comparacel"], .site-footer img[src^="/brand/comparacel"]')].every(img => img.complete && img.naturalWidth > 0), null, { timeout: 15000 });
       for (const logo of await logos.all()) {
-        assert.match(await logo.getAttribute('src'), /^\/brand\/comparacel-logo(-light)?\.png$/, path);
+        assert.match(await logo.getAttribute('src'), /^\/brand\/comparacel-horizontal-(claro|escuro)\.svg$/, path);
         assert.ok(await logo.evaluate(img => img.naturalWidth > 0));
-        assert.equal(await logo.evaluate(img => getComputedStyle(img).objectFit), 'contain');
       }
       if (path !== '/minha-conta') assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'index, follow', path);
       assert.equal(response.headers()['x-robots-tag']?.includes('noindex') || false, false);
       await page.evaluate(() => scrollTo(0, 0));
       if (path === '/') {
-        const login = page.locator('.account-login');
-        await page.waitForFunction(() => document.querySelector('.account-login:not(:disabled)'));
-        assert.equal(await login.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(255, 255, 255)');
-        await page.locator('.site-footer').scrollIntoViewIfNeeded();
+        assert.equal(await page.getByRole('button', { name: 'Entrar com Google' }).count(), 1);
+        await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(resolve => setTimeout(resolve, 60)); } });
+        await page.evaluate(() => document.querySelectorAll('main img').forEach(img => { img.loading = 'eager'; }));
         await page.waitForFunction(() => [...document.querySelectorAll('main img')].filter(img => img.getBoundingClientRect().width > 0).every(img => img.complete && img.naturalWidth > 0), null, { timeout: 20000 });
         const images = await page.locator('main img:visible').evaluateAll(images => images.map(img => ({ src: img.src, loaded: img.complete && img.naturalWidth > 0 })));
         imageChecks.push({ width, images: images.length, loaded: images.filter(image => image.loaded).length });

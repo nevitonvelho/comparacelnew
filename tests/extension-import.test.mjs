@@ -148,9 +148,10 @@ const routeDependencies={
   '@/lib/admin-import-store': url('export const findImportProduct=async()=>null;export const persistImportedProduct=async(...args)=>globalThis.extensionRoute.persist(...args);'),
   '@/lib/admin-import-fetch': url('export const fetchImportResource=async()=>{throw new Error("Unexpected image fetch")};'),
   '@/lib/admin-image': url('export const inspectAdminImage=async()=>{};'),
-  '@/lib/server-catalog': url('export const invalidateServerCatalog=()=>{};export const getServerProducts=async()=>[];'),
+  '@/lib/server-catalog': url('export const invalidateServerCatalog=()=>{globalThis.catalogInvalidations=(globalThis.catalogInvalidations||0)+1;};export const invalidateServerCatalogSoon=()=>{globalThis.deferredInvalidations=(globalThis.deferredInvalidations||0)+1;};export const getServerProducts=async()=>[];'),
   '@/lib/admin-store': productStubUrl,
   '@/lib/extension-products': extensionProductsUrl,
+  '@/lib/amazon-current-price': url('export const amazonAffiliateUrl=asin=>"https://www.amazon.com.br/dp/"+asin+"?tag=comparacel06-20";export const currentAmazonPrice=async(asin,collected,stored)=>{if(globalThis.amazonNow)return globalThis.amazonNow(asin,collected,stored);if(collected===null)throw Object.assign(new Error("sem preço"),{status:409});return collected;};'),
   '@/lib/server-cache': url('export const revalidatePath=()=>{};'),
 };
 let routeSource=compile(await readFile('server/api/extension/import/route.ts','utf8'));
@@ -268,7 +269,7 @@ test('indisponibilidade sem preço preserva afiliado, último preço e outras lo
   assert.equal(records.lavadora.offers[1].available,true);
   assert.equal(records.lavadora.isActive,true);
   const invalid=await sendExtension({capture:unavailable,mode:'price',productId:'lavadora'});
-  assert.equal(invalid.status,400);
+  assert.notEqual(invalid.status,200);assert.equal(records.lavadora.offers[0].price,100);
   const restored=await sendExtension({capture:{...unavailable,price:105},mode:'price',productId:'lavadora'});
   assert.equal(restored.status,200);
   assert.equal(records.lavadora.offers[0].available,true);
@@ -447,6 +448,34 @@ test('Amazon batch persists the new full affiliate URL and returns it to the ext
  assert.equal((await response.json()).product.offers[0].url,affiliateUrl);
 });
 
+test('batch price update refreshes only the chosen fields and keeps the affiliate link',async()=>{
+ const {record,records}=routeFixture();
+ const persist=extensionRoute.persist;const calls=[];
+ extensionRoute.persist=async(...args)=>{calls.push({image:args[6],refreshAffiliate:args[9],refreshSpecs:args[10],refreshImage:args[13]});return persist(...args);};
+ const body={mode:'price',batch:true,productId:record.id,storeId:'amazon',offerUrl:record.offers[0].url,expectedIdentity:'B012345678',capture:{...capture,source:'amazon',pageUrl:'https://www.amazon.com.br/dp/B012345678',price:99}};
+ const before={now:globalThis.catalogInvalidations||0,later:globalThis.deferredInvalidations||0};
+ assert.equal((await sendExtension({...body,fields:{specs:false,image:false}})).status,200);
+ // A batch price write must not clear the whole site cache on every offer.
+ assert.equal(globalThis.catalogInvalidations||0,before.now);
+ assert.equal(globalThis.deferredInvalidations,before.later+1);
+ assert.deepEqual(calls[0],{image:'',refreshAffiliate:false,refreshSpecs:false,refreshImage:false});
+ assert.equal(records.lavadora.offers[0].url,'https://amzn.to/owner');
+ assert.equal(records.lavadora.offers[0].price,99);
+ assert.equal((await sendExtension({...body,fields:{specs:true}})).status,200);
+ assert.equal(calls[1].refreshSpecs,true);
+ // Extensions that do not send a choice keep the previous behavior.
+ assert.equal((await sendExtension(body)).status,200);
+ assert.equal(calls[2].refreshSpecs,true);
+});
+
+test('batch price update replaces the image only when one was imported',()=>{
+ const product={id:'p',name:'P',imageUrl:'https://old/img.png',specs:[],offers:[{id:'o',storeId:'amazon',externalId:'B012345678',url:'https://amzn.to/x',price:10,available:true}],highlights:[]};
+ const collected={externalId:'B012345678',buyUrl:'https://www.amazon.com.br/dp/B012345678',price:9,name:'P',specs:[]};
+ assert.equal(mergeImportedProduct(collected,product,'c','b','amazon','','price').imageUrl,'https://old/img.png');
+ assert.equal(mergeImportedProduct(collected,product,'c','b','amazon','https://new/img.png','price').imageUrl,'https://old/img.png');
+ assert.equal(mergeImportedProduct(collected,product,'c','b','amazon','https://new/img.png','price',false,false,true).imageUrl,'https://new/img.png');
+});
+
 test('Amazon batch refuses an old tracking tag before saving',async()=>{
  const {record,records}=routeFixture();
  const response=await sendExtension({mode:'price',batch:true,productId:record.id,storeId:'amazon',offerUrl:record.offers[0].url,expectedIdentity:'B012345678',affiliateUrl:'https://www.amazon.com.br/dp/B012345678?tag=comparacel-20',capture:{...capture,source:'amazon',pageUrl:'https://www.amazon.com.br/dp/B012345678',price:105}});
@@ -471,7 +500,7 @@ test('extension API advertises batch affiliate refresh before the extension star
  routeFixture();
  const response=await extensionGet({urlInfo:new URL('https://comparacel.com.br/api/extension/import?capabilities=1')});
  assert.equal(response.status,200);
- assert.deepEqual((await response.json()).capabilities,{batchAffiliateRefresh:true,amazonAffiliateTag:'comparacel06-20'});
+ assert.deepEqual((await response.json()).capabilities,{batchAffiliateRefresh:true,batchFields:true,batchMinIntervalMs:1000,amazonAffiliateTag:'comparacel06-20'});
 });
 
 const magaluPage='https://www.magazinevoce.com.br/magazinecomparacel/geladeira-refrigerador-midea-frost-free-duplex-inox-394l-mdrt533evd462/p/240733300/ed/ref2/?seller_id=magazineluiza';
@@ -579,4 +608,19 @@ test('generic words and shared measures never match products of another catalog 
  assert.ok(extensionProductSimilarity('Air Cooler Rise Mode Storm 8 ARGB Preto 120mm',product,context)>0);
  assert.equal(extensionProductSimilarity('Air Cooler Rise Mode Storm 8 ARGB Preto 140mm',product,context),0,'different fan size');
  assert.ok(extensionProductSimilarity('Air Cooler Storm 8 Rise Mode compatível AMD Intel 120mm Preto',product,context)>0,'compatibility brands later in the title are ignored');
+});
+
+test('Amazon registration without price or link uses the API price and this site tag',async t=>{
+ const {records}=routeFixture();const calls=[];t.after(()=>{delete globalThis.amazonNow;});
+ globalThis.amazonNow=async(...args)=>{calls.push(args);return 1654.44;};
+ const amazon={...capture,source:'amazon',condition:'standard',price:null,pageUrl:'https://www.amazon.com.br/dp/B0FXHPGH6Y'};
+ const response=await sendExtension({capture:amazon,mode:'offer',productId:'lavadora',affiliateUrl:''});
+ assert.equal(response.status,200);
+ const offer=records.lavadora.offers.find(item=>item.externalId==='B0FXHPGH6Y');
+ assert.deepEqual([offer.price,offer.url],[1654.44,'https://www.amazon.com.br/dp/B0FXHPGH6Y?tag=comparacel06-20']);
+ await sendExtension({capture:{...amazon,price:90,pageUrl:'https://www.amazon.com.br/dp/B012345678'},mode:'price',productId:'lavadora'});
+ assert.deepEqual(calls,[['B0FXHPGH6Y',null,null],['B012345678',90,10000]]);
+ assert.equal(records.lavadora.offers.find(item=>item.externalId==='B012345678').url,'https://amzn.to/owner');
+ const refused=await sendExtension({capture:{...capture,price:null},mode:'offer',productId:'lavadora',affiliateUrl:'https://meli.la/x'});
+ assert.equal(refused.status,400);
 });

@@ -18,10 +18,10 @@ globalThis.comparacelReadSearch = function (marketplace) {
 
  const pageErrorText=(document.body?.innerText || document.body?.textContent || '').slice(0,12000);
  if(/writableEnded|internal server error|500\s*[-–:]?\s*(?:server|internal|cannot)/i.test(pageErrorText) || (/^\s*500\s*$/.test(document.querySelector('h1')?.textContent || '') && pageErrorText.length<2000)){
-  const error=new Error('A página da Magazine Luiza retornou erro 500. A loja não carregou a busca ou o produto.');error.code='STORE_SERVER_ERROR';throw error;
+  const error=new Error('A página da loja retornou erro 500. A loja não carregou a busca ou o produto.');error.code='STORE_SERVER_ERROR';throw error;
  }
- const isAmazon=marketplace==='amazon', isMagalu=marketplace==='magalu';
- if(!(isMagalu?['www.magazinevoce.com.br','magazinevoce.com.br','www.magazineluiza.com.br','magazineluiza.com.br']:isAmazon?['www.amazon.com.br','amazon.com.br']:['lista.mercadolivre.com.br','www.mercadolivre.com.br','mercadolivre.com.br']).includes(location.hostname))throw new Error('A busca abriu fora da loja esperada.');
+ const isAmazon=marketplace==='amazon';
+ if(!(isAmazon?['www.amazon.com.br','amazon.com.br']:['lista.mercadolivre.com.br','www.mercadolivre.com.br','mercadolivre.com.br']).includes(location.hostname))throw new Error('A busca abriu fora da loja esperada.');
  const diagnostic={version:'1.13.1',marketplace,hostname:location.hostname,path:location.pathname.slice(0,160),readyState:document.readyState,visibility:document.visibilityState,pageTitle:String(document.title || '').slice(0,160),totalLinks:0,frames:document.querySelectorAll('iframe').length,textLength:document.body?.textContent?.length || 0,roots:1,cards:0,titles:0,links:0,fallbackLinks:0,accepted:0,rejected:[]};
  globalThis.comparacelSearchDiagnostics=diagnostic;
  const roots=[document];
@@ -30,7 +30,7 @@ globalThis.comparacelReadSearch = function (marketplace) {
  diagnostic.roots=roots.length;
  const queryAll=selector=>roots.flatMap(root=>[...root.querySelectorAll(selector)]);
  const allLinks=queryAll('a[href]');diagnostic.totalLinks=allLinks.length;
- const cards=new Set(queryAll(isMagalu?'[data-testid="product-card-container"], [data-testid="product-card"]':isAmazon?'[data-component-type="s-search-result"][data-asin]':'.ui-search-layout__item, .poly-card, .ui-search-result__wrapper, .ui-search-result'));
+ const cards=new Set(queryAll(isAmazon?'[data-component-type="s-search-result"][data-asin]':'.ui-search-layout__item, .poly-card, .ui-search-result__wrapper, .ui-search-result'));
  diagnostic.cards=cards.size;
  const empty=[...document.querySelectorAll('#search h2, .ui-search-rescue__title, [data-testid="search-empty-result"]')].some(node=>/nenhum resultado|nenhum anuncio|nao encontramos|nao ha anuncios|no results/.test(core.normalize(text(node))));
  if(!cards.size && empty){diagnostic.accepted=0;diagnostic.empty=true;return [];}
@@ -38,7 +38,6 @@ globalThis.comparacelReadSearch = function (marketplace) {
  function destination(raw) {
   let url;try{url=new URL(raw,location.href);}catch{return null;}
   if(url.protocol!=='https:' || url.username || url.password)return null;
-  if(isMagalu)return core.magaluAffiliate(url.href)?url.href:null;
   if(isAmazon){
    let id=core.identity('amazon',url.href);
    if(!id && ['www.amazon.com.br','amazon.com.br'].includes(url.hostname) && ['/sspa/click','/gp/slredirect/picassoRedirect.html'].includes(url.pathname)){
@@ -55,8 +54,8 @@ globalThis.comparacelReadSearch = function (marketplace) {
   return product || sponsored?url.href:null;
  }
  function add(card,forcedLink=null) {
-  const titleNode=forcedLink || card.querySelector(isMagalu?'[data-testid="product-title"], h2, h3':isAmazon?'h2':'.poly-component__title, .ui-search-item__title, h2, h3');
-  const link=forcedLink || titleNode?.closest('a[href]') || titleNode?.querySelector('a[href]') || card.querySelector(isMagalu?'a[href*="/p/"]':isAmazon?'h2 a, a:has(h2), a.a-link-normal[href*="/dp/"], a.a-link-normal[href*="/sspa/click"]':'a.poly-component__title, a.ui-search-link, a:has(h2), a:has(h3)');
+  const titleNode=forcedLink || card.querySelector(isAmazon?'h2':'.poly-component__title, .ui-search-item__title, h2, h3');
+  const link=forcedLink || titleNode?.closest('a[href]') || titleNode?.querySelector('a[href]') || card.querySelector(isAmazon?'h2 a, a:has(h2), a.a-link-normal[href*="/dp/"], a.a-link-normal[href*="/sspa/click"]':'a.poly-component__title, a.ui-search-link, a:has(h2), a:has(h3)');
   const title=text(titleNode) || text(link) || link?.getAttribute('aria-label') || link?.getAttribute('title') || link?.querySelector('img[alt]')?.getAttribute('alt');
   if(title)diagnostic.titles++;
   if(link)diagnostic.links++;
@@ -66,7 +65,7 @@ globalThis.comparacelReadSearch = function (marketplace) {
    try{const rejected=new URL(link.getAttribute('href'),location.href);if(diagnostic.rejected.length<3)diagnostic.rejected.push(`${rejected.hostname}${rejected.pathname.slice(0,100)}`);}catch{/* Unusable link. */}
    return;
   }
-  const money=card.querySelector(isMagalu?'[data-testid="price-value"], [data-testid="product-price"]':isAmazon?'.a-price:not(.a-text-price) .a-offscreen':'.poly-price__current .andes-money-amount, .ui-search-price__second-line .andes-money-amount, .andes-money-amount:not(.andes-money-amount--previous)');
+  const money=card.querySelector(isAmazon?'.a-price:not(.a-text-price) .a-offscreen':'.poly-price__current .andes-money-amount, .ui-search-price__second-line .andes-money-amount, .andes-money-amount:not(.andes-money-amount--previous)');
   const fraction=text(money?.querySelector('.andes-money-amount__fraction'));
   const cents=text(money?.querySelector('.andes-money-amount__cents')) || '00';
   const raw=!isAmazon && fraction?`${fraction},${cents}`:text(money);

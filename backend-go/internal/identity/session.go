@@ -25,6 +25,14 @@ import (
 )
 
 var sessionID = regexp.MustCompile(`^[a-zA-Z0-9]{40}$`)
+
+// The public site and the panel live on different hosts, each with its own
+// session cookie. This shared cookie only says both belong to the same browser,
+// so leaving one leaves the other. It grants no access by itself.
+const browserCookie = "comparacel_browser"
+const browserKey = "browser"
+
+var browserID = regexp.MustCompile(`^[a-f0-9]{40}$`)
 var guardKey = func() string {
 	sum := sha1.Sum([]byte(`Illuminate\Auth\SessionGuard`))
 	return "login_web_" + hex.EncodeToString(sum[:])
@@ -38,6 +46,8 @@ type Sessions struct {
 	Lifetime           time.Duration
 	Now                func() time.Time
 	Encrypted          bool
+	// Parent domain of both hosts; empty keeps the browser cookie on one host.
+	BrowserDomain string
 }
 type Session struct {
 	ID           string
@@ -73,24 +83,8 @@ func (s *Sessions) Load(ctx context.Context, r *http.Request) (*Session, error) 
 	if e != nil {
 		return nil, e
 	}
-	raw, e := base64.StdEncoding.DecodeString(payload)
-	if e != nil {
-		return nil, errors.New("invalid stored Laravel session")
-	}
-	if s.Encrypted {
-		plain, e := s.Cipher.DecryptRaw(string(raw))
-		if e != nil {
-			return nil, errors.New("invalid encrypted session")
-		}
-		raw, e = unserializeString(plain)
-		if e != nil {
-			return nil, e
-		}
-	}
-	// Laravel 13 config/session.php explicitly uses JSON serialization. Never
-	// unserialize PHP objects or silently reinterpret an encrypted legacy payload.
-	if e = documents.DecodeJSON(raw, &out.Data); e != nil {
-		return nil, errors.New("unsupported Laravel session serialization")
+	if out.Data, e = s.decode(payload); e != nil {
+		return nil, e
 	}
 	out.ID = id
 	out.original = payload
@@ -109,6 +103,29 @@ func (s *Sessions) Load(ctx context.Context, r *http.Request) (*Session, error) 
 		}
 	}
 	return out, nil
+}
+func (s *Sessions) decode(payload string) (map[string]any, error) {
+	raw, e := base64.StdEncoding.DecodeString(payload)
+	if e != nil {
+		return nil, errors.New("invalid stored Laravel session")
+	}
+	if s.Encrypted {
+		plain, e := s.Cipher.DecryptRaw(string(raw))
+		if e != nil {
+			return nil, errors.New("invalid encrypted session")
+		}
+		raw, e = unserializeString(plain)
+		if e != nil {
+			return nil, e
+		}
+	}
+	// Laravel 13 config/session.php explicitly uses JSON serialization. Never
+	// unserialize PHP objects or silently reinterpret an encrypted legacy payload.
+	data := map[string]any{}
+	if e = documents.DecodeJSON(raw, &data); e != nil {
+		return nil, errors.New("unsupported Laravel session serialization")
+	}
+	return data, nil
 }
 func (s *Sessions) Save(ctx context.Context, w http.ResponseWriter, r *http.Request, state *Session, rotate bool) error {
 	if state.Data == nil {
@@ -133,6 +150,18 @@ func (s *Sessions) Save(ctx context.Context, w http.ResponseWriter, r *http.Requ
 	if state.User != nil {
 		userID = pgtype.Int8{Int64: state.User.ID, Valid: true}
 		state.Data[guardKey] = json.Number(strconv.FormatInt(state.User.ID, 10))
+		// Only on login: an ordinary request must not change the stored payload.
+		if rotate {
+			if known, e := r.Cookie(browserCookie); e == nil && browserID.MatchString(known.Value) {
+				state.Data[browserKey] = known.Value
+			} else if _, ok := state.Data[browserKey].(string); !ok {
+				id, e := RandomString()
+				if e != nil {
+					return e
+				}
+				state.Data[browserKey] = id
+			}
+		}
 	}
 	tx, e := s.Users.Pool.Begin(ctx)
 	if e != nil {
@@ -192,6 +221,9 @@ func (s *Sessions) Save(ctx context.Context, w http.ResponseWriter, r *http.Requ
 	state.original = payload
 	state.originalData = documents.JSON(state.Data)
 	http.SetCookie(w, &http.Cookie{Name: s.CookieName, Value: url.QueryEscape(encrypted), Path: "/", Domain: s.Domain, Secure: s.Secure, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: int(s.Lifetime / time.Second)})
+	if browser, ok := state.Data[browserKey].(string); ok && state.User != nil {
+		http.SetCookie(w, &http.Cookie{Name: browserCookie, Value: browser, Path: "/", Domain: s.BrowserDomain, Secure: s.Secure, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: int(s.Lifetime / time.Second)})
+	}
 	return nil
 }
 func unserializeString(value string) ([]byte, error) {
@@ -212,9 +244,46 @@ func unserializeString(value string) ([]byte, error) {
 	return []byte(value[start : len(value)-2]), nil
 }
 func (s *Sessions) Logout(ctx context.Context, w http.ResponseWriter, r *http.Request, state *Session) error {
+	if state.User != nil {
+		if e := s.leaveBrowser(ctx, state); e != nil {
+			return e
+		}
+	}
 	state.User = nil
 	state.Data = map[string]any{}
 	return s.Save(ctx, w, r, state, true)
+}
+
+// leaveBrowser ends the same account's other sessions in this browser. Other
+// devices stay signed in. Sessions older than the browser mark cannot be told
+// apart, so they end too; they disappear on their own within one lifetime.
+func (s *Sessions) leaveBrowser(ctx context.Context, state *Session) error {
+	browser, _ := state.Data[browserKey].(string)
+	rows, e := s.Users.Pool.Query(ctx, "SELECT id,payload FROM sessions WHERE user_id=$1 AND id<>$2 AND last_activity>=$3", state.User.ID, state.ID, int32(s.Now().Add(-s.Lifetime).Unix()))
+	if e != nil {
+		return e
+	}
+	defer rows.Close()
+	ended := []string{}
+	for rows.Next() {
+		var id, payload string
+		if e = rows.Scan(&id, &payload); e != nil {
+			return e
+		}
+		data, e := s.decode(payload)
+		if e != nil {
+			continue // Unreadable sessions cannot be loaded either.
+		}
+		other, _ := data[browserKey].(string)
+		if browser == "" || other == "" || browser == other {
+			ended = append(ended, id)
+		}
+	}
+	if e = rows.Err(); e != nil || len(ended) == 0 {
+		return e
+	}
+	_, e = s.Users.Pool.Exec(ctx, "DELETE FROM sessions WHERE id=ANY($1)", ended)
+	return e
 }
 func (s *Sessions) CSRF(r *http.Request, state *Session) bool {
 	expected, ok := state.Data["_token"].(string)

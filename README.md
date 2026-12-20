@@ -1,6 +1,6 @@
 # ComparaCel
 
-Astro SSR com interface Svelte, daisyUI e fonte Manrope: catálogo, filtros,
+Astro SSR com interface React, Ant Design e fontes Manrope e Inter: catálogo, filtros,
 comparação de fichas técnicas, blog e Web Stories.
 As APIs executam em `server/api`, no próprio processo Astro, com backend Go.
 A configuração de publicação está em [docs/astro-production.md](docs/astro-production.md).
@@ -20,7 +20,7 @@ Não há produtos fictícios quando o banco está vazio ou indisponível.
 
 ## Serviços atuais e compatibilidade
 
-- Site público: Astro SSR com interface Svelte; login Google e sessão pelo backend Go.
+- Site público: Astro SSR com interface React + Ant Design; login Google e sessão pelo backend Go.
 - Administração: painel servido pelo backend Go em `https://gerencia.comparacel.com.br/painel`.
 - Persistência e arquivos: adaptadores `lib/laravel-database.ts` e `lib/laravel-storage.ts`.
 - APIs do site: `server/api`, executando no próprio processo Astro.
@@ -181,7 +181,33 @@ No Astro, `SiteIntegrations.astro` atende os dois layouts e lê o GTM do ambient
 do servidor em runtime. Inclui também o AdSense `ca-pub-3752361675797235` e a
 verificação HTML do Google quando `GOOGLE_SITE_VERIFICATION` estiver configurado.
 Prévias não carregam scripts de marketing. O `ads.txt` mantém o mesmo publisher.
-Validação e auditoria da migração em `docs/svelte-interface.md`.
+Validação e auditoria da migração em `docs/react-interface.md`.
+
+### Cliques em ofertas e Meta Pixel
+
+Todo botão "Ver oferta" aponta para `/api/oferta?p={produto}&o={oferta}&pos={posição}`.
+O endpoint busca a URL da loja no catálogo (nunca aceita URL na query, então não é
+um open redirect) e responde `302` imediatamente; o registro acontece depois:
+
+1. **Navegador** (`lib/analytics.ts`): no clique, gera um `eventID` (UUID), envia
+   `fbq('trackCustom', 'AffiliateClick', …, {eventID})` e o `affiliate_click` do
+   `dataLayer`, e acrescenta `eid`, `pt` e as UTMs da sessão ao link antes da navegação.
+   Os botões abrem em nova aba, então a página continua viva e o Pixel termina o envio
+   — por isso não usamos `sendBeacon`. O segundo clique de um duplo clique reaproveita o id.
+2. **Servidor** (`server/api/oferta/route.ts`): grava `affiliateClicks/{eid}` (produto,
+   loja, oferta, posição, tipo de página, UTMs, se veio de anúncio Meta via `_fbc`) sem IP
+   nem dados de contato. Com `META_CAPI_ACCESS_TOKEN`, envia o mesmo `AffiliateClick` à API
+   de Conversões com o mesmo `event_id`; a Meta descarta a cópia duplicada e o servidor
+   cobre quem bloqueia o Pixel. Robôs, pré-carregamentos e `HEAD` não são registrados.
+
+O código base do Pixel (`init` + `PageView`) e o `ViewContent` ficam no GTM; o site
+não carrega o Pixel. O `AffiliateClick` é disparado só pelo `lib/analytics.ts`
+(`store`, `product_name`, `product_id`, `offer_id`… vindos dos `data-*` do botão), porque
+precisa do `eventID` compartilhado com o servidor. **Não crie tag de `AffiliateClick` no
+GTM**: cada clique iria duas vezes para a Meta. O `affiliate_click` do `dataLayer`
+continua igual e ganhou `store` e `event_id`, para variáveis do GTM/GA4.
+
+Não há evento `Purchase`: a compra acontece na loja.
 
 Produtos, categorias e comparações recebem conteúdo inicial pelo servidor, além de título, descrição, canonical, Open Graph e Twitter. O catálogo público usa cache em memória de 60 segundos; somente campos públicos normalizados são enviados ao navegador. Produtos inativos e pares inválidos retornam 404. Pares invertidos redirecionam permanentemente para a ordem canônica. O servidor da hospedagem usa as credenciais privadas da API Go.
 
@@ -215,6 +241,8 @@ O painel mantém cadastro e edição manual, publicação, categorias, marcas e 
 ### Autenticação da importação do Mercado Livre
 
 Configure `ML_ACCESS_TOKEN` no ambiente do servidor. Para renovar automaticamente após HTTP 401, configure também `ML_CLIENT_ID`, `ML_CLIENT_SECRET` e `ML_REFRESH_TOKEN`. Também é possível iniciar apenas com estas três credenciais, sem access token. Reinicie o servidor após alterar o ambiente. Nunca use o prefixo `NEXT_PUBLIC_` nessas credenciais. Tokens renovados ficam em `adminImportCredentials/mercadolivre`, protegido pela regra padrão do Firestore que nega acesso ao cliente. Para substituir uma autorização existente, remova esse documento pelo Admin SDK/console e configure as novas credenciais. Não compartilhe refresh tokens com outro projeto ativo, pois são rotacionados.
+
+A atualização de preços da Amazon usa primeiro a Creators API oficial, com `AMAZON_CREATORS_CLIENT_ID`, `AMAZON_CREATORS_CLIENT_SECRET` e `AMAZON_PARTNER_TAG`. Só aceita preço confirmado de produto novo, em estoque e disponível a qualquer comprador. Nos demais casos (sem estoque, exclusivo Prime, falha ou perda de acesso) a página do produto é consultada, como antes. A importação de produtos continua lendo a página. Fora do painel, `amazon-price-sync.cjs` roda no contêiner de integrações a cada seis horas (`comparacel-amazon-prices.timer`) e atualiza os preços confirmados pela API. Sem oferta em destaque, consulta as opções de compra da Amazon: salva o menor preço novo ou, se ninguém vende ou o anúncio foi removido, esconde a oferta até ela voltar, mantendo a página do produto no ar. O desconto exato de 5% ou 10% no Pix já cadastrado é mantido. Quando ninguém vende o anúncio, a rotina procura na API outro anúncio do mesmo produto (`lib/amazon-substitute.ts`): exige a mesma marca e o mesmo código de barras ou de modelo, e recusa qualquer diferença de cor, voltagem, medida, capacidade ou versão. Cada troca fica em `adminAudit` (`offer.amazon-substitute`) com o anúncio anterior; sem substituto, a oferta fica escondida até voltar a ter preço.
 
 Informe uma URL de catálogo `/p/MLB…`, opcionalmente precedida pelo link de afiliado separado por espaço. O link de afiliado é preservado. Links `meli.la` sozinhos dependem do redirecionamento público e ainda podem receber HTTP 403; fornecer a URL de catálogo evita essa etapa. URLs `/up/MLBU…` são aceitas quando a URL completa contém `pdp_filters=item_id:MLB…` ou `wid=MLB…`. Nesse caso a importação consulta `/items/{id}`, preserva o afiliado e grava uma origem separada `item-MLB…`. Não substitua `/up/` por `/p/`. Se a API não retornar preço ou recusar a consulta de ofertas, a ficha é importada sem preço e o painel pede revisão; preços existentes são preservados.
 

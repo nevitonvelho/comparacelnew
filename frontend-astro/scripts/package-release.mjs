@@ -14,7 +14,7 @@ const { fileList, warnings } = await nodeFileTrace(entries.filter(name => name.e
   base, processCwd: join(base, 'frontend-astro'), ignore: ['**/tests/**', '**/.env*', 'data/**'],
 });
 for (const file of fileList) {
-  if (/(?:^|\/)node_modules\/(?:next|@next|react|react-dom|@astrojs\/react)(?:\/|$)/.test(file)) throw new Error('Legacy framework dependency in Svelte runtime trace: ' + file);
+  if (/(?:^|\/)node_modules\/(?:next|@next|svelte|@sveltejs|@astrojs\/svelte)(?:\/|$)/.test(file)) throw new Error('Legacy framework dependency in the runtime trace: ' + file);
   if (file.split('/').some(part => part.startsWith('.env'))) throw new Error('Environment file in runtime trace');
   const destination = join(output, file);
   await mkdir(join(destination, '..'), { recursive: true });

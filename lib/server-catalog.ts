@@ -19,6 +19,14 @@ export function invalidateServerCatalog() {
   revalidatePath("/", "layout");
   revalidatePath("/sitemap.xml");
 }
+// Batch price updates write an offer every few seconds; clearing every cache on each
+// write made the whole site re-read the catalog continuously. Coalesce them into one
+// invalidation per interval (product pages show the new price within a minute).
+let deferredInvalidation: ReturnType<typeof setTimeout> | undefined;
+export function invalidateServerCatalogSoon(delay = 60_000) {
+  if (deferredInvalidation) return;
+  deferredInvalidation = setTimeout(() => { deferredInvalidation = undefined; invalidateServerCatalog(); }, delay);
+}
 // Keep each entry below Next.js' 2 MB Data Cache limit.
 const readProductBatch = unstable_cache(async (after: string) => {
   let query = getAdminDatabase().collection("products").where("isActive", "==", true)

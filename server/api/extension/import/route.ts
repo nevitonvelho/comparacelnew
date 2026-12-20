@@ -3,6 +3,7 @@ import { sameProductFamily } from "@/lib/product-family";
 import {curateCatalogProduct} from "@/lib/catalog-curation";
 import {maintainExistingOffer,finalizeMaintenanceProduct,recordMaintenanceAddedOffer,validateMaintenanceRun} from "@/lib/catalog-maintenance";
 import {verifyExtensionOffer} from "@/lib/extension-offer-verification";
+import { amazonAffiliateUrl, currentAmazonPrice } from "@/lib/amazon-current-price";
 import { randomUUID } from "node:crypto";
 import { getDownloadURL } from "@/lib/laravel-storage";
 import { ServerRequest, ServerResponse } from "@/lib/http";
@@ -14,7 +15,7 @@ import { validateProductCapture, collectedFromProductCapture } from "@/lib/produ
 import { findImportProduct, persistImportedProduct, type ExtensionUpdateMode } from "@/lib/admin-import-store";
 import { fetchImportResource } from "@/lib/admin-import-fetch";
 import { inspectAdminImage } from "@/lib/admin-image";
-import { invalidateServerCatalog, getServerProducts } from "@/lib/server-catalog";
+import { invalidateServerCatalog, invalidateServerCatalogSoon, getServerProducts } from "@/lib/server-catalog";
 import { adminProductFromData } from "@/lib/admin-store";
 import { extensionPriceQueue, validateExtensionBatchOffer, extensionProductIdentity, offerBelongsToSource, offerMatchesIdentity, extensionProductSummary, lookupExtensionProduct, lookupExtensionProductWithSuggestions, searchExtensionProducts, detectExtensionCategory, titleCategory, extensionEditUrl, clearExtensionCandidates } from "@/lib/extension-products";
 import { revalidatePath } from "@/lib/server-cache";
@@ -28,7 +29,7 @@ export async function GET(request:ServerRequest) {
   try {
     headers=extensionHeaders(request);await requireExtension(request);
     const db=getAdminDatabase();const params=request.urlInfo.searchParams;
-    if(params.has("capabilities"))return ServerResponse.json({capabilities:{batchAffiliateRefresh:true,amazonAffiliateTag:"comparacel06-20"}},{headers});
+    if(params.has("capabilities"))return ServerResponse.json({capabilities:{batchAffiliateRefresh:true,batchFields:true,batchMinIntervalMs:1000,amazonAffiliateTag:"comparacel06-20"}},{headers});
     if(params.has("maintenanceProduct")){
       const id=params.get("maintenanceProduct")||'';
       if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||id.length>400)throw new AdminError('Produto inválido.');
@@ -84,19 +85,19 @@ export async function POST(request:ServerRequest) {
       return ServerResponse.json({results: await lookupExtensionListing(getAdminDatabase(), input.source, input.entries)}, {headers});
     }
     if(input.mode==='verify-offer') {
-      const capture=validateProductCapture(input.capture);
+      const capture=validateProductCapture(input.capture,Date.now(),input.capture?.source==='amazon');
       return ServerResponse.json(await verifyExtensionOffer(getAdminDatabase(),input.productId,capture,input.maintenance===true,input.maintenance===true),{headers});
     }
     const automaticReuse=input.mode==='reuse-capture';
     if(automaticReuse){
-      const checked=validateProductCapture(input.capture);
+      const checked=validateProductCapture(input.capture,Date.now(),input.capture?.source==='amazon');
       input.category=automaticCaptureCategory(checked,input);
       input.mode='import';input.automatic=false;
       delete input.productId;delete input.batch;delete input.maintenance;
     }
     const mode=(input.mode ?? "import") as ExtensionUpdateMode;
     if(!["import","price","full","offer","unavailable"].includes(mode))throw new AdminError("Operação inválida.");
-    const capture=validateProductCapture(input.capture,Date.now(),mode==="unavailable");
+    const capture=validateProductCapture(input.capture,Date.now(),mode==="unavailable" || input.capture?.source==="amazon");
     const db=getAdminDatabase();
     const identity=extensionProductIdentity(capture.pageUrl,capture.source);
     const matched=await lookupExtensionProduct(db,capture.source,identity);
@@ -138,7 +139,7 @@ export async function POST(request:ServerRequest) {
       if (capture.source === "amazon" ? !["amazon.com.br", "www.amazon.com.br"].includes(url.hostname) || !url.searchParams.get("tag")?.trim() || extensionProductIdentity(url.href, "amazon") !== identity : url.hostname !== "meli.la" || !/^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) throw new AdminError("Link de afiliado gerado inválido.");
       if (url.protocol !== "https:" || url.username || url.password || url.port) throw new AdminError("Link de afiliado inválido.");
     }
-    const affiliateUrl=refreshAffiliate ? input.affiliateUrl.trim() : (mode==="unavailable" || (mode==="price" && (matched || savedPriceOffer)))?capture.pageUrl:(input.affiliateUrl?.trim() || matched?.offers.find(offer=>offerMatchesIdentity(offer,capture.source,identity))?.url);
+    const affiliateUrl=refreshAffiliate ? input.affiliateUrl.trim() : (mode==="unavailable" || (mode==="price" && (matched || savedPriceOffer)))?capture.pageUrl:(input.affiliateUrl?.trim() || matched?.offers.find(offer=>offerMatchesIdentity(offer,capture.source,identity))?.url || (capture.source==="amazon"?amazonAffiliateUrl(identity):undefined));
     if(!affiliateUrl)throw new AdminError("Informe o link de afiliado desta loja.");
     if(capture.source==="amazon" && mode!=="price" && mode!=="unavailable" && input.affiliateUrl?.trim()) {
       let url: URL;
@@ -169,27 +170,41 @@ export async function POST(request:ServerRequest) {
     }
     const budget=db.doc(`adminImportBudgets/${actor.uid}`);const lease=randomUUID();
     const priceUpdate=mode==="price" || mode==="unavailable" || input.automatic===true;
+    // Batch price updates choose what else to refresh; without a choice, older extensions keep refreshing the specs.
+    const batchFields=input.batch===true && mode==="price" ? (input.fields && typeof input.fields==="object" ? {specs:input.fields.specs===true,image:input.fields.image===true} : {specs:true,image:false}) : {specs:false,image:false};
     await db.runTransaction(async tx=>{
       const old=(await tx.get(budget)).data() ?? {};const now=Date.now();const same=now-Number(old.windowAt ?? 0)<3600000;
-      if(Number(old.lockUntil)>now || now-Number(old.lastAt ?? 0)<4000)throw new AdminError("Aguarde a importação em andamento e tente novamente.",429);
+      // Batch price writes are small and sequential (lockUntil still blocks overlaps), so they may run every second.
+      const minGap=input.batch===true && (mode==="price" || mode==="unavailable") ? 1000 : 4000;
+      if(Number(old.lockUntil)>now || now-Number(old.lastAt ?? 0)<minGap)throw new AdminError("Aguarde a importação em andamento e tente novamente.",429);
       if(!priceUpdate && same && Number(old.count)>=200)throw new AdminError("Limite de 200 importações por hora.",429);
       tx.set(budget,{lease,lockUntil:now+90000,lastAt:now,windowAt:same?old.windowAt:now,count:(same?Number(old.count ?? 0):0)+(priceUpdate?0:1)});
     });
     release=()=>db.runTransaction(async tx=>{if((await tx.get(budget)).data()?.lease===lease)tx.update(budget,{lockUntil:0});});
+    // Amazon prices come from the official API; the page price is only a fallback.
+    if(capture.source==="amazon" && mode!=="unavailable") {
+      const stored=existing?.offers.find(offer=>offerMatchesIdentity(offer,"amazon",identity));
+      collected.price=capture.price=await currentAmazonPrice(identity,capture.price,stored?.price?Math.round(stored.price*100):null);
+      collected.priceCondition=capture.condition="standard";
+    }
     const warnings:string[]=[];let imageUrl="";
     if((mode==="import" || mode==="full") && !collected.specs.length)warnings.push("Ficha técnica não encontrada. Abra as características na loja e colete novamente para completar este produto.");
     if((mode==="import" || mode==="full") && !collected.highlights?.length && !existing?.highlights.length)warnings.push("Nenhum destaque técnico pôde ser confirmado; preencha os pontos positivos e de atenção na edição.");
-    if((mode==="full" || (mode==="import" && !existing?.imageUrl)) && collected.imageUrl)try {
+    if((mode==="full" || batchFields.image || (mode==="import" && !existing?.imageUrl)) && collected.imageUrl)try {
       const image=await fetchImportResource(collected.imageUrl,"image");const info=await inspectAdminImage(image.bytes,image.contentType);
       const file=getAdminBucket().file(`products/import/${randomUUID()}.${info.extension}`);
       await file.save(image.bytes,{resumable:false,preconditionOpts:{ifGenerationMatch:0},metadata:{contentType:image.contentType,cacheControl:"public,max-age=31536000,immutable",metadata:{firebaseStorageDownloadTokens:randomUUID()}}});
       imageUrl=await getDownloadURL(file);
     }catch{warnings.push("Imagem não importada. Envie a imagem na edição do produto.");}
     if(automaticReuse&&!existing?.imageUrl&&!imageUrl)throw new AdminError('A imagem do produto não pôde ser importada. O cadastro automático será tentado novamente.',409);
-    clearExtensionCandidates(db);
-    const result=await persistImportedProduct(db,actor,capture.source,collected,existing,categorySlug,imageUrl,mode,input.batch===true?String(input.storeId):undefined,refreshAffiliate,input.automatic===true || (input.batch===true && mode==="price"),mode==="import",typeof input.isActive==="boolean" && input.batch!==true && input.automatic!==true && mode!=="unavailable"?input.isActive:undefined);
+    // Batch price/availability writes do not change which product owns an offer: keep the
+    // shared catalog read and defer the site-wide cache invalidation.
+    const lightBatch=input.batch===true && (mode==="price" || mode==="unavailable");
+    if(!lightBatch)clearExtensionCandidates(db);
+    const result=await persistImportedProduct(db,actor,capture.source,collected,existing,categorySlug,imageUrl,mode,input.batch===true?String(input.storeId):undefined,refreshAffiliate,input.automatic===true || batchFields.specs,mode==="import",typeof input.isActive==="boolean" && input.batch!==true && input.automatic!==true && mode!=="unavailable"?input.isActive:undefined,batchFields.image);
     if(input.maintenance===true&&input.automatic===true&&matchingDecisionId)await recordMaintenanceAddedOffer(db,result.product.id,input.runId,capture,matchingDecisionId);
-    clearExtensionCandidates(db);invalidateServerCatalog();revalidatePath(`/produto/${result.product.id}`);
+    if(lightBatch)invalidateServerCatalogSoon();
+    else {clearExtensionCandidates(db);invalidateServerCatalog();revalidatePath(`/produto/${result.product.id}`);}
     return ServerResponse.json({product:extensionProductSummary(result.product),created:result.created,name:result.product.name,editPath:extensionEditUrl(result.product.id),warnings,message:result.created?(result.product.isActive?"Produto cadastrado e publicado. Já está disponível na vitrine.":"Produto cadastrado sem publicação. Confira a disponibilidade no painel."):mode==="unavailable"?"Oferta oculta do site e continuará sendo monitorada. Se ficar 60 dias sem preço, o link será removido.":mode==="price"?(refreshAffiliate?"Preço e link de afiliado atualizados.":"Preço atualizado. Link de afiliado e ficha preservados."):mode==="offer"?"Oferta e link de afiliado salvos; as outras ofertas foram mantidas.":mode==="full"?"Informações e oferta atualizadas. Publicação, avaliação e outras lojas preservadas.":"Produto atualizado; publicação e campos manuais preservados."},{headers});
   }catch(error){return ServerResponse.json({error:error instanceof AdminError?error.message:"Não foi possível importar. Tente novamente."},{status:error instanceof AdminError?error.status:503,headers});}
   finally {await release?.().catch(()=>{});}

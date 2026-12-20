@@ -1,0 +1,48 @@
+---
+// One React root per interactive area. Everything without a client directive is plain
+// HTML for the visitor: no JavaScript is downloaded for it.
+import Catalog from '../ui/Catalog';
+import { Community, Popular } from '../ui/Rankings';
+import { ProductPage, Gallery, ProductActions, VersionOffers } from '../ui/Product';
+import PriceHistory from '../ui/PriceHistory';
+import Engagement from '../ui/Engagement';
+import { ComparePage, CompareActions, CompareStart, Builder } from '../ui/Compare';
+import Account from '../ui/Account';
+import { BlogIndex, ArticlePage, Share, StoriesPage } from '../ui/Blog';
+import Institutional from '../ui/Institutional';
+import { BlogAbout, Brands, Missing, StoriesText } from '../ui/Texts';
+import { purchaseOffers } from '../../../lib/product-offers';
+interface Props { page: any }
+const { page } = Astro.props;
+const { view } = page, data = page.data || {};
+const product = view === 'product' ? data.product : null;
+const slim = (item: any) => ({ id: item.id, name: item.name, category: item.category });
+const offers = product ? purchaseOffers(product) : [];
+const hasVersions = Boolean(product?.familyGrouped && new Set(offers.map(o => o.variantName || product.name)).size > 1);
+const pair = view === 'comparison' ? data.initialPair : null;
+const institutional = ['sobre', 'contato', 'politica-de-privacidade', 'politica-de-cookies', 'termos-de-uso', 'transparencia'].includes(view);
+const now = Date.now();
+---
+{view === 'catalog' ? <Catalog client:load data={data} categories={(page.settings?.categories || []).map((c: any) => ({ id: c.id, name: c.name }))} pagination={page.pagination} editorial={page.editorial} />
+: view === 'product' ? <ProductPage product={product} alternatives={data.alternatives || []} hasVersions={hasVersions}>
+    <Gallery client:load slot="gallery" name={product.name} url={product.imageUrl} alt={product.imageAlt || ''} />
+    <ProductActions client:load slot="actions" product={slim(product)} others={(data.alternatives || []).map(slim)} />
+    {hasVersions && <VersionOffers client:visible slot="versions" product={slim(product)} offers={offers} />}
+    <PriceHistory client:visible slot="history" points={data.history || []} currentPrice={offers[0]?.price ?? null} unavailable={data.historyUnavailable} stores={product.offers.map((o: any) => ({ id: String(o.storeId || o.id), name: o.store }))} now={now} familyGrouped={product.familyGrouped} />
+    <Engagement client:visible slot="engagement" kind="product" ids={[product.id]} />
+  </ProductPage>
+: view === 'comparison' && pair ? <ComparePage a={pair[0]} b={pair[1]} seo={data.seo}>
+    <CompareActions client:load slot="actions" ids={pair.map((p: any) => p.id)} />
+    <Engagement client:visible slot="engagement" kind="comparison" ids={pair.map((p: any) => p.id)} />
+  </ComparePage>
+: view === 'comparison' ? <CompareStart><Builder client:load /></CompareStart>
+: view === 'community' ? <Community client:load initial={data.initial} />
+: view === 'popular' ? <Popular client:load items={data.products ?? null} />
+: view === 'account' ? <main id="conteudo" class="wrap page"><Account client:load tab={Astro.url.searchParams.get('aba') === 'favoritos' ? 'likedProducts' : 'savedComparisons'} /></main>
+: view === 'brands' ? <Brands brands={data.brands || []} />
+: view === 'blog' ? <BlogIndex client:load posts={(data.allPosts || []).map((p: any) => ({ slug: p.slug, title: p.title, description: p.description, category: p.category, coverUrl: p.coverUrl, coverAlt: p.coverAlt, publishAt: p.publishAt }))} page={data.search?.pagina} category={data.search?.categoria} />
+: view === 'article' ? <ArticlePage data={data}><Share client:visible slot="share" /></ArticlePage>
+: view === 'blog-about' ? <BlogAbout />
+: view === 'stories' ? <StoriesPage stories={data.stories || []}><StoriesText /></StoriesPage>
+: institutional ? <Institutional view={view} title={page.title.replace(/ \| Comparacel$/, '')} description={page.description} />
+: <Missing title={data.title} description={data.description} />}

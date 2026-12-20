@@ -1,0 +1,51 @@
+---
+// Landing page of the WhatsApp offers group: one action, no site menu and no ads.
+import '../styles/antd.generated.css';
+import '../styles/site.css';
+import '../styles/group.css';
+import PageScripts from '../components/PageScripts.astro';
+import SiteIntegrations from '../components/SiteIntegrations.astro';
+import Group from '../ui/Group';
+import { siteOrigin } from '../lib/catalog';
+import { pageCacheControl } from '../lib/cache-headers';
+import { groupInvite } from '../lib/group-invite';
+
+const invite = groupInvite();
+const preview = (process.env.PREVIEW_MODE || import.meta.env.PREVIEW_MODE) !== 'false';
+const title = 'Grupo de ofertas do Comparacel no WhatsApp';
+const description = 'Receba no WhatsApp ofertas de geladeiras, TVs, celulares e eletrodomésticos, com link direto para a loja. Entrada gratuita.';
+const url = new URL('/grupo', siteOrigin).href, image = new URL('/brand/comparacel-social-2026-12.png', siteOrigin).href;
+Astro.response.headers.set('Cache-Control', pageCacheControl({ view: 'grupo' }));
+Astro.response.headers.append('Vary', 'Accept-Encoding');
+---
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<SiteIntegrations placement="head" ads={false} />
+<title>{title}</title><meta name="description" content={description} /><meta name="robots" content={preview ? 'noindex, nofollow' : 'index, follow'} /><link rel="canonical" href={url} />
+<link rel="preload" href="/brand/inter-ui.woff2" as="font" type="font/woff2" crossorigin /><link rel="preload" href="/brand/manrope-ui.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="icon" href="/brand/comparacel-simbolo.svg" type="image/svg+xml" /><link rel="icon" href="/brand/comparacel-favicon-192.png" sizes="192x192" type="image/png" /><link rel="apple-touch-icon" href="/brand/comparacel-apple-180.png" /><meta name="theme-color" content="#173B67" />
+<meta property="og:type" content="website" /><meta property="og:locale" content="pt_BR" /><meta property="og:site_name" content="Comparacel" /><meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:url" content={url} /><meta property="og:image" content={image} /><meta property="og:image:alt" content="Comparacel" />
+<meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content={title} /><meta name="twitter:description" content={description} /><meta name="twitter:image" content={image} />
+</head><body class="g-page" data-page-type="grupo"><SiteIntegrations placement="body" /><a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<Group invite={invite} />
+<script>
+  const target = window as Window & { dataLayer?: Record<string, unknown>[]; fbq?: (...args: unknown[]) => void };
+  const buttons = [...document.querySelectorAll<HTMLAnchorElement>('[data-join]')];
+  for (const button of buttons) button.addEventListener('click', () => {
+    const posicao = button.dataset.join;
+    target.dataLayer?.push({ event: 'entrar_no_grupo', posicao });
+    target.fbq?.('track', 'Lead', { content_name: 'grupo_ofertas', posicao });
+  });
+  // On phones the fixed bar appears only while no other join button is on screen.
+  const bar = document.getElementById('g-bar');
+  if (bar) {
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) visible.add(entry.target); else visible.delete(entry.target);
+      bar.inert = visible.size > 0;
+    });
+    for (const button of buttons) if (!bar.contains(button)) observer.observe(button);
+  }
+</script>
+<PageScripts /></body></html>

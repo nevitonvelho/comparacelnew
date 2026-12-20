@@ -1,0 +1,8 @@
+[Unit]
+Description=ComparaCel Amazon price updates through the official API
+After=comparacel-go.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec comparacel-go-candidate-integrations-1 node --max-old-space-size=256 amazon-price-sync.cjs
+TimeoutStartSec=1800

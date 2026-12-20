@@ -42,7 +42,7 @@ export function parseListingQuery(params: URLSearchParams, defaults: Partial<Lis
   };
 }
 
-function card(product: Product): ListingCard {
+export function listingCard(product: Product): ListingCard {
   const offers = purchaseOffers(product), best = offers[0];
   return {
     id: product.id, slug: publicProductSlug(product.id), name: product.name, brand: product.brand, category: product.category,
@@ -62,7 +62,7 @@ export function catalogListing(catalog: Product[], query: ListingQuery): Listing
   const size = Math.min(Math.max(query.size ?? 24, 1), 60);
   const tokens = fold(query.q ?? "").split(/\s+/).filter(Boolean);
   const brands = new Set(query.brands ?? []), stores = new Set(query.stores ?? []);
-  const items = catalog.filter(product => !product.identityReviewRequired).map(product => ({ product, card: card(product), stores: purchaseOffers(product).map(offer => offer.store) })).filter(item => item.card.offer);
+  const items = catalog.filter(product => !product.identityReviewRequired).map(product => ({ product, card: listingCard(product), stores: purchaseOffers(product).map(offer => offer.store) })).filter(item => item.card.offer);
   const matchesText = (item: typeof items[number]) => !tokens.length || tokens.every(token => fold(`${item.product.name} ${item.product.brand}`).includes(token));
   const matchesCategory = (item: typeof items[number]) => !query.category || item.product.category === query.category;
   const matchesBrand = (item: typeof items[number]) => !brands.size || brands.has(item.product.brand);

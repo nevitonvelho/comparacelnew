@@ -80,3 +80,6 @@ __pycache__/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Admin React (the compiled bundle in backend-go/internal/adminui/assets/app is versioned)
+/admin-react/node_modules/

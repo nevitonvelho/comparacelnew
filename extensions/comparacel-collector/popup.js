@@ -99,7 +99,7 @@ collect.addEventListener("click", async () => {
   try {
     const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
     const url=new URL(tab?.url || "about:blank");
-    if (!tab?.id || url.protocol!=="https:" || !["mercadolivre.com.br","www.mercadolivre.com.br","produto.mercadolivre.com.br","lista.mercadolivre.com.br","amazon.com.br","www.amazon.com.br","shopee.com.br","www.shopee.com.br","magazinevoce.com.br","www.magazinevoce.com.br","magazineluiza.com.br","www.magazineluiza.com.br"].includes(url.hostname)) throw new Error("Abra um produto no Mercado Livre, Amazon, Magazine Luiza ou Shopee e tente novamente.");
+    if (!tab?.id || url.protocol!=="https:" || !["mercadolivre.com.br","www.mercadolivre.com.br","produto.mercadolivre.com.br","lista.mercadolivre.com.br","amazon.com.br","www.amazon.com.br","shopee.com.br","www.shopee.com.br"].includes(url.hostname)) throw new Error("Abra um produto no Mercado Livre, Amazon ou Shopee e tente novamente.");
     // Bind the manual draft to this exact tab/page, independently of automation focus.
     capturedTabId=tab.id;
     draftKey=`productDraft:${tab.id}:${url.origin}${url.pathname}`;
@@ -110,9 +110,9 @@ collect.addEventListener("click", async () => {
       return;
     }
     await chrome.scripting.executeScript({target:{tabId:tab.id},files:["collect.js"]});
-    const [result] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{try{await globalThis.prepareProductCollection();return {data:globalThis.collectProduct()};}catch(error){const explicit=/sem estoque|indispon[ií]vel|esgotad/i.test(error.message);if(/preço principal|confirmar o preço/.test(error.message)) {
+    const [result] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{try{if(/(^|\.)amazon\.com\.br$/.test(location.hostname))return {data:globalThis.collectProduct({priceOptional:true})};await globalThis.prepareProductCollection();return {data:globalThis.collectProduct()};}catch(error){const explicit=/sem estoque|indispon[ií]vel|esgotad/i.test(error.message);if(/preço principal|confirmar o preço/.test(error.message)) {
       const name=document.querySelector("#productTitle, .ui-pdp-title, h1")?.textContent.trim();
-      if(name)return {data:{version:1,source:/magazinevoce|magazineluiza/.test(location.hostname)?"magalu":location.hostname.includes("shopee")?"shopee":location.hostname.includes("amazon")?"amazon":"mercadolivre",pageUrl:location.href,capturedAt:new Date().toISOString(),name:name.slice(0,300),price:null,condition:"standard",brand:"Genérico",description:"",imageUrl:"",specs:[]},explicit};
+      if(name)return {data:{version:1,source:location.hostname.includes("shopee")?"shopee":location.hostname.includes("amazon")?"amazon":"mercadolivre",pageUrl:location.href,capturedAt:new Date().toISOString(),name:name.slice(0,300),price:null,condition:"standard",brand:"Genérico",description:"",imageUrl:"",specs:[]},explicit};
     }
     return {error:error.message};}}});
     if (!result?.result?.data) {
@@ -122,9 +122,11 @@ collect.addEventListener("click", async () => {
     }
     captured = result.result.data;explicitUnavailable=Boolean(result.result.explicit);
     captureWarning=await offerWarning(tab.id).catch(()=>"");
+    // The API only confirms new products sold in Brazil; never send this page's price in that case.
+    if(apiPriced() && captureWarning){captured.price=null;captureWarning="";}
     showCapture();
-    document.querySelector("#affiliate").value=captured.source==="magalu" && /^https:\/\/(?:www\.)?magazinevoce\.com\.br\/magazinecomparacel\//.test(captured.pageUrl)?captured.pageUrl:"";document.querySelector("#edit").hidden=true;
-    document.querySelector("#preview").hidden = false;status.textContent = "Cole o link de afiliado, escolha a categoria e importe.";
+    document.querySelector("#affiliate").value="";document.querySelector("#edit").hidden=true;
+    document.querySelector("#preview").hidden = false;status.textContent = apiPriced()?"Escolha a categoria e importe. O preço e o link da Amazon são preenchidos pelo site.":"Cole o link de afiliado, escolha a categoria e importe.";
     matchedProduct=null;products.clear();renderProducts();
     document.querySelector("#search").value="";
     restoredDraft=false;pendingCategory=undefined;manualCategory="";detectedCategory=null;confirmedCategory="";publishTouched=false;document.querySelector("#category").value="";renderActions();persistDraft();
@@ -135,6 +137,8 @@ collect.addEventListener("click", async () => {
 });
 const productSelect=document.querySelector("#product");
 const products=new Map();
+// Amazon: price and affiliate link are filled in by the site through the official API.
+function apiPriced(){return captured?.source==="amazon";}
 let matchedProduct=null;
 let lookupVersion=0;
 let saving=false;
@@ -150,8 +154,7 @@ function renderProducts(selected=matchedProduct?.id || "") {
 function savedAffiliateForSource(product) {
   const page=captured?.pageUrl || "";
   const shopee=page.match(/\/product\/(\d+)\/(\d+)/) ?? page.match(/-i\.(\d+)\.(\d+)/);
-  const magaluId=page.match(/\/p\/([a-z0-9]{6,20})(?:\/|$)/i)?.[1];
-  const identity=captured?.source==="magalu" && magaluId ? `MAG${magaluId.toUpperCase()}` : captured?.source==="shopee" && shopee ? `SHP${shopee[1]}-${shopee[2]}` : captured?.source==="amazon" ? page.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i)?.[1].toUpperCase() : page.replaceAll("-", "").match(/MLB\d+/i)?.[0].toUpperCase();
+  const identity=captured?.source==="shopee" && shopee ? `SHP${shopee[1]}-${shopee[2]}` : captured?.source==="amazon" ? page.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i)?.[1].toUpperCase() : page.replaceAll("-", "").match(/MLB\d+/i)?.[0].toUpperCase();
   if(captured?.source==="mercadolivre") {
     const url=new URL(page);
     const item=url.pathname.match(/^\/MLB-(\d+)(?:-|\/|$)/)?.[1];
@@ -280,7 +283,7 @@ function renderActions() {
   const exact=product && product.id===matchedProduct?.id;
   document.querySelector("#import").hidden=Boolean(product);
   document.querySelector("#mark-unavailable").hidden=!(product && (exact || savedAffiliateForSource(product)));
-  for(const id of ["import","update-price","update-full","save-offer"])document.querySelector(`#${id}`).disabled=captured?.price==null;
+  for(const id of ["import","update-price","update-full","save-offer"])document.querySelector(`#${id}`).disabled=captured?.price==null && !apiPriced();
   document.querySelector("#update-price").hidden=!(product && savedAffiliateForSource(product));
   document.querySelector("#update-full").hidden=!product;
   document.querySelector("#save-offer").hidden=!product;
@@ -303,13 +306,13 @@ function renderActions() {
     for(const offer of [...product.offers].sort((a,b)=>(a.price ?? Infinity)-(b.price ?? Infinity))) {
       const row=document.createElement("p");
       const link=document.createElement("a");link.href=offer.url;link.target="_blank";link.rel="noopener noreferrer";
-      link.textContent=`${/magazinevoce|magazineluiza/.test(offer.url)?"Magazine Luiza":/shopee|shope\.ee|shp\.ee/i.test(offer.url)?"Shopee":/amazon|amzn/i.test(offer.url)?"Amazon":"Mercado Livre"} · ${offer.price===null?"Consultar preço":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(offer.price)}`;
+      link.textContent=`${/shopee|shope\.ee|shp\.ee/i.test(offer.url)?"Shopee":/amazon|amzn/i.test(offer.url)?"Amazon":"Mercado Livre"} · ${offer.price===null?"Consultar preço":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(offer.price)}`;
       row.append(link);offerList.append(row);
     }
   }
   const affiliate=document.querySelector("#affiliate");
   affiliate.placeholder=(exact || savedAffiliateForSource(product))?"Deixe vazio para manter o afiliado cadastrado":"Cole seu link de afiliado desta loja";
-  if(captured?.price==null && product && status.textContent==="Cole o link de afiliado, escolha a categoria e importe.")status.textContent="Preço não disponível. Confira se a ficha selecionada corresponde ao anúncio e use Marcar oferta como indisponível.";
+  if(captured?.price==null && !apiPriced() && product && status.textContent==="Cole o link de afiliado, escolha a categoria e importe.")status.textContent="Preço não disponível. Confira se a ficha selecionada corresponde ao anúncio e use Marcar oferta como indisponível.";
   const edit=document.querySelector("#edit");edit.hidden=!product;
   if(product)document.querySelector("#category").value=product.category;
   if(product)edit.href=adminEditUrl(product.editPath,siteOrigin());
@@ -322,7 +325,7 @@ productSelect.addEventListener("change",()=>{publishTouched=false;renderActions(
   productSelect.value='';renderActions();
   document.querySelector('#match-status').textContent='Correspondência recusada. Escolha a categoria para importar este anúncio como produto novo, ou busque outra ficha.';
   document.querySelector('#search-controls').open=true;
-  status.textContent='Novo produto: confira a categoria e o link de afiliado antes de importar.';
+  status.textContent=apiPriced()?'Novo produto: confira a categoria antes de importar.':'Novo produto: confira a categoria e o link de afiliado antes de importar.';
   persistDraft();
  });
 async function identifyProduct() {
@@ -358,7 +361,7 @@ async function identifyProduct() {
   persistDraft();
   // Only an exact linked announcement with explicit out-of-stock text is disabled
   // automatically; a price that has not loaded yet is no evidence.
-  if(snapshot.price===null && matchedProduct && snapshot===captured && version===lookupVersion) {
+  if(snapshot.price===null && !apiPriced() && matchedProduct && snapshot===captured && version===lookupVersion) {
     if(explicitUnavailable)await saveProduct("unavailable");
     else status.textContent="Preço não encontrado na página. Se ela ainda estava carregando, clique em Coletar página aberta de novo; se o produto estiver mesmo indisponível, use Marcar oferta como indisponível.";
   }
@@ -409,13 +412,8 @@ async function saveProduct(mode) {
   const disabled=controls.map(control=>control.disabled);controls.forEach(control=>control.disabled=true);
   try {
     if(!connected)throw new Error("Conecte a extensão ao Comparacel primeiro.");
-    const affiliateUrl=document.querySelector("#affiliate").value.trim();const category=document.querySelector("#category").value;const productId=productSelect.value;
-    if(captured.source==="amazon" && affiliateUrl && mode!=="unavailable" && mode!=="price"){
-      let url;try{url=new URL(affiliateUrl);}catch{throw new Error("Use o Link completo do SiteStripe da Amazon, com a tag de afiliado. Links amzn.to não são aceitos.");}
-      const asin=value=>new URL(value).pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:\/|$)/i)?.[1].toUpperCase();
-      if(url.protocol!=="https:" || !["amazon.com.br","www.amazon.com.br"].includes(url.hostname) || url.username || url.password || url.port || !url.searchParams.get("tag")?.trim() || !asin(url.href) || asin(url.href)!==asin(captured.pageUrl))throw new Error("Use o Link completo do SiteStripe da Amazon para este produto, com a tag de afiliado. Links amzn.to não são aceitos.");
-    }
-    if(mode!=="unavailable" && !affiliateUrl && !matchedProduct && !(mode==="price" && savedAffiliateForSource(products.get(productId))))throw new Error("Informe o link de afiliado desta loja.");
+    const affiliateUrl=apiPriced()?"":document.querySelector("#affiliate").value.trim();const category=document.querySelector("#category").value;const productId=productSelect.value;
+    if(mode!=="unavailable" && !apiPriced() && !affiliateUrl && !matchedProduct && !(mode==="price" && savedAffiliateForSource(products.get(productId))))throw new Error("Informe o link de afiliado desta loja.");
     if(!productId && !category)throw new Error("Escolha uma categoria.");
     if(!productId)await chrome.storage.local.set({category});
     status.textContent=mode==="unavailable"?"Marcando oferta como indisponível…":mode==="price"?"Atualizando o preço…":mode==="offer"?"Salvando oferta e link de afiliado…":"Salvando produto e imagem…";
@@ -438,11 +436,11 @@ document.querySelector("#download").addEventListener("click",()=>{
   const link = document.createElement("a");link.href=url;link.download=`comparacel-${captured.source}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 function showCapture() {
-  document.querySelector("#get-affiliate").hidden=!["amazon","mercadolivre"].includes(captured?.source);
-  document.querySelector("#get-affiliate").textContent=`Obter afiliado ${captured?.source==="amazon"?"da Amazon":"do Mercado Livre"}`;
-  document.querySelector("#affiliate-help").hidden=!["amazon","mercadolivre"].includes(captured?.source);
+  document.querySelector("#affiliate-field").hidden=apiPriced();
+  document.querySelector("#amazon-help").hidden=!apiPriced();
+  for(const id of ["get-affiliate","affiliate-help"])document.querySelector(`#${id}`).hidden=captured?.source!=="mercadolivre";
     document.querySelector("#name").textContent = captured.name;
-    document.querySelector("#price").textContent = (captured.price===null?"Preço não disponível":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(captured.price)) + (captured.condition === "pix" ? " no Pix" : "");
+    document.querySelector("#price").textContent = apiPriced()?"Preço confirmado pela Amazon ao salvar":(captured.price===null?"Preço não disponível":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(captured.price)) + (captured.condition === "pix" ? " no Pix" : "");
     document.querySelector("#specs-status").textContent=captured.specs.length?`${captured.specs.length} características coletadas para a ficha técnica.`:"Nenhuma característica encontrada. Abra a seção de características do anúncio e clique em coletar novamente antes de importar.";
   document.querySelector("#preview").hidden=false;
 }
@@ -471,17 +469,16 @@ document.querySelector("#get-affiliate").addEventListener("click",async(event)=>
   const button=event.currentTarget;
   button.disabled=true;collect.disabled=true;
   try {
-    if(!["amazon","mercadolivre"].includes(captured?.source))throw new Error("Colete primeiro o produto da Amazon ou do Mercado Livre nesta página.");
+    if(captured?.source!=="mercadolivre")throw new Error("Colete primeiro o produto do Mercado Livre nesta página.");
     const expected=captured.pageUrl;
     const tab=capturedTabId && chrome.tabs.get ? await chrome.tabs.get(capturedTabId) : (await chrome.tabs.query({active:true,currentWindow:true}))[0];
     if(!tab?.id || tab.url!==expected)throw new Error("A página mudou. Colete o produto novamente antes de obter o link.");
-    const amazon=captured.source==="amazon";
     const world="MAIN";
     status.textContent="Abrindo o painel da loja e aguardando o link de afiliado…";
-    await chrome.scripting.executeScript({target:{tabId:tab.id},world,files:[amazon?"amazon-affiliate.js":"affiliate.js"]});
-    const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},world,func:(url,amazon)=>(amazon?globalThis.comprarJogoGetAmazonAffiliateLink(url):globalThis.comprarJogoGetAffiliateLink(url)),args:[expected,amazon]});
+    await chrome.scripting.executeScript({target:{tabId:tab.id},world,files:["affiliate.js"]});
+    const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},world,func:url=>globalThis.comprarJogoGetAffiliateLink(url),args:[expected]});
     const url=new URL(result);
-    if(url.protocol!=="https:" || (amazon ? !["amazon.com.br","www.amazon.com.br"].includes(url.hostname) || !url.searchParams.get("tag") : url.hostname!=="meli.la") || url.username || url.password)throw new Error("O painel não retornou um link de afiliado válido.");
+    if(url.protocol!=="https:" || url.hostname!=="meli.la" || url.username || url.password)throw new Error("O painel não retornou um link de afiliado válido.");
     if(captured?.pageUrl!==expected)throw new Error("O produto coletado mudou. Obtenha o link novamente.");
     document.querySelector("#affiliate").value=url.href;
     status.textContent="Link de afiliado preenchido. Confira a etiqueta no painel da loja e clique em Adicionar / atualizar este anúncio e afiliado para salvar.";

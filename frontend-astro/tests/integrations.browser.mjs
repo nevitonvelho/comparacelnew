@@ -25,7 +25,8 @@ try{
  async function events(event){return page.evaluate(name=>(window.dataLayer||[]).filter(item=>item.event===name),event);}
  for(const path of paths){
   const response=await page.goto(origin+path,{waitUntil:'domcontentloaded'});assert.equal(response.status(),200,path);
-  await page.waitForFunction(()=>[...document.querySelectorAll('astro-island')].every(island=>!island.hasAttribute('ssr')));
+  // Islands marked client:visible hydrate only when scrolled to; the others must be ready.
+  await page.waitForFunction(()=>[...document.querySelectorAll('astro-island[client=load]')].every(island=>!island.hasAttribute('ssr')));
   await page.waitForFunction(()=>window.__integrationGtmLoads===1&&window.__integrationAdsenseLoads===1);
   await expect(page.locator('#google-tag-manager')).toHaveCount(1);
   await expect(page.locator('script[src*="googletagmanager.com/gtm.js"]')).toHaveCount(1);
@@ -47,7 +48,8 @@ try{
    await link.click();
    const clicks=await events('affiliate_click');assert.equal(clicks.length,1);
    assert.equal(clicks[0].merchant,merchant);assert.equal(clicks[0].button_position,position);assert.equal(clicks[0].offer_id,offerId);
-   assert.equal(await link.getAttribute('href'),url);
+   // The click adds its event id (shared with the server-side conversion) and the page type.
+   const clicked=new URL(await link.getAttribute('href'),origin);assert.ok(clicked.href.startsWith(origin+url));assert.match(clicked.searchParams.get('eid')||'',/^[0-9a-f-]{36}$/);
    assert.equal(clicks[0].url,undefined);assert.equal(clicks[0].email,undefined);
   }
   checks.push({path,gtm:1,adsense:1,pageViews:1,affiliateEvents:Boolean(await link.count())});

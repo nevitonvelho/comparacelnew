@@ -30,7 +30,7 @@ export function productSearchTitle(product: Product): string {
 }
 export function pageMetadata(title: string, description: string, path: string, image?: string | null, imageAlt?: string) {
   title = conciseTitle(title);
-  const images = [{ url: image || absoluteUrl("/brand/comparacel-social-2026-11.png"), alt: image ? imageAlt || title : siteName }];
+  const images = [{ url: image || absoluteUrl("/brand/comparacel-social-2026-12.png"), alt: image ? imageAlt || title : siteName }];
   return {
     title, description, alternates: { canonical: absoluteUrl(path) },
     openGraph: { type: "website", locale: "pt_BR", siteName, title: `${title} | ${siteName}`, description, url: absoluteUrl(path), images },

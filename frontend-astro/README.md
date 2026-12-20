@@ -1,11 +1,11 @@
-# Frontend Astro + Svelte
+# Frontend Astro + React
 
-Todas as interfaces públicas usam componentes Svelte com daisyUI e fonte Manrope
+Todas as interfaces públicas usam componentes React com Ant Design (Manrope nos títulos, Inter nos textos)
 hospedada localmente. Astro cuida de SSR, rotas, metadados e APIs; não há integração
 React ou Next no frontend. Home, catálogo e demais páginas compartilham exatamente
 o mesmo cabeçalho e rodapé.
 
-Arquitetura e validação em [docs/svelte-interface.md](../docs/svelte-interface.md).
+Arquitetura e validação em [docs/react-interface.md](../docs/react-interface.md).
 Publicação e reversão em [docs/astro-production.md](../docs/astro-production.md).
 
 ## Executar
@@ -34,7 +34,7 @@ npm run check --prefix frontend-astro
 npm run typecheck
 npm test
 npm test --prefix frontend-astro
-node frontend-astro/tests/svelte.browser.mjs
+node frontend-astro/tests/react.browser.mjs
 npx playwright test tests/price-history-ui.spec.ts
 node frontend-astro/scripts/package-release.mjs
 ```

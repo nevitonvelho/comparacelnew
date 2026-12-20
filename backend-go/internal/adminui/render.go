@@ -10,19 +10,17 @@ import (
 //go:embed assets
 var Assets embed.FS
 
-type Login struct {
-	Frontend, CSRF string
-	CSS            template.CSS
-}
-
-var login = template.Must(template.New("login").Parse(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{.CSRF}}"><link rel="icon" href="/painel/assets/brand-icon.svg"><meta name="robots" content="noindex,nofollow"><title>Entrar · ComparaCel</title><style>@font-face{font-family:Inter;src:url('/painel/assets/inter.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}{{.CSS}}</style></head><body><header class="admin-header"><a class="logo" href="/painel" aria-label="ComparaCel — painel"><img src="/painel/assets/logo-2026.png" alt="ComparaCel" width="250" height="55"></a><span class="header-label">CENTRAL DE GESTÃO</span><div><a class="back-to-site" href="{{.Frontend}}">Voltar ao site</a></div></header><main class="login"><section class="card login-card"><p class="eyebrow">CENTRAL DE GESTÃO COMPARACEL</p><h1>Acesse seu painel</h1><p class="login-description">Produtos, ofertas e conteúdo em um só lugar.</p><p class="muted">Entre com sua conta Google autorizada para gerenciar o site.</p><a class="button primary login-action" href="/painel/google">Entrar com Google →</a><p class="login-signature">Compare antes. Escolha melhor.</p></section></main></body></html>`))
+var login = template.Must(template.New("login").Parse(head + `</head><body class="login"><main><section class="login-brand"><a href="{{.Frontend}}"><img src="/painel/assets/logo-escuro.svg" alt="ComparaCel" width="220" height="64"></a><div><h2>Produtos, ofertas e conteúdo em um só lugar.</h2><p>Compare antes. Escolha melhor.</p></div></section><section class="login-form"><div><img class="login-logo" src="/painel/assets/logo-claro.svg" alt="ComparaCel" width="184" height="54"><h1>Acesse o painel</h1><p>Entre com a conta Google autorizada a gerenciar o site.</p><a class="login-button" href="/painel/google">Entrar com Google</a><a class="login-back" href="{{.Frontend}}">Voltar ao site</a></div></section></main></body></html>`))
 
 func RenderLogin(w io.Writer, frontend, csrf string) error {
-	css, e := Assets.ReadFile("assets/admin.css")
+	css, e := styles()
 	if e != nil {
 		return e
 	}
-	return login.Execute(w, Login{Frontend: frontend, CSRF: csrf, CSS: template.CSS(css)})
+	return login.Execute(w, struct {
+		Frontend, CSRF, Title string
+		CSS                   template.CSS
+	}{frontend, csrf, "Entrar", css})
 }
 
 var callback = template.Must(template.New("callback").Parse(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Login · ComparaCel</title></head><body><p>{{if .OK}}Login concluído.{{else}}Não foi possível entrar. Tente novamente.{{end}}</p><a href="{{.Continue}}">Continuar</a><script nonce="{{.Nonce}}">const origin={{.OriginJSON}};const ok={{.OK}};if(window.opener){window.opener.postMessage({type:'comparacel-google-login',ok},origin);window.close();}else if(ok){window.location.replace({{.ContinueJSON}});}</script></body></html>`))

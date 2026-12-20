@@ -1,4 +1,0 @@
-Remix Icon — Comparacel icons generated from @remixicon/react. Remix Icon License 1.0.
-The SVGs in this directory are the committed output; the generator and the Blade view
-it wrote to were removed with the Laravel overlay. Regenerate from @remixicon/react if
-an icon needs to change.

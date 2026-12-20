@@ -6,7 +6,6 @@ globalThis.comparacelDiscovery = (() => {
    const url = new URL(value);
    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
    if(marketplace==='shopee'&&['shopee.com.br','www.shopee.com.br'].includes(url.hostname)){const match=url.pathname.match(/\/product\/(\d+)\/(\d+)(?:\/|$)/)||url.pathname.match(/-i\.(\d+)\.(\d+)(?:\/|$)/);return match?`SHP${match[1]}-${match[2]}`:null;}
-   if (marketplace === 'magalu' && ['magazinevoce.com.br','www.magazinevoce.com.br','magazineluiza.com.br','www.magazineluiza.com.br'].includes(url.hostname)){const id=url.pathname.match(/\/p\/([a-z0-9]{6,20})(?:\/|$)/i)?.[1];return id?'MAG'+id.toUpperCase():null;}
    if (marketplace === 'amazon' && ['amazon.com.br','www.amazon.com.br'].includes(url.hostname)) return url.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:\/|$)/i)?.[1].toUpperCase() || null;
    if (marketplace !== 'mercado-livre' || !['mercadolivre.com.br','www.mercadolivre.com.br','produto.mercadolivre.com.br'].includes(url.hostname)) return null;
    const fragment = new URLSearchParams(url.hash.slice(1));
@@ -129,21 +128,6 @@ globalThis.comparacelDiscovery = (() => {
   }
   return terms;
  }
- function magaluProductUrl(value){
-  if(!identity('magalu',value))return null;
-  const url=new URL(value);
-  if(['magazineluiza.com.br','www.magazineluiza.com.br'].includes(url.hostname))return url.href;
-  if(!affiliate('magalu',url.href,identity('magalu',url.href)))return null;
-  url.hostname='www.magazineluiza.com.br';url.pathname=url.pathname.replace(/^\/magazinecomparacel(?=\/)/,'');return url.href;
- }
- function magaluAffiliate(value){
-  const id=identity('magalu',value);if(!id)return null;
-  const url=new URL(value);
-  if(['magazinevoce.com.br','www.magazinevoce.com.br'].includes(url.hostname))return affiliate('magalu',value,id)?url.href:null;
-  if(!['magazineluiza.com.br','www.magazineluiza.com.br'].includes(url.hostname))return null;
-  url.hostname='www.magazinevoce.com.br';url.pathname='/magazinecomparacel'+url.pathname;
-  return affiliate('magalu',url.href,id)?url.href:null;
- }
  function syncQueueIds(previous,eligible){const known=new Set(previous.ids);const added=eligible.map(product=>product.id).filter(id=>{if(known.has(id))return false;known.add(id);return true;});return [...previous.ids,...added];}
  function resumeQueueIds(products,eligible,previous,stores){
   const remaining=new Set(products.filter(product=>missingAffiliateStores(product,stores).length).map(product=>product.id));
@@ -168,7 +152,6 @@ globalThis.comparacelDiscovery = (() => {
   const full=searchTerms(target,marketplace,fallback);
   const terms=broad?full.split(/[,;|]/)[0].replace(/[+]/g,' ').split(/\s+/).filter(Boolean).slice(0,6).join(' '):full;
   if(marketplace==='shopee')return 'https://affiliate.shopee.com.br/offer/product_offer';
-  if(marketplace==='magalu')return (fallback?'https://www.magazineluiza.com.br/busca/':'https://www.magazinevoce.com.br/magazinecomparacel/busca/')+terms.split(/\s+/).filter(Boolean).map(encodeURIComponent).join('+')+'/';
   if(marketplace==='amazon')return `https://www.amazon.com.br/s?k=${encodeURIComponent(terms)}&rh=p_n_condition-type%3A13862762011`;
   return `https://lista.mercadolivre.com.br/${encodeURIComponent(terms.replace(/\s+/g,'-'))}_ITEM*CONDITION_2230284`;
  }
@@ -244,10 +227,9 @@ globalThis.comparacelDiscovery = (() => {
     return /^an_\d+$/i.test(url.searchParams.get('utm_source')||'')||/^\d+$/.test(url.searchParams.get('affiliate_id')||'')||Boolean(url.searchParams.get('uls_trackid')&&/affiliat/i.test(url.searchParams.get('utm_medium')||''));
    }
    if (marketplace === 'mercado-livre') return url.hostname === 'meli.la' && /^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
-   if (marketplace === 'magalu')return ['magazinevoce.com.br','www.magazinevoce.com.br'].includes(url.hostname) && url.pathname.startsWith('/magazinecomparacel/') && identity('magalu',url.href)===expectedId;
    if (marketplace !== 'amazon') return false;
    return ['amazon.com.br','www.amazon.com.br'].includes(url.hostname) && Boolean(url.searchParams.get('tag')) && identity('amazon',url.href) === expectedId;
   } catch { return false; }
  }
- return { normalize, identity, listingMarkers, matches, offerCandidate, offerSimilarity, searchTerms, searchUrl, magaluProductUrl, magaluAffiliate, syncQueueIds, resumeQueueIds, affiliateCoverage, singleLinkProducts, listingCondition, shippingOrigin, rank, recommend, automaticCandidates, nextAutomaticCandidates, automaticCandidateLimit, discoveryCandidates, familyCandidates, offerFamilyCandidate, missingAffiliateStores, affiliate };
+ return { normalize, identity, listingMarkers, matches, offerCandidate, offerSimilarity, searchTerms, searchUrl, syncQueueIds, resumeQueueIds, affiliateCoverage, singleLinkProducts, listingCondition, shippingOrigin, rank, recommend, automaticCandidates, nextAutomaticCandidates, automaticCandidateLimit, discoveryCandidates, familyCandidates, offerFamilyCandidate, missingAffiliateStores, affiliate };
 })();

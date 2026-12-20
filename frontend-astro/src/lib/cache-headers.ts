@@ -1,7 +1,7 @@
 // Single source of truth for the Cache-Control of rendered pages.
 //
-// Public pages produce the same HTML for every visitor: Header.svelte is static
-// markup, session state is read only in the browser (lib/session-store.ts), the
+// Public pages produce the same HTML for every visitor: the React header renders the same
+// signed-out markup, session state is read only in the browser (ui/store.ts), the
 // middleware never reads cookies, and no page emits Set-Cookie. That is what makes
 // them safe for a shared cache. Views are allowlisted rather than denylisted so a
 // new personalised view is uncacheable until someone states otherwise here.
@@ -9,7 +9,7 @@ const SHARED_CACHE_VIEWS = new Set([
   'home', 'catalog', 'product', 'comparison', 'brands', 'popular', 'community',
   'blog', 'article', 'blog-about', 'stories',
   'sobre', 'contato', 'politica-de-privacidade', 'politica-de-cookies',
-  'termos-de-uso', 'transparencia',
+  'termos-de-uso', 'transparencia', 'grupo',
 ]);
 
 // Browsers always revalidate; the shared cache in front of the app answers repeat

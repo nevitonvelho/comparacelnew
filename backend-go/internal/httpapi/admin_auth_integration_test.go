@@ -22,6 +22,7 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 		c.AdminOwnerEmails = []string{"oauth@example.test"}
 	})
 	cookies := map[string]*http.Cookie{}
+	var browserMark *http.Cookie
 	// Keep one browser IP throughout the flow without sharing Redis rate-limit
 	// counters with previous invocations of this test.
 	seed := time.Now().UnixNano()
@@ -31,6 +32,9 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 		r.RemoteAddr = remote
 		if cookie := cookies[host]; cookie != nil {
 			r.AddCookie(cookie)
+		}
+		if browserMark != nil {
+			r.AddCookie(browserMark)
 		}
 		if kind != "" {
 			r.Header.Set("Content-Type", kind)
@@ -43,6 +47,12 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 		for _, cookie := range out.Result().Cookies() {
 			if cookie.Name == "session" {
 				cookies[host] = cookie
+			}
+			if cookie.Name == "comparacel_browser" {
+				if cookie.Domain != "example.test" {
+					t.Fatal("browser cookie is not shared", cookie.Domain)
+				}
+				browserMark = cookie
 			}
 		}
 		return out
@@ -93,7 +103,7 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 		"/painel/precos", "/painel/blog", "/painel/blog/novo",
 		"/painel/stories", "/painel/stories/novo", "/painel/seo",
 		"/painel/extensao", "/painel/importar", "/painel/integracoes",
-		"/painel/awin", "/painel/categorias", "/painel/marcas",
+		"/painel/categorias", "/painel/marcas",
 		"/painel/lojas", "/painel/atividade", "/painel/usuarios",
 	} {
 		t.Run(path, func(t *testing.T) {
@@ -122,7 +132,7 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 		t.Fatal("logout bypassed CSRF")
 	}
 	out = request("POST", "management.example.test", "/painel/sair", "_token="+url.QueryEscape(session.CSRF), "application/x-www-form-urlencoded", map[string]string{"Origin": "https://management.example.test"})
-	if out.Code != 302 || out.Header().Get("Location") != "/painel/entrar" {
+	if out.Code != 302 || out.Header().Get("Location") != "/painel/entrar?manual=1" {
 		t.Fatal("form logout failed", out.Code)
 	}
 	cookies["management.example.test"] = loggedIn
@@ -145,5 +155,125 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 	}
 	if !strings.Contains(out.Header().Get("Content-Security-Policy"), "script-src 'nonce-") {
 		t.Fatal("callback CSP nonce missing")
+	}
+
+	// Single sign-on: the public site's login opens the panel without Google.
+	siteSession := func() (string, bool) {
+		out := request("GET", "example.test", "/auth/session", "", "", nil)
+		session.User = nil
+		if json.Unmarshal(out.Body.Bytes(), &session) != nil {
+			t.Fatal("site session unavailable", out.Code)
+		}
+		return session.CSRF, session.User != nil
+	}
+	siteLogin := func() {
+		remote = fmt.Sprintf("127.%d.%d.%d:4000", byte(seed>>8), byte(seed), byte(provider.calls+1))
+		out := request("GET", "example.test", "/auth/google/redirect", "", "", nil)
+		var start struct {
+			URL string `json:"url"`
+		}
+		if json.Unmarshal(out.Body.Bytes(), &start) != nil || out.Code != 200 {
+			t.Fatal("site login start", out.Code)
+		}
+		target, _ := url.Parse(start.URL)
+		if out = request("GET", "example.test", "/auth/google/callback?code=valid-code&state="+url.QueryEscape(target.Query().Get("state")), "", "", nil); out.Code != 200 {
+			t.Fatal("site login", out.Code, out.Body.String())
+		}
+	}
+	// Leaving the panel above also left the site in this browser.
+	if _, in := siteSession(); in {
+		t.Fatal("panel logout kept the site signed in")
+	}
+	siteLogin()
+	navigate := map[string]string{"Sec-Fetch-Mode": "navigate"}
+	follow := func(path string) (string, *httptest.ResponseRecorder) {
+		host := "management.example.test"
+		for range 8 {
+			out := request("GET", host, path, "", "", navigate)
+			if out.Code != 302 {
+				return host + path, out
+			}
+			next, e := url.Parse(out.Header().Get("Location"))
+			if e != nil {
+				t.Fatal(e)
+			}
+			if next.Host == "accounts.google.com" {
+				return next.Host, out
+			}
+			if next.Host != "" {
+				host = next.Host
+			}
+			path = next.RequestURI()
+		}
+		t.Fatal("login redirect loop")
+		return "", nil
+	}
+	remote = fmt.Sprintf("127.%d.%d.%d:4000", byte(seed>>8), byte(seed), byte(seed>>16))
+	calls := provider.calls
+	delete(cookies, "management.example.test")
+	if at, page := follow("/painel"); at != "management.example.test/painel" || page.Code != 200 || provider.calls != calls {
+		t.Fatal("site login did not open the panel", at, page.Code)
+	}
+	// A page fetched by script is never sent to another origin.
+	signedIn := cookies["management.example.test"]
+	delete(cookies, "management.example.test")
+	if out = request("GET", "management.example.test", "/painel/entrar", "", "", map[string]string{"Sec-Fetch-Mode": "cors"}); out.Code != 200 {
+		t.Fatal("scripted request left the panel", out.Code)
+	}
+	// A ticket made for one browser is useless in another.
+	stolen := request("GET", "example.test", "/painel/google?handoff="+strings.Repeat("a", 64), "", "", nil)
+	foreign, _ := url.Parse(stolen.Header().Get("Location"))
+	if out = request("GET", "management.example.test", foreign.RequestURI(), "", "", nil); foreign.Host != "management.example.test" || out.Code != 401 {
+		t.Fatal("ticket accepted without the browser nonce", out.Code)
+	}
+	cookies["management.example.test"] = signedIn
+	alive := func() int {
+		return request("GET", "management.example.test", "/painel/sessao", "", "", map[string]string{"Accept": "application/json"}).Code
+	}
+	if alive() != 204 {
+		t.Fatal("panel session check failed")
+	}
+	// Another device with the same account must survive the logout below.
+	phoneMark, phoneSite, phonePanel := browserMark, cookies["example.test"], cookies["management.example.test"]
+	browserMark, cookies = nil, map[string]*http.Cookie{}
+	siteLogin()
+	follow("/painel")
+	if browserMark.Value == phoneMark.Value || alive() != 204 {
+		t.Fatal("second device did not sign in on its own")
+	}
+	// Leaving the site leaves the panel of the same browser only.
+	token, _ := siteSession()
+	if out = request("DELETE", "example.test", "/auth/session", "", "", map[string]string{"X-CSRF-TOKEN": token}); out.Code != 200 {
+		t.Fatal("site logout", out.Code)
+	}
+	if alive() != 401 {
+		t.Fatal("site logout kept the panel signed in")
+	}
+	if at, _ := follow("/painel"); at != "management.example.test/painel/entrar?manual=1" {
+		t.Fatal("panel opened after the site logout", at)
+	}
+	browserMark = phoneMark
+	cookies = map[string]*http.Cookie{"example.test": phoneSite, "management.example.test": phonePanel}
+	if _, in := siteSession(); !in || alive() != 204 {
+		t.Fatal("logout reached another device")
+	}
+	// Without a site login the button page is shown, with no loop.
+	cookies = map[string]*http.Cookie{}
+	if at, page := follow("/painel"); at != "management.example.test/painel/entrar?manual=1" || page.Code != 200 {
+		t.Fatal("anonymous visitor did not reach the login page", at, page.Code)
+	}
+	// A site account without staff access gains nothing.
+	out = request("GET", "example.test", "/auth/session", "", "", nil)
+	if json.Unmarshal(out.Body.Bytes(), &session) != nil {
+		t.Fatal("site session unavailable")
+	}
+	if out = request("POST", "example.test", "/auth/google", `{"idToken":"valid-fixture"}`, "application/json", map[string]string{"X-CSRF-TOKEN": session.CSRF}); out.Code != 200 {
+		t.Fatal("site login failed", out.Code)
+	}
+	if at, _ := follow("/painel"); at != "management.example.test/painel/entrar?manual=1" {
+		t.Fatal("customer account entered the panel", at)
+	}
+	if at, _ := follow("/painel/google"); at != "accounts.google.com" {
+		t.Fatal("customer account cannot choose another login", at)
 	}
 }

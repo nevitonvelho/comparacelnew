@@ -27,8 +27,13 @@ func TestLaravelRuntimeRouteSurfaceExistsInGo(t *testing.T) {
 	}
 	settings := config.Config{LaravelKey: "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", AdminEnabled: true, AdminManagementOrigin: "https://gerencia.comparacel.com.br"}
 	routes := New(settings, documents.New(nil, "fixture"), nil, slog.New(slog.NewTextHandler(io.Discard, nil))).Router().Routes()
+	// Files of the previous panel and brand: the React panel loads /painel/assets/app/*.
+	retired := map[string]bool{"admin.js": true, "brand-icon.svg": true, "inter.woff2": true, "logo-2026.png": true, "logo.webp": true}
 	cases := 0
 	for _, source := range inventory {
+		if name, asset := strings.CutPrefix(strings.TrimPrefix(source.URI, "/"), "painel/assets/"); asset && retired[name] {
+			continue
+		}
 		examples := []string{source.URI}
 		if strings.Contains(source.URI, "{action}") {
 			examples = nil

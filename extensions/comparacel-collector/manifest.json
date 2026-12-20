@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ComparaCel — Importador de produtos",
-  "version": "1.15.0",
-  "description": "Importa produtos e ofertas da Amazon, Mercado Livre, Magazine Luiza e Shopee para o ComparaCel.",
+  "version": "1.18.0",
+  "description": "Importa produtos e ofertas da Amazon, Mercado Livre e Shopee para o ComparaCel.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -26,10 +26,6 @@
     "https://produto.mercadolivre.com.br/*",
     "https://shopee.com.br/*",
     "https://www.shopee.com.br/*",
-    "https://magazinevoce.com.br/*",
-    "https://www.magazinevoce.com.br/*",
-    "https://magazineluiza.com.br/*",
-    "https://www.magazineluiza.com.br/*",
     "https://www.kabum.com.br/*",
     "https://kabum.com.br/*",
     "https://affiliate.shopee.com.br/*"

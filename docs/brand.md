@@ -53,8 +53,8 @@ Verde e vermelho continuam indicando estados funcionais, como sucesso e erro. A 
 - `public/brand/comparacel-logo-2026.png`: logo atual para cabeçalho e rodapé.
 - `public/brand/comparacel-social.png`: imagem padrão de compartilhamento.
 - `app/icon.svg`, `app/favicon.ico` e `app/apple-icon.png`: marca compacta para navegador e tela inicial.
-- `backend-go/internal/adminui/assets/logo-2026.png`: a mesma logo do site, servida pelo próprio painel.
-- `backend-go/internal/adminui/assets/brand-icon.svg`: o mesmo ícone do site, servido pelo painel.
+- `backend-go/internal/adminui/assets/logo-escuro.svg` e `logo-claro.svg`: logo do painel (menu e login) sobre fundo escuro e claro.
+- `backend-go/internal/adminui/assets/icone.svg`: ícone da aba do painel.
 
 Os estilos principais estão em `app/globals.css`; as páginas editoriais usam estilos escopados em `app/blog/blog.css`. O cabeçalho e o rodapé são os mesmos componentes de `app/components/site-shell.tsx` em todas as rotas.
 
@@ -80,7 +80,7 @@ A checagem pública pode ser repetida com `node scripts/check-blog-production.mj
 
 O painel usa cabeçalho violeta com a marca branca/lima, botões principais lima com texto escuro, navegação violeta e superfícies claras. A tela de login segue a mesma identidade. Os arquivos de marca são públicos, locais e versionados para evitar o cache da logo anterior. Em celulares, o link de volta ao site mantém o ícone e o nome acessível, preservando espaço para a logo e a saída da conta.
 
-Estilos em `backend-go/internal/adminui/assets/admin.css`; os templates ficam em `backend-go/internal/adminui/templates/`. Verificação visual do painel em desktop e larguras de 390 e 320 pixels, incluindo dashboard, login e editor de blog.
+O painel é um aplicativo React + Ant Design em `admin-react/` (ver `admin-react/README.md`); o tema fica em `admin-react/src/main.tsx` e o restante do estilo, também usado no login, em `backend-go/internal/adminui/assets/admin.css`.
 
 Publicado no painel em 25/10/2026, release Laravel `20261025-admin-brand`. Logo conferida pelo mesmo SHA-256 do arquivo oficial do site. Validação Laravel: 15 testes/168 assertions; conferência visual de dashboard, login e editor em desktop e larguras de 320 e 390 pixels.
 
@@ -91,3 +91,8 @@ A versão 1.9.7 usa a logo oficial em PNG, ícones de 16/32/48/128 px, cabeçalh
 Pacote versionado: `/extensions/comparacel-collector-1.9.7.zip`; o endereço `/extensions/comparacel-collector.zip` continua entregando a versão atual. Na instalação manual, substitua os arquivos na mesma pasta e use Recarregar em chrome://extensions, preservando a chave e as filas salvas.
 
 Extensão 1.9.8: Inter declarada explicitamente para corpo, títulos por herança, botões, inputs, selects e textareas. Os indicadores injetados nas lojas usam a mesma fonte local com família exclusiva `ComparaCel Inter`, sem alterar a tipografia das páginas das lojas. O manifesto expõe somente o WOFF2 às origens já usadas pelos indicadores. Conferência de `document.fonts` e fontes computadas dos componentes aprovada no navegador.
+
+## Extensão e página do grupo (12/2026)
+
+- Extensão: cores no início de `extensions/comparacel-collector/popup.css`; logo em `assets/logo.svg`. `listing.css` repete as cores porque roda nas páginas das lojas. O pacote em `public/extensions/` não leva testes nem README.
+- `/grupo`: `frontend-astro/src/pages/grupo.astro`, `src/ui/Group.tsx` e `src/styles/group.css`. O convite do WhatsApp vem de `WHATSAPP_GROUP_URL` no ambiente do site (basta reiniciar para trocar). Tem Tag Manager (evento `entrar_no_grupo`) e não mostra anúncios.

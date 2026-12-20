@@ -18,37 +18,46 @@ try {
   await context.addCookies([{ name: 'session', value: process.env.TEST_ADMIN_COOKIE, url: origin.origin }]);
   const page = await context.newPage();
   const errors = [];
+  // Messages are Ant Design toasts; each one is awaited until it leaves.
+  const notice = (target, text) => target.locator('.ant-message-notice, .ant-message').getByText(text).first().waitFor();
+  const choose = async (target, label, option) => {
+    await target.getByLabel(label, { exact: true }).click();
+    await target.locator('.ant-select-item-option').filter({ hasText: option }).first().click();
+  };
+  const seoTitle = async () => { await page.getByRole('tab', { name: 'SEO', exact: true }).click(); return page.locator('[name=metaTitle]').inputValue(); };
   page.on('pageerror', error => errors.push(error.message));
   const response = await page.goto(`${origin.origin}/painel/produtos/phone`);
   assert.equal(response.status(), 200);
   await page.waitForFunction(() => document.querySelector('[name=name]')?.value.includes('Galaxy S25'));
-  assert.equal(await page.locator('[name=metaTitle]').inputValue(), 'Galaxy S25: compare ofertas');
+  assert.equal(await seoTitle(), 'Galaxy S25: compare ofertas');
+  await page.getByRole('tab', { name: 'Dados', exact: true }).click();
   await page.locator('[name=description]').fill('Descrição salva pelo navegador');
   await page.getByRole('button', { name: 'Salvar e atualizar catálogo' }).click();
-  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Produto salvo.'));
+  await notice(page, 'Produto salvo.');
   await page.reload();
   await page.waitForFunction(() => document.querySelector('[name=description]')?.value === 'Descrição salva pelo navegador');
-  assert.equal(await page.locator('[name=metaTitle]').inputValue(), 'Galaxy S25: compare ofertas');
+  assert.equal(await seoTitle(), 'Galaxy S25: compare ofertas');
 
   // A second tab retains its old revision; a later save must reject it.
   const stale = await context.newPage();
   stale.on('pageerror', error => errors.push(error.message));
   await stale.goto(`${origin.origin}/painel/produtos/phone`);
   await stale.waitForFunction(() => document.querySelector('[name=description]')?.value === 'Descrição salva pelo navegador');
+  const resaved = page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().endsWith('/servicos/products/phone'));
   await page.getByRole('button', { name: 'Salvar e atualizar catálogo' }).click();
-  await page.waitForFunction(() => document.querySelector('#message')?.textContent.includes('Produto salvo.'));
+  assert.equal((await resaved).status(), 200);
   await stale.locator('[name=description]').fill('Edição antiga deve ser recusada');
   const conflict = stale.waitForResponse(r => r.request().method() === 'PATCH' && r.url().endsWith('/servicos/products/phone'));
   await stale.getByRole('button', { name: 'Salvar e atualizar catálogo' }).click();
   assert.equal((await conflict).status(), 409);
-  await stale.waitForFunction(() => document.querySelector('#message')?.className === 'error');
+  await stale.locator('.ant-message-error, .ant-message-notice-error').first().waitFor();
   await stale.close();
 
   await page.goto(`${origin.origin}/painel/produtos/novo`);
   await page.locator('[name=name]').fill('Produto criado no navegador');
   await page.locator('[name=id]').fill('browser-product');
-  await page.locator('[name=brandId]').selectOption('samsung');
-  await page.locator('[name=category]').selectOption('celulares');
+  await choose(page, 'Marca *', 'Samsung');
+  await choose(page, 'Categoria *', 'Celulares');
   await page.getByRole('button', { name: 'Salvar e atualizar catálogo' }).click();
   await page.waitForURL('**/painel/produtos/browser-product');
   await page.waitForFunction(() => document.querySelector('[name=name]')?.value === 'Produto criado no navegador');
@@ -65,15 +74,16 @@ try {
     return statuses;
   }, reviewPath);
   assert.deepEqual(invalidForms, [419, 422], 'review requires CSRF and explicit confirmation');
-  await review.locator('[name=product_id]').selectOption('different');
-  await review.locator('[name=confirmed]').check();
+  const pick = async option => { await review.getByRole('combobox').click(); await page.locator('.ant-select-item-option').filter({ hasText: option }).first().click(); };
+  assert.equal(await review.getByRole('button', { name: 'Confirmar correspondência' }).isDisabled(), true, 'confirmation is required before sending');
+  await pick('256GB Azul');
+  await review.getByRole('checkbox').check();
   const invalidVariant = await review.evaluate(async form => {
     return (await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)) })).status;
   });
   assert.equal(invalidVariant, 422, 'confirmation cannot override variant conflicts');
   review = page.locator(`form[action="${reviewPath}"]`);
-  await review.locator('[name=product_id]').selectOption('phone');
-  await review.locator('[name=confirmed]').check();
+  await pick('128GB Preto');
   await review.getByRole('button', { name: 'Confirmar correspondência' }).click();
   await page.waitForURL('**/painel/integracoes');
   await page.getByText('Correspondência confirmada. Repita a coleta para salvar a oferta neste produto.').waitFor();
@@ -81,24 +91,63 @@ try {
   assert.deepEqual(errors, []);
 
   await page.goto(`${origin.origin}/painel/categorias`);
-  await page.locator('#category-create [name=name]').fill('Categoria do navegador');
-  await page.locator('#category-create [name=slug]').fill('categoria-navegador');
-  const categoryCreated=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/servicos/categories'));
-  await page.locator('#category-create button').click();
-  assert.equal((await categoryCreated).status(),200);
-  await page.waitForSelector('.category-row[data-id="categoria-navegador"]');
-  await page.locator('#categories-home [name=homeLimit]').fill('1');
-  await page.locator('.category-row[data-id="categoria-navegador"] [name=order]').fill('7');
-  const categoriesSaved=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/servicos/categories'));
-  await page.locator('#categories-home button').click();
-  assert.equal((await categoriesSaved).status(),200);
-  await page.waitForFunction(()=>document.querySelector('#message')?.textContent.includes('Categorias e home atualizadas.'));
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nome').fill('Categoria do navegador');
+  await dialog.getByLabel('URL').fill('categoria-navegador');
+  const categoryCreated = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/servicos/categories'));
+  await dialog.getByRole('button', { name: 'Cadastrar categoria' }).click();
+  assert.equal((await categoryCreated).status(), 200);
+  const order = page.getByLabel('Ordem de Categoria do navegador');
+  await order.fill('7');
+  await page.locator('[name=homeLimit]').fill('1');
+  const categoriesSaved = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/servicos/categories'));
+  await page.getByRole('button', { name: 'Salvar categorias da home' }).click();
+  assert.equal((await categoriesSaved).status(), 200);
+  await notice(page, 'Categorias e home atualizadas.');
   await page.reload();
-  assert.equal(await page.locator('#categories-home [name=homeLimit]').inputValue(),'1');
-  assert.equal(await page.locator('.category-row[data-id="categoria-navegador"] [name=order]').inputValue(),'7');
+  assert.equal(await page.locator('[name=homeLimit]').inputValue(), '1');
+  assert.equal(await order.inputValue(), '7');
 
-  await page.getByRole('button', { name: 'Sair', exact: true }).click();
-  await page.waitForURL('**/painel/entrar');
+  // Every screen opens from the menu and by address, without script errors or sideways scrolling.
+  for (const width of [1366, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ['', '/produtos', '/produtos/phone', '/precos', '/blog', '/blog/novo', '/stories', '/stories/novo', '/seo', '/extensao', '/importar', '/integracoes', '/categorias', '/marcas', '/lojas', '/atividade', '/usuarios']) {
+      assert.equal((await page.goto(`${origin.origin}/painel${path}`)).status(), 200);
+      await page.locator('#conteudo h1').first().waitFor();
+      await page.waitForLoadState('networkidle');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} overflows at ${width}px`);
+      assert.equal(await page.getByText('Esta tela não abriu').count(), 0, path);
+    }
+  }
+  await page.setViewportSize({ width: 1366, height: 800 });
+  await page.goto(`${origin.origin}/painel`);
+  for (const name of ['Produtos', 'Marcas', 'Blog', 'Usuários e acessos']) {
+    await page.locator('aside').getByRole('link', { name, exact: true }).click();
+    await page.getByRole('heading', { level: 1, name }).waitFor();
+  }
+  assert.deepEqual(errors, []);
+
+  // Unsaved work is never dropped silently.
+  await page.goto(`${origin.origin}/painel/produtos/phone`);
+  await page.locator('[name=name]').fill('Não deve ser salvo');
+  await page.locator('aside').getByRole('link', { name: 'Marcas', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  assert.equal(await page.locator('[name=name]').inputValue(), 'Não deve ser salvo');
+  await page.locator('aside').getByRole('link', { name: 'Marcas', exact: true }).click();
+  await page.getByRole('button', { name: 'Sair mesmo assim' }).click();
+  await page.waitForURL('**/painel/marcas');
+
+  // A second tab left open notices the logout when it is used again.
+  const other = await context.newPage();
+  await other.goto(`${origin.origin}/painel/marcas`);
+  await other.locator('#conteudo h1').first().waitFor();
+  await page.getByRole('button', { name: 'Minha conta' }).click();
+  await page.getByRole('menuitem', { name: 'Sair', exact: true }).click();
+  await page.waitForURL('**/painel/entrar?manual=1');
+  await other.waitForTimeout(1600);
+  await other.evaluate(() => { dispatchEvent(new Event('focus')); });
+  await other.waitForURL('**/painel/entrar');
   await page.goto(`${origin.origin}/painel/produtos/phone`);
   await page.waitForURL('**/painel/entrar');
   await context.close();

@@ -155,18 +155,18 @@
   "imageChecks": [
     {
       "width": 1440,
-      "images": 21,
-      "loaded": 21
+      "images": 55,
+      "loaded": 55
     },
     {
       "width": 390,
-      "images": 18,
-      "loaded": 18
+      "images": 55,
+      "loaded": 55
     },
     {
       "width": 320,
-      "images": 18,
-      "loaded": 18
+      "images": 55,
+      "loaded": 55
     }
   ],
   "hydrationErrors": [],

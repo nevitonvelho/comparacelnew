@@ -29,7 +29,12 @@ test('oferta do card preserva URL e registra uma impressão e um clique por inte
   const clicks = await events(page, 'affiliate_click');
   expect(clicks).toHaveLength(1);
   expect(clicks[0]).toMatchObject({ offer_id: id, page_type: 'category', button_position: 'product_card' });
-  await expect(link).toHaveAttribute('href', url!);
+  // Clicks go through our redirect, tagged with the event id shared by the Pixel and the server.
+  expect(url).toMatch(/^\/api\/oferta\?/);
+  const tagged = new URL((await link.getAttribute('href'))!, 'https://comparacel.com.br');
+  expect(tagged.pathname).toBe('/api/oferta');
+  expect(tagged.searchParams.get('o')).toBe(id);
+  expect(tagged.searchParams.get('eid')).toBe(clicks[0].event_id);
   await page.getByRole('textbox', { name: 'Buscar produto', exact: true }).fill(await link.getAttribute('data-product-name') ?? '');
   await link.focus();
   await page.keyboard.press('Enter');

@@ -94,7 +94,7 @@ func (s *Server) authRoutes(r *gin.Engine) {
 	if lifetime == 0 {
 		lifetime = 120 * time.Minute
 	}
-	sessions := &identity.Sessions{Users: users, Cipher: cipher, CookieName: name, Domain: s.Config.SessionDomain, Secure: s.Config.SessionSecure, Lifetime: lifetime, Now: s.Store.Now, Encrypted: s.Config.SessionEncrypted}
+	sessions := &identity.Sessions{Users: users, Cipher: cipher, CookieName: name, Domain: s.Config.SessionDomain, Secure: s.Config.SessionSecure, Lifetime: lifetime, Now: s.Store.Now, Encrypted: s.Config.SessionEncrypted, BrowserDomain: sharedDomain(s.Config.FrontendOrigin, s.Config.AdminManagementOrigin)}
 	s.adminServiceRoutes(r, sessions)
 	client := &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	verifier := s.IdentityVerifier

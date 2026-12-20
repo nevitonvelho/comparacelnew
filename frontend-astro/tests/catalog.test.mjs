@@ -19,8 +19,8 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
       const $ = await html(path);
       const logos = $('header img[src*="comparacel"], footer img[src*="comparacel"]');
       assert.ok(logos.length >= 2, path);
-      assert.equal($('header img[src*="comparacel"]').attr('src'), '/brand/comparacel-logo.png', path);
-      assert.equal($('footer img[src*="comparacel"]').attr('src'), '/brand/comparacel-logo-light.png', path);
+      assert.equal($('header img[src*="comparacel"]').attr('src'), '/brand/comparacel-horizontal-claro.svg', path);
+      assert.equal($('footer img[src*="comparacel"]').attr('src'), '/brand/comparacel-horizontal-escuro.svg', path);
     }
     const browser = await chromium.launch({ executablePath: await packaged.executablePath(), headless: true, args: packaged.args.filter(arg => arg !== '--disable-web-security') });
     try {
@@ -29,7 +29,9 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
       page.on('pageerror', error => { errors.push(error.message); console.error('Browser error:',error.message); });
       page.on('console', message => { if (message.type() === 'error' && /hydrat|react error|invalid hook/i.test(message.text())) errors.push(message.text()); });
       await page.goto('http://127.0.0.1:14321/');
-      await page.locator('[data-compare-pair]').click();
+      await page.locator('#featured-products').scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => !document.querySelector('#featured-products').closest('astro-island').hasAttribute('ssr'));
+      for (const index of [0, 1]) { await page.locator('#featured-products button.compare').nth(index).click(); }
       const comparisonLink = page.locator('[data-dock-link]');
       assert.match(await comparisonLink.getAttribute('href'), /^\/comparar\//);
       assert.equal(await comparisonLink.evaluate(link => new URL(link.href).origin), 'http://127.0.0.1:14321');
@@ -38,28 +40,26 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
       assert.equal(new URL(page.url()).origin, 'http://127.0.0.1:14321');
       for (const path of ['/catalogo', '/produto/phone-0', '/comparar/phone-0-vs-phone-1', '/comunidade', '/mais-acessados', '/minha-conta', '/blog/guia-0', '/stories', '/sobre']) {
         await page.goto(`http://127.0.0.1:14321${path}`);
-        await page.waitForFunction(() => [...document.querySelectorAll('astro-island')].every(island => !island.hasAttribute('ssr')));
+        await page.waitForFunction(() => [...document.querySelectorAll('astro-island[client=load]')].every(island => !island.hasAttribute('ssr')));
         await page.locator('main h1').waitFor();
         assert.equal(await page.locator('.site-header').count(),1,path);
         assert.equal(await page.locator('.site-footer').count(),1,path);
-        assert.equal(await page.locator('.material-site-header').count(),0,path);
-        assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Plus Jakarta Sans/,path);
+        assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).fontFamily),/Inter/,path);
         const heading=await page.locator('main h1').boundingBox();
         const header=await page.locator('.site-header').boundingBox();
         assert.ok(heading.y>=header.y+header.height,path+': heading behind header');
-        assert.equal(await page.locator('astro-island[renderer-url*=react]').count(),0,path);
       }
       await page.goto('http://127.0.0.1:14321/catalogo');
       const search = page.getByRole('searchbox', { name: 'Buscar nos resultados' });
       await search.fill('Modelo 29');
-      await page.waitForFunction(() => document.querySelectorAll('.cb-card').length === 1);
-      assert.match(await page.locator('.cb-card').innerText(), /Modelo 29/);
+      await page.waitForFunction(() => document.querySelectorAll('.p-card').length === 1);
+      assert.match(await page.locator('.p-card').innerText(), /Modelo 29/);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
-    const popular=await html('/mais-acessados');assert.equal(popular('.ranked-product-card').length,4);assert.match(popular.text(),/40 visitas/);
-    const category=await html('/celulares');assert.equal(category('main nav[aria-label="Páginas da categoria"]').length,1);assert.match(category('main').text(),/Como comparar celulares/);assert.equal(category('.cb-card').length,24);assert.match(category('.cb-summary').text(),/30\s*produtos/);
-    const second=await html('/celulares/pagina/2');assert.equal(second('.cb-card').length,6);assert.equal(second('link[rel="canonical"]').attr('href'),'https://comparacel.com.br/celulares/pagina/2');
-    const search=await html('/catalogo?q=modelo+29');assert.equal(search('.cb-card').length,1);assert.match(search('.cb-card').text(),/Modelo 29/);
+    const popular=await html('/mais-acessados');assert.equal(popular('.p-card').length,4);assert.match(popular.text(),/40 visitas/);
+    const category=await html('/celulares');assert.equal(category('main nav[aria-label="Páginas da categoria"]').length,1);assert.match(category('main').text(),/Como comparar celulares/);assert.equal(category('.p-card').length,24);assert.match(category('.summary').text(),/30\s*produtos/);
+    const second=await html('/celulares/pagina/2');assert.equal(second('.p-card').length,6);assert.equal(second('link[rel="canonical"]').attr('href'),'https://comparacel.com.br/celulares/pagina/2');
+    const search=await html('/catalogo?q=modelo+29');assert.equal(search('.p-card').length,1);assert.match(search('.p-card').text(),/Modelo 29/);
     const redirects=[['/celulares/pagina/1','/celulares',308],['/catalogo?categoria=celulares','/celulares',308],['/comparar/phone-1-vs-phone-0','/comparar/phone-0-vs-phone-1',308],['/comunidade/antigo','/comunidade',307],['/perfil/usuario','/comunidade',307],['/admin','/',307],['/blog/','/blog',308]];
     for(const[path,target,status]of redirects){const response=await get(path,{redirect:'manual'});assert.equal(response.status,status,path);assert.equal(response.headers.get('location'),target,path);}
     for(const path of ['/categoria-inexistente','/celulares/pagina/3','/celulares/pagina/abc','/marca/inexistente','/produto/inexistente','/comparar/phone-0-vs-phone-0','/blog/ausente','/blog?pagina=3','/stories/ausente']) assert.equal((await get(path)).status,404,path);
@@ -105,15 +105,15 @@ test('popup session, favorites, saved comparisons and logout work through native
     await login.waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent.includes('Entrar com Google') && !b.disabled));
     await login.click();
-    await page.getByRole('heading', { name: 'Olá, Conta.' }).waitFor();
+    await page.getByRole('heading', { name: 'Olá, Conta' }).waitFor();
     await page.goto('http://127.0.0.1:14321/produto/phone-0');
     await page.getByRole('button', { name: 'Favoritar produto', exact: true }).click();
     await page.getByRole('button', { name: 'Remover produto dos favoritos', exact: true }).waitFor();
     assert.ok(preview.documents.has('users/astro-test-user/likedProducts/phone-0'));
     await page.goto('http://127.0.0.1:14321/minha-conta?aba=favoritos');
-    await page.locator('.product-card').filter({ hasText: 'Modelo 00' }).waitFor();
+    await page.locator('.saved').filter({ hasText: 'Modelo 00' }).waitFor();
     await page.getByRole('button', { name: 'Remover produto dos favoritos', exact: true }).click();
-    await page.getByRole('heading', { name: 'Encontre seus favoritos.' }).waitFor();
+    await page.getByRole('heading', { name: 'Nada por aqui ainda' }).waitFor();
     assert.equal(preview.documents.has('users/astro-test-user/likedProducts/phone-0'), false);
     await page.goto('http://127.0.0.1:14321/comparar/phone-0-vs-phone-1');
     await page.getByRole('button', { name: 'Salvar comparação', exact: true }).click();
@@ -121,7 +121,7 @@ test('popup session, favorites, saved comparisons and logout work through native
     await page.goto('http://127.0.0.1:14321/minha-conta');
     await page.getByRole('link', { name: 'Abrir comparação' }).waitFor();
     await page.getByRole('button', { name: 'Remover comparação salva', exact: true }).click();
-    await page.getByRole('heading', { name: 'Suas próximas comparações começam aqui.' }).waitFor();
+    await page.getByRole('heading', { name: 'Nada por aqui ainda' }).waitFor();
     await page.getByRole('button', { name: 'Sair da conta' }).click();
     await page.getByRole('heading', { name: /Guarde seus favoritos/ }).waitFor();
     await page.reload();

@@ -18,6 +18,16 @@ import (
 
 var handoffNonce = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
+// sharedDomain is the public site's host when the panel is one of its subdomains.
+func sharedDomain(site, management string) string {
+	a, e := url.Parse(site)
+	b, f := url.Parse(management)
+	if e != nil || f != nil || a.Hostname() == "" || !strings.HasSuffix(b.Hostname(), "."+a.Hostname()) {
+		return ""
+	}
+	return a.Hostname()
+}
+
 func adminHeaders(c *gin.Context) {
 	c.Header("Cache-Control", "no-store, private")
 	c.Header("X-Robots-Tag", "noindex, nofollow")
@@ -78,6 +88,13 @@ func (s *Server) adminAuthRoutes(r *gin.Engine, sessions *identity.Sessions, use
 			c.Redirect(302, "/painel")
 			return
 		}
+		// Someone already signed in on the public site enters without a second
+		// login. Only for page visits (the panel also fetches pages by script),
+		// and once per visit.
+		if s.Config.WritesEnabled && c.Query("manual") == "" && c.GetHeader("Sec-Fetch-Mode") == "navigate" && hostMatches(c.Request, s.Config.AdminManagementOrigin) && !hostMatches(c.Request, s.Config.FrontendOrigin) {
+			c.Redirect(302, "/painel/google?auto=1")
+			return
+		}
 		if !writable(c) || !save(c, state, false) {
 			return
 		}
@@ -108,13 +125,40 @@ func (s *Server) adminAuthRoutes(r *gin.Engine, sessions *identity.Sessions, use
 			if !save(c, state, false) {
 				return
 			}
-			c.Redirect(302, s.Config.FrontendOrigin+"/painel/google?handoff="+nonce)
+			target := s.Config.FrontendOrigin + "/painel/google?handoff=" + nonce
+			if c.Query("auto") == "1" {
+				target += "&auto=1"
+			}
+			c.Redirect(302, target)
 			return
 		}
 		nonce := c.Query("handoff")
 		if nonce != "" && !handoffNonce.MatchString(nonce) {
 			s.failure(c, &documents.Error{Status: 422, Message: "Invalid handoff"})
 			return
+		}
+		// The ticket only works in the browser that holds the nonce, on the
+		// management host, and Consume checks the account's access again.
+		if nonce != "" {
+			staff, e := access.Resolve(c.Request.Context(), state.User)
+			if e != nil {
+				s.failure(c, e)
+				return
+			}
+			if staff.Role != "user" {
+				ticket, e := handoff.Issue(c.Request.Context(), *state.User, nonce)
+				if e != nil {
+					s.failure(c, e)
+					return
+				}
+				c.Header("Referrer-Policy", "no-referrer")
+				c.Redirect(302, s.Config.AdminManagementOrigin+"/painel/retorno?ticket="+ticket)
+				return
+			}
+			if c.Query("auto") == "1" {
+				c.Redirect(302, s.Config.AdminManagementOrigin+"/painel/entrar?manual=1")
+				return
+			}
 		}
 		if !s.oauthConfigured(c) {
 			return
@@ -223,10 +267,12 @@ func (s *Server) adminAuthRoutes(r *gin.Engine, sessions *identity.Sessions, use
 			s.failure(c, e)
 			return
 		}
-		c.Redirect(302, "/painel/entrar")
+		// The site session in this browser ended too. "manual" also keeps the
+		// form's redirect on this host, as the CSP form-action requires.
+		c.Redirect(302, "/painel/entrar?manual=1")
 	})
-	for path, asset := range map[string]string{"inter.woff2": "InterVariable.woff2", "logo.webp": "logo.webp", "logo-2026.png": "logo-2026.png", "brand-icon.svg": "brand-icon.svg"} {
-		get(r, "/painel/assets/"+path, enabled, func(c *gin.Context) {
+	for _, asset := range []string{"inter-ui.woff2", "manrope-ui.woff2", "logo-escuro.svg", "logo-claro.svg", "icone.svg"} {
+		get(r, "/painel/assets/"+asset, enabled, func(c *gin.Context) {
 			raw, e := adminui.Assets.ReadFile("assets/" + asset)
 			if e != nil {
 				c.Status(404)

@@ -33,11 +33,11 @@ test('recupera somente falhas de abas e preserva sucessos, revisões e itens pen
  assert.equal(context.recoverTabFailures(state), 0);
 });
 
-const collectSource=(await readFile(new URL('./batch.js',import.meta.url),'utf8')).split('async function collect(tabId) {')[1].split('async function refreshAffiliate(')[0];
-function collector(responses,url='https://shopee.com.br/product/1207374375/22899385562') {
+const collectSource=(await readFile(new URL('./batch.js',import.meta.url),'utf8')).split('async function collect(tabId, {early = false} = {}) {')[1].split('async function refreshAffiliate(')[0];
+function collector(responses,url='https://shopee.com.br/product/1207374375/22899385562',status='complete') {
  let now=0,calls=0;
- const context={Date:{now:()=>now},pauseRequested:false,sleep:async ms=>{now+=ms;},chrome:{tabs:{get:async()=>({url,status:'complete'})},scripting:{executeScript:async options=>options.files?[]:[{result:responses[Math.min(calls++,responses.length-1)]}]}}};
- vm.runInNewContext('async function collect(tabId) {'+collectSource,context);
+ const context={Date:{now:()=>now},pauseRequested:false,sleep:async ms=>{now+=ms;},chrome:{tabs:{get:async()=>({url,status})},scripting:{executeScript:async options=>options.files?[]:[{result:responses[Math.min(calls++,responses.length-1)]}]}}};
+ vm.runInNewContext('async function collect(tabId, {early = false} = {}) {'+collectSource,context);
  return {context,calls:()=>calls};
 }
 test('Shopee espera além das três tentativas enquanto a página carrega',async()=>{
@@ -104,4 +104,57 @@ test('Amazon explicitamente indisponível segue imediatamente sem buscar afiliad
  const run=collector([{explicitUnavailable:true,capture}],capture.pageUrl);
  assert.deepEqual(await run.context.collect(1),capture);
  assert.equal(run.calls(),1);
+});
+
+test('intercala as lojas mantendo a ordem de preço mais antigo em cada uma', () => {
+ const context = setup();
+ const queue = ['a1', 'a2', 'a3', 'm1', 's1', 'm2'].map(id => ({ id, source: { a: 'amazon', m: 'mercadolivre', s: 'shopee' }[id[0]] }));
+ assert.deepEqual(Array.from(context.interleaveByStore(queue), item => item.id), ['a1', 'm1', 's1', 'a2', 'm2', 'a3']);
+});
+
+test('loja bloqueada descansa com espera crescente e cede a vez para outra loja', () => {
+ const context = setup();
+ const now = 1_000_000;
+ assert.equal(context.coolStore('amazon', now), 5 * 60000);
+ assert.equal(context.coolStore('amazon', now), 10 * 60000);
+ for (let i = 0; i < 10; i++) context.coolStore('amazon', now);
+ assert.equal(context.pickReadyItem({ index: 0, queue: [{ source: "amazon" }] }, now + 59 * 60000), false);
+ const saved = { index: 1, queue: [{ id: 0, source: 'amazon' }, { id: 1, source: 'amazon' }, { id: 2, source: 'amazon' }, { id: 3, source: 'mercadolivre' }] };
+ assert.equal(context.pickReadyItem(saved, now), true);
+ assert.deepEqual(Array.from(saved.queue, item => item.id), [0, 3, 1, 2]);
+ const blocked = { index: 0, queue: [{ id: 0, source: 'amazon' }] };
+ assert.equal(context.pickReadyItem(blocked, now), false);
+ assert.equal(context.pickReadyItem(blocked, now + 61 * 60000), true);
+});
+
+test('preço salvo sem afiliado renovado volta à fila em Repetir falhas de afiliado', () => {
+ const context = setup();
+ const queue = [1, 2, 3].map(id => ({ id, productId: `p${id}`, source: 'amazon', storeId: 'amazon', identity: `B00000000${id}`, offerUrl: `https://amzn.to/${id}`, pageUrl: `https://www.amazon.com.br/dp/B00000000${id}` }));
+ const state = { queue, index: 3, results: [{ ...queue[0], ok: true }, { ...queue[1], ok: true, affiliateError: 'O anúncio não disponibilizou o botão de afiliados.' }, { ...queue[2], ok: false, transient: true, error: 'captcha' }] };
+ assert.equal(context.recoverAffiliateFailures(state), 1);
+ assert.deepEqual(Array.from(state.queue, item => item.id), [1, 3, 2]);
+ assert.equal(state.index, 2);
+ assert.equal(context.recoverTransientFailures(state), 1);
+ assert.deepEqual(Array.from(state.queue, item => item.id), [1, 3, 2]);
+ assert.equal(state.index, 1);
+ assert.equal(state.results.length, 1);
+});
+
+test('leitura antecipada aceita só preço confirmado enquanto a página ainda carrega',async()=>{
+ const capture={source:'mercadolivre',price:3444.54};
+ const run=collector([{error:'O preço principal não está disponível.'},{capture}],'https://www.mercadolivre.com.br/p/MLB45776149','loading');
+ assert.deepEqual(await run.context.collect(1,{early:true}),capture);
+ assert.equal(run.calls(),2);
+ const waiting=collector([{capture}],'https://www.mercadolivre.com.br/p/MLB45776149','loading');
+ await assert.rejects(waiting.context.collect(1),error=>error.readTimeout===true);
+ assert.equal(waiting.calls(),0);
+});
+
+test('fila antiga com Amazon continua só com as outras lojas',()=>{
+ const start=source.indexOf('function dropRetiredStores'),end=source.indexOf('function recoverTabFailures');
+ const context={marketplaceNames:{mercadolivre:1,shopee:1},allMarketplaces:['mercadolivre','shopee']};vm.runInNewContext(source.slice(start,end),context);
+ const item=(id,store)=>({id,source:store}),saved={marketplaces:['amazon','mercadolivre'],index:2,tabId:7,queue:[item(1,'amazon'),item(2,'mercadolivre'),item(3,'amazon'),item(4,'mercadolivre')],results:[item(1,'amazon'),item(2,'mercadolivre')]};
+ const next=JSON.parse(JSON.stringify(context.dropRetiredStores(saved)));
+ assert.deepEqual([next.marketplaces,next.queue.map(i=>i.id),next.index,next.results.map(i=>i.id),next.cleanupPending],[['mercadolivre'],[2,4],1,[2],true]);
+ const clean={marketplaces:['shopee'],queue:[item(1,'shopee')],index:0,results:[]};assert.equal(context.dropRetiredStores(clean),clean);assert.equal(context.dropRetiredStores(null),null);
 });

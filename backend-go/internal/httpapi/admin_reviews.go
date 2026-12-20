@@ -30,7 +30,7 @@ func (s *Server) adminReviewRoutes(r *gin.Engine, sessions *identity.Sessions) {
 	get(r, "/painel/integracoes", s.adminGuard(sessions, "products.view"), func(c *gin.Context) {
 		page := s.adminPage(c)
 		page.Module = "integracoes"
-		page.Title = "Integrações e similaridade"
+		page.Title = "Similares e duplicados"
 		number := 1
 		if raw, ok := c.GetQuery("reviews_page"); ok {
 			n, e := strconv.Atoi(raw)
@@ -78,7 +78,7 @@ func (s *Server) adminReviewRoutes(r *gin.Engine, sessions *identity.Sessions) {
 		if number < reviews.Last {
 			reviews.Next = "/painel/integracoes?reviews_page=" + strconv.Itoa(number+1)
 		}
-		page.Reviews = reviews
+		page.Reviews = &reviews
 		s.renderAdmin(c, "integracoes", page)
 	})
 	r.POST("/painel/correspondencias/:id/aprovar", s.adminGuard(sessions, "import.manage"), func(c *gin.Context) {

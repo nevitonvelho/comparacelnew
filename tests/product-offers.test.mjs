@@ -4,7 +4,7 @@ import test from 'node:test';
 import ts from 'typescript';
 const source = await readFile(new URL('../lib/product-offers.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
-const { purchaseOffers, lowestOfferPrice, offerCta, hasActiveOffer } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { purchaseOffers, lowestOfferPrice, offerCta, hasActiveOffer, isPartnerOfferUrl } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const offer = (id, price, available = true, url = `https://amzn.to/${id}?tag=partner`) => ({ id, price, available, url, store: 'Amazon' });
 test('public eligibility requires an available link with a confirmed positive price', () => {
   assert.equal(hasActiveOffer({ offers: [] }), false);
@@ -40,4 +40,34 @@ test('CTAs identify the merchant without inferring a promotion', () => {
 test('model identity under review cannot leak back into public cards or purchase links',()=>{
  const product={identityReviewRequired:true,offers:[offer('active',100)]};
  assert.equal(hasActiveOffer(product),false);assert.deepEqual(purchaseOffers(product),[]);
+});
+
+// Accessory guard: a mismatched accessory never becomes the headline price.
+const priced = (id, price, extra = {}) => ({ id, store: 'Loja ' + id, url: 'https://www.amazon.com.br/dp/' + id, price, available: true, ...extra });
+test('an accessory matched to the wrong sheet is not the headline price', () => {
+  const offers = purchaseOffers({ offers: [priced('filtro', 57.19), priced('a', 5999), priced('b', 5999)] });
+  assert.deepEqual(offers.map(o => o.id), ['a', 'b']);
+  assert.equal(lowestOfferPrice(offers), 5999);
+});
+test('cheaper versions grouped in the same sheet stay visible', () => {
+  for (const prices of [[2498.99, 4499.99, 9399.99], [263.05, 346, 349.9, 1199.9, 1333.22], [77.9, 234.9, 249.9], [79.99, 339.99]]) {
+    const offers = purchaseOffers({ offers: prices.map((p, i) => priced('o' + i, p)) });
+    assert.equal(offers.length, prices.length); assert.equal(offers[0].price, prices[0]);
+  }
+});
+test('a single offer is kept and several mismatched accessories are all dropped', () => {
+  assert.equal(purchaseOffers({ offers: [priced('a', 12)] }).length, 1);
+  assert.deepEqual(purchaseOffers({ offers: [priced('p1', 9), priced('p2', 20), priced('a', 2000), priced('b', 2100)] }).map(o => o.id), ['a', 'b']);
+});
+test('the accessory guard keeps excluding unavailable, unpriced and review-pending offers', () => {
+  assert.deepEqual(purchaseOffers({ offers: [priced('c', 30), priced('x', 10, { available: false }), priced('y', null), priced('a', 20)] }).map(o => o.id), ['a', 'c']);
+  assert.deepEqual(purchaseOffers({ identityReviewRequired: true, offers: [priced('a', 20)] }), []);
+});
+
+test('only Amazon, Mercado Livre and Shopee links are offered', () => {
+  for (const url of ['https://www.amazon.com.br/dp/B1?tag=x', 'https://amzn.to/a', 'https://meli.la/a', 'https://produto.mercadolivre.com.br/MLB-1', 'https://s.shopee.com.br/a']) assert.equal(isPartnerOfferUrl(url), true, url);
+  for (const url of ['https://www.awin1.com/pclick.php?p=1', 'https://www.kabum.com.br/produto/1', 'https://www.magazinevoce.com.br/x', 'https://amazon.com.br.evil.test/', 'https://notamazon.com.br/', null]) assert.equal(isPartnerOfferUrl(url), false, String(url));
+  const offers = [offer('awin', 10, true, 'https://www.awin1.com/pclick.php?p=1'), offer('amazon', 100)];
+  assert.deepEqual(purchaseOffers({ offers }).map(item => item.id), ['amazon']);
+  assert.equal(hasActiveOffer({ offers: [offers[0]] }), false);
 });

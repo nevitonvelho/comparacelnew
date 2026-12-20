@@ -17,7 +17,7 @@ export async function GET(request: ServerRequest) {
   const q = fold((params.get('q') ?? '').trim().slice(0, 120));
   const category = params.get('category') ?? '';
   const exclude = params.get('exclude') ?? '';
-  const ids = (params.get('ids') ?? '').split(',').filter(Boolean).slice(0, 2);
+  const ids = (params.get('ids') ?? '').split(',').filter(Boolean).slice(0, 60);
   const limit = Math.min(Math.max(Number(params.get('limit')) || 8, 1), 20);
   if (category && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category)) return ServerResponse.json({ error: 'Categoria inválida.' }, { status: 400 });
   try {

@@ -1,0 +1,9 @@
+[Unit]
+Description=Update ComparaCel Amazon prices every six hours
+
+[Timer]
+OnCalendar=*-*-* 00/6:40:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

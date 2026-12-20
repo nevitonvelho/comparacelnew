@@ -2,27 +2,31 @@
 const $ = selector => document.querySelector(selector);
 const core = globalThis.comparacelDiscovery;
 const storageKey = 'comparacel:discovery';
-const origins = ['https://*.kabum.com.br/*','https://kabum.com.br/*','https://*.shopee.com.br/*','https://shopee.com.br/*','https://*.amazon.com.br/*','https://*.mercadolivre.com.br/*','https://magazinevoce.com.br/*','https://www.magazinevoce.com.br/*','https://magazineluiza.com.br/*','https://www.magazineluiza.com.br/*'];
+const origins = ['https://*.kabum.com.br/*','https://kabum.com.br/*','https://*.shopee.com.br/*','https://shopee.com.br/*','https://*.amazon.com.br/*','https://*.mercadolivre.com.br/*'];
 let marketplaces=['mercado-livre','amazon'];
 function selectedMarketplace(){return $('#marketplace-scope')?.value||'all';}
 function priceOnlyMarketplace(){return selectedMarketplace()==='kabum';}
 function maintenanceMode(){return ['maintenance','prices'].includes(queueScope());}
 function selectedLink(link){return selectedMarketplace()==='all'||marketplaces.includes(link.marketplace);}
+// The site updates Amazon prices through the official API. Amazon pages are opened only to confirm
+// the compatibility of a disabled product before publishing it again.
+function auditableLink(link,product){return selectedLink(link)&&(link.marketplace!=='amazon'||product?.isActive===false);}
 function queueKey(scope=queueScope(),selection=selectedMarketplace()){return `${selection}:${scope}`;}
 function missingStoresFor(product){return queueScope()==='prices'||priceOnlyMarketplace()?[]:core.missingAffiliateStores(product,marketplaces);}
 function executionStores(){return selectedMarketplace()==='all'?'modo geral':marketplaces.map(storeName).join(', ');}
 function archiveQueue(){state.generalQueues ||= {};if(state.generalBatch)state.generalQueues[queueKey(state.generalBatch.scope||'single')]=state.generalBatch;}
 function restoreQueue(){state.generalBatch=state.generalQueues?.[queueKey()]||(selectedMarketplace()==='all'?state.generalQueues?.[queueScope()]:null)||null;}
 function setMarketplace(selection){
- if(!['all','amazon','magalu','mercado-livre','shopee','kabum'].includes(selection))selection='all';
+ if(!['all','amazon','mercado-livre','shopee','kabum'].includes(selection))selection='all';
  state.marketplaceSelection=selection;marketplaces=selection==='all'?['mercado-livre','amazon']:[selection];
  $('#marketplace-scope').value=selection;
- for(const option of $('#queue-scope').options)option.disabled=priceOnlyMarketplace()&&option.value!=='prices';
+ for(const option of $('#queue-scope').options)option.disabled=priceOnlyMarketplace()?option.value!=='prices':selection==='amazon'&&option.value==='prices';
  if(priceOnlyMarketplace())$('#queue-scope').value='prices';
+ else if(selection==='amazon'&&$('#queue-scope').value==='prices')$('#queue-scope').value='missing';
 }
 function selectedOrigins(){
  if(selectedMarketplace()==='all')return origins;
- const hosts={amazon:['amazon.com.br','*.amazon.com.br'],magalu:['magazinevoce.com.br','www.magazinevoce.com.br','magazineluiza.com.br','www.magazineluiza.com.br'],'mercado-livre':['mercadolivre.com.br','*.mercadolivre.com.br','meli.la'],shopee:['shopee.com.br','*.shopee.com.br'],kabum:['kabum.com.br','*.kabum.com.br']};
+ const hosts={amazon:['amazon.com.br','*.amazon.com.br'],'mercado-livre':['mercadolivre.com.br','*.mercadolivre.com.br','meli.la'],shopee:['shopee.com.br','*.shopee.com.br'],kabum:['kabum.com.br','*.kabum.com.br']};
  return (hosts[selectedMarketplace()]||[]).map(host=>`https://${host}/*`);
 }
 const perStoreLimit=2;
@@ -34,7 +38,7 @@ const manualMatches = candidate => Boolean(candidate.capture && candidate.manual
 const conditionConfirmed = candidate => candidate.condition==='new' || (candidate.condition==='unknown' && manualMatches(candidate) && candidate.manualNew===true);
 const domesticConfirmed = candidate => candidate.shippingOrigin==='domestic' || (candidate.shippingOrigin==='unknown' && manualMatches(candidate) && candidate.manualDomestic===true);
 const isReady = candidate => candidate.capture && manualMatches(candidate) && candidate.manualMatch===true && conditionConfirmed(candidate) && domesticConfirmed(candidate) && candidate.shippingVerifiedUrl===candidate.capture.productUrl && core.affiliate(candidate.marketplace,candidate.affiliateUrl,candidate.capture.externalId);
-const storeName = marketplace => ({magalu:'Magazine Luiza',amazon:'Amazon','mercado-livre':'Mercado Livre',kabum:'KaBuM',shopee:'Shopee'})[marketplace]||'Loja não reconhecida';
+const storeName = marketplace => ({amazon:'Amazon','mercado-livre':'Mercado Livre',kabum:'KaBuM',shopee:'Shopee'})[marketplace]||'Loja não reconhecida';
 const selectionCount = marketplace => state.candidates.filter(candidate=>candidate.marketplace===marketplace && candidate.selected && !candidate.imported).length;
 const candidateKey = candidate => `${candidate.marketplace}:${candidate.capture?.externalId || core.identity(candidate.marketplace,candidate.url) || candidate.url.split('#')[0]}`;
 function repairSelection() {
@@ -96,7 +100,7 @@ async function queue() {
  if(!Array.isArray(data?.products))throw new Error('Não foi possível carregar os produtos. Use Carregar meus produtos para tentar novamente.');
  return data.products.filter(product=>maintenance||product.maintenanceEligible!==false).map(queueProduct);
 }
-function queueProduct(product){return {...product,product_name:product.name,platform:product.category,links:product.offers.map(offer=>{let host='';try{host=new URL(offer.url).hostname;}catch{/* Preserve malformed links for review. */}const marketplace=/kabum/i.test(offer.storeId || '') || /(^|\.)kabum\.com\.br$/.test(host)?'kabum':/^(?:www\.)?(?:magazinevoce|magazineluiza)\.com\.br$/.test(host)?'magalu':/amazon|amzn\.to/.test(host)?'amazon':/shopee|shope\.ee|shp\.ee/.test(host)?'shopee':/mercadolivre|meli\.la/.test(host)?'mercado-livre':'unknown';return {id:offer.id,storeId:offer.storeId,available:offer.available!==false,marketplace,external_id:core.identity(marketplace,offer.url) || (marketplace==='mercado-livre' && !String(offer.externalId || '').startsWith('item-') ? 'catalog:' : '')+String(offer.externalId || '').replace(/^item-/,''),product_url:offer.url};})};}
+function queueProduct(product){return {...product,product_name:product.name,platform:product.category,links:product.offers.map(offer=>{let host='';try{host=new URL(offer.url).hostname;}catch{/* Preserve malformed links for review. */}const marketplace=/kabum/i.test(offer.storeId || '') || /(^|\.)kabum\.com\.br$/.test(host)?'kabum':/amazon|amzn\.to/.test(host)?'amazon':/shopee|shope\.ee|shp\.ee/.test(host)?'shopee':/mercadolivre|meli\.la/.test(host)?'mercado-livre':'unknown';return {id:offer.id,storeId:offer.storeId,available:offer.available!==false,marketplace,external_id:core.identity(marketplace,offer.url) || (marketplace==='mercado-livre' && !String(offer.externalId || '').startsWith('item-') ? 'catalog:' : '')+String(offer.externalId || '').replace(/^item-/,''),product_url:offer.url};})};}
 async function refreshMaintenanceProduct(key){
  const response=await api('GET','/api/extension/import?maintenanceProduct='+encodeURIComponent(key));
  const product=state.groups.find(item=>item.id===key);
@@ -157,7 +161,7 @@ const mustStopAutomation = error => [401,403].includes(error.status)||['SHOPEE_L
 const storeGate = error => /captcha|conclua a verifica|conclua.*login|fa[cç]a.*login|sign.?in|access denied|sitestripe|tag exigida|entre na amazon|conta de afiliado|não consegui obter (?:o )?(?:afiliado|link completo)|verifica[cç][aã]o ou login/i.test(error.message||'');
 // Marketplaces block accounts that load product pages back to back.
 const PAGE_INTERVAL=[6000,14000],lastPageAt={};
-function pageStore(url){try{const host=new URL(url).hostname;return /amazon|amzn/.test(host)?'amazon':/shopee/.test(host)?'shopee':/magazine/.test(host)?'magalu':/mercadolivre|meli\.la/.test(host)?'mercado-livre':host;}catch{return 'other';}}
+function pageStore(url){try{const host=new URL(url).hostname;return /amazon|amzn/.test(host)?'amazon':/shopee/.test(host)?'shopee':/mercadolivre|meli\.la/.test(host)?'mercado-livre':host;}catch{return 'other';}}
 async function paceStore(url){
  if(!state.generalRun)return;
  const store=pageStore(url),[min,max]=PAGE_INTERVAL;
@@ -169,7 +173,7 @@ function queueScope(){return $('#queue-scope')?.value||'single';}
 function eligibleQueue(){
  const filter=core.normalize($('#filter').value);
  const products=state.groups.filter(item=>!filter||core.normalize(`${item.product_name} ${item.platform}`).includes(filter));
- return queueScope()==='prices'?products.filter(item=>item.links.some(selectedLink)):maintenanceMode()?products:queueScope()==='single'?core.singleLinkProducts(products).filter(item=>missingStoresFor(item).length):products.filter(item=>missingStoresFor(item).length);
+ return queueScope()==='prices'?products.filter(item=>item.links.some(link=>auditableLink(link,item))):maintenanceMode()?products:queueScope()==='single'?core.singleLinkProducts(products).filter(item=>missingStoresFor(item).length):products.filter(item=>missingStoresFor(item).length);
 }
 function storeJob(productId,marketplace,status,details={}){
  const batch=state.generalBatch;if(!batch)return;
@@ -197,8 +201,8 @@ function render() {
  $('#general-start').disabled=running || (!eligible.length && !state.generalBatch);
  $('#queue-scope').disabled=running;
  $('#queue-sync').disabled=running||!state.groups.length;
- $('#queue-summary').textContent=`${eligible.length} ${eligible.length===1?'produto elegível agora':'produtos elegíveis agora'} · ${state.groups.length} produtos carregados.${state.generalBatch?' Execução salva: '+state.generalBatch.ids.length+' entradas; '+eligible.filter(product=>!queuedIds.has(product.id)).length+' produtos ainda não incluídos.':''} ${queueScope()==='prices'?'Confere somente os links existentes da seleção, sem buscar novos anúncios.':maintenanceMode()?'Inclui desativados; confere os links da seleção e depois busca os faltantes.':'Os links existentes são preservados.'}`;
- $('#queue-preview').replaceChildren(...eligible.slice(0,20).map(product=>{const item=document.createElement('li');item.textContent=`${product.product_name}${maintenanceMode()?' · '+(product.isActive?'Ativo':'Desativado')+' · Conferir '+product.links.filter(selectedLink).length+' links':''} · Buscar: ${missingStoresFor(product).map(storeName).join(', ')}`;return item;}));
+ $('#queue-summary').textContent=`${eligible.length} ${eligible.length===1?'produto elegível agora':'produtos elegíveis agora'} · ${state.groups.length} produtos carregados.${state.generalBatch?' Execução salva: '+state.generalBatch.ids.length+' entradas; '+eligible.filter(product=>!queuedIds.has(product.id)).length+' produtos ainda não incluídos.':''} ${queueScope()==='prices'?'Confere somente os links existentes da seleção, sem buscar novos anúncios.':maintenanceMode()?'Inclui desativados; confere os links da seleção e depois busca os faltantes. Os preços da Amazon são atualizados pelo próprio site.':'Os links existentes são preservados.'}`;
+ $('#queue-preview').replaceChildren(...eligible.slice(0,20).map(product=>{const item=document.createElement('li');item.textContent=`${product.product_name}${maintenanceMode()?' · '+(product.isActive?'Ativo':'Desativado')+' · Conferir '+product.links.filter(link=>auditableLink(link,product)).length+' links':''} · Buscar: ${missingStoresFor(product).map(storeName).join(', ')}`;return item;}));
  const results=searchResults(state.generalBatch);
  globalThis.comparacelRenderSearchResults($('#store-progress'),results.current?[results.current]:[]);
  globalThis.comparacelRenderSearchResults($('#search-results'),results.recent);
@@ -379,28 +383,12 @@ async function search(stores=marketplaces) {
  for(const marketplace of stores.filter(store=>marketplaces.includes(store))) {
   if(paused)break;
   if(state.searched.includes(marketplace))continue;
-    message(`Buscando ${item.product_name} na ${marketplace==='magalu'?'Magazine Luiza':marketplace==='amazon'?'Amazon':'Mercado Livre'}…`);
+    message(`Buscando ${item.product_name} na ${marketplace==='amazon'?'Amazon':'Mercado Livre'}…`);
   try{
   const url=core.searchUrl(item,marketplace);
   let id=await open(url,true,true);await waitTab(id);
   let results;
-  try {results=await readSearch(id,marketplace);}
-  catch(error){
-   if(marketplace!=='magalu' || storeGate(error) || (error.code!=='STORE_SERVER_ERROR'&&!/Não foi possível ler resultados/.test(error.message)))throw error;
-   message('A vitrine Magalu falhou. Buscando o mesmo título completo no site oficial…');
-   id=await open(core.searchUrl(item,marketplace,true),true,true);await waitTab(id);
-   results=await readSearch(id,marketplace);
-  }
-  if(marketplace==='magalu'&&!results.length){
-   const retryUrls=[core.searchUrl(item,marketplace,true),core.searchUrl(item,marketplace,true,true)];
-   const visited=new Set([url]);
-   for(const retryUrl of retryUrls){
-    if(results.length||paused)break;
-    if(visited.has(retryUrl))continue;visited.add(retryUrl);
-    message('A Magalu não retornou anúncios. Tentando a busca no site oficial com menos detalhes…');
-    id=await open(retryUrl,true,true);await waitTab(id);results=await readSearch(id,marketplace);
-   }
-  }
+  results=await readSearch(id,marketplace);
   await storeSearchResults(marketplace,results);
   if(state.generalRun)storeJob(item.id,marketplace,state.searchStats[marketplace].available?'results':'not_found',{read:results.length,compatible:state.searchStats[marketplace].available});
   }catch(error){
@@ -437,9 +425,9 @@ async function prepareCandidate(candidate) {
  };
  const readCapture=()=>readWithReload(id,async()=>{const value=await collectCurrent();if(!value?.name||!Number.isFinite(value.price)||value.price<=0)throw new Error('Título ou preço ainda não disponível.');return value;},'Lendo produto');
  let raw;
- try{raw=await readCapture();}catch(error){const fallback=core.magaluProductUrl(productUrl);if(candidate.marketplace!=='magalu'||error.code!=='STORE_SERVER_ERROR'||!fallback||fallback===productUrl)throw error;id=await open(fallback,true,true);await waitTab(id);raw=await readCapture();}
+ try{raw=await readCapture();}catch(error){throw error;}
  if(state.generalRun)storeJob(item.id,candidate.marketplace,'price_collected',{title:raw.name,price:raw.price,brand:raw.brand});
- const capture={...raw,raw,productUrl:raw.pageUrl,productName:raw.name,marketplace:raw.source==='magalu'?'magalu':raw.source==='amazon'?'amazon':raw.source==='shopee'?'shopee':'mercado-livre',externalId:core.identity(candidate.marketplace,raw.pageUrl)};
+ const capture={...raw,raw,productUrl:raw.pageUrl,productName:raw.name,marketplace:raw.source==='amazon'?'amazon':raw.source==='shopee'?'shopee':'mercado-livre',externalId:core.identity(candidate.marketplace,raw.pageUrl)};
  if(!capture.externalId)throw validationError('O anúncio não tem um identificador válido. Abra a oferta individual na loja.');
  const expected=core.identity(candidate.marketplace,candidate.url);
  if(capture.marketplace!==candidate.marketplace || (expected && capture.externalId!==expected)) {candidate.error='A loja abriu outro anúncio. Candidato recusado.';candidate.selected=false;await save();await closeTab();return;}
@@ -475,11 +463,10 @@ async function prepareCandidate(candidate) {
    if(freshCondition==='used'||(state.generalRun&&freshCondition!=='new'))throw validationError('Após recarregar, a condição de produto novo não foi comprovada. Anúncio recusado.');
    raw=fresh;Object.assign(capture,fresh,{raw:fresh,productUrl:fresh.pageUrl,productName:fresh.name});
    }
-   const url=candidate.marketplace==='shopee'?await execute(id,['shopee-portal.js'],'comparacelShopeeAffiliate',[capture.productUrl],'MAIN'):candidate.marketplace==='magalu'?core.magaluAffiliate(capture.productUrl):await execute(id,['discovery-core.js',candidate.marketplace==='amazon'?'amazon-affiliate.js':'affiliate.js'],candidate.marketplace==='amazon'?'comprarJogoGetAmazonAffiliateLink':'comprarJogoGetAffiliateLink',[capture.productUrl],'MAIN');
+   const url=candidate.marketplace==='shopee'?await execute(id,['shopee-portal.js'],'comparacelShopeeAffiliate',[capture.productUrl],'MAIN'):await execute(id,['discovery-core.js',candidate.marketplace==='amazon'?'amazon-affiliate.js':'affiliate.js'],candidate.marketplace==='amazon'?'comprarJogoGetAmazonAffiliateLink':'comprarJogoGetAffiliateLink',[capture.productUrl],'MAIN');
    if(!core.affiliate(candidate.marketplace,url,capture.externalId))throw new Error('O painel retornou um link de afiliado inválido.');return url;},'Obtendo link de afiliado');
   const finalCapture=await collectCurrent();
   if(finalCapture.source!==raw.source||core.identity(candidate.marketplace,finalCapture.pageUrl)!==capture.externalId)throw validationError('O anúncio mudou durante a cópia do afiliado. Nenhuma oferta foi salva.');
-  if(candidate.marketplace==='magalu'&&new URL(finalCapture.pageUrl).searchParams.get('seller_id')!==new URL(capture.productUrl).searchParams.get('seller_id'))throw validationError('O vendedor Magalu mudou durante a cópia. Confira a oferta antes de salvar.');
   if(!(Number.isFinite(finalCapture.price)&&finalCapture.price>0))throw validationError('O preço deixou de estar disponível durante a cópia do afiliado.');
   if(candidate.reuseCapture?core.normalize(finalCapture.name)!==core.normalize(raw.name):!(state.generalRun?core.offerFamilyCandidate(finalCapture.name,item,finalCapture.brand):core.offerCandidate(finalCapture.name,item,finalCapture.brand)))throw validationError('O título ou a marca mudou durante a cópia do afiliado.');
   const finalCondition=await (candidate.marketplace==='shopee'?execute(id,['shopee-portal.js'],'comparacelShopeeCondition',[],'MAIN'):execute(id,['discovery-core.js','discovery-reader.js'],'comparacelReadCondition'));
@@ -602,19 +589,19 @@ async function automaticWrite(body){
 window.addEventListener('pagehide',()=>chrome.power?.releaseKeepAwake());
 async function auditExistingOffers(key){
  const item=target(),batch=state.generalBatch;batch.audited ||= {};
- for(const link of [...item.links].filter(selectedLink)){
+ for(const link of item.links.filter(link=>auditableLink(link,item))){
   if(paused)break;
   const checkKey=`${key}:${link.id}`;
   if(!link.id||(batch.audited[checkKey]&&batch.audited[checkKey].status!=='pending'))continue;
   message(`Conferindo preço e compatibilidade: ${item.product_name} · ${storeName(link.marketplace)}…`);
   storeJob(key,link.marketplace,'checking',{title:item.product_name});await save();
   try{
-   if(!['amazon','mercado-livre','magalu','shopee','kabum'].includes(link.marketplace))throw new Error('Loja não reconhecida; link preservado para revisão.');
+   if(!['amazon','mercado-livre','shopee','kabum'].includes(link.marketplace))throw new Error('Loja não reconhecida; link preservado para revisão.');
    let url=link.product_url;
    if(link.marketplace==='amazon'&&/^[A-Z0-9]{10}$/.test(link.external_id))url=`https://www.amazon.com.br/dp/${link.external_id}`;
    if(link.marketplace==='mercado-livre'&&/^(?:item-)?MLB\d+$/.test(link.external_id))url=`https://produto.mercadolivre.com.br/MLB-${link.external_id.replace(/^(?:item-)?MLB/,'')}-produto`;
    if(link.marketplace==='shopee'){const shopeeId=core.identity('shopee',url)||String(link.external_id||'');const itemId=shopeeId.match(/^SHP\d+-(\d+)$/)?.[1];if(itemId)url=`https://affiliate.shopee.com.br/offer/product_offer/${itemId}`;}
-   const pageUrl=new URL(url);if(pageUrl.protocol!=='https:'||pageUrl.username||pageUrl.password||pageUrl.port||!/(?:^|\.)(?:amazon\.com\.br|mercadolivre\.com\.br|kabum\.com\.br|shopee\.com\.br|magazinevoce\.com\.br|magazineluiza\.com\.br|meli\.la|amzn\.to|awin1\.com|tidd\.ly)$/.test(pageUrl.hostname))throw new Error('Endereço da oferta não reconhecido; link preservado para revisão.');
+   const pageUrl=new URL(url);if(pageUrl.protocol!=='https:'||pageUrl.username||pageUrl.password||pageUrl.port||!/(?:^|\.)(?:amazon\.com\.br|mercadolivre\.com\.br|kabum\.com\.br|shopee\.com\.br|meli\.la|amzn\.to|awin1\.com|tidd\.ly)$/.test(pageUrl.hostname))throw new Error('Endereço da oferta não reconhecido; link preservado para revisão.');
    const id=await open(url,true,true);await waitTab(id);
    const read=await readWithReload(id,async()=>{
     if(link.marketplace==='shopee'&&new URL(url).hostname==='affiliate.shopee.com.br'){const capture=await execute(id,['shopee-portal.js'],'comparacelShopeeCollect',[],'MAIN');const itemCondition=await execute(id,['shopee-portal.js'],'comparacelShopeeCondition',[],'MAIN');return {capture,itemCondition};}
@@ -642,7 +629,7 @@ async function auditExistingOffers(key){
 }
 async function finishMaintenance(key){
  let result;try{result=await automaticWrite({mode:'maintenance-finalize',runId:state.generalBatch.runId,productId:key});}catch(error){if(mustStopAutomation(error))throw error;recordGeneralIssue(key,'catalog',error.message,true);result={reactivated:false,verifiedOffers:0,pendingOffers:target().links.length||1,error:error.message};}
- if(selectedMarketplace()!=='all'&&!result.error)result.pendingOffers=target().links.filter(selectedLink).filter(link=>!['verified','removed','unavailable'].includes(state.generalBatch.audited?.[`${key}:${link.id}`]?.status)).length;
+ if(!result.error)result.pendingOffers=target().links.filter(link=>auditableLink(link,target())).filter(link=>!['verified','removed','unavailable'].includes(state.generalBatch.audited?.[`${key}:${link.id}`]?.status)).length;
  if(result.reactivated){state.generalBatch.reactivated=(state.generalBatch.reactivated||0)+1;target().isActive=true;persistedGroups=undefined;}
  state.generalBatch.maintenanceResults ||= {};state.generalBatch.maintenanceResults[key]=result;state.generalBatch.completion ||= {};const missing=missingStoresFor(target());state.generalBatch.completion[key]={complete:missing.length===0&&result.pendingOffers===0,missing,pendingOffers:result.pendingOffers,checkedAt:new Date().toISOString()};await save();
 }
