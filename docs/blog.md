@@ -6,7 +6,7 @@ O blog público vive em `app/blog` dentro da aplicação Next.js principal. Ele 
 
 - Importação de artigos prontos em JSON, com texto em Markdown (veja “Importar artigo pronto”).
 - Escolha entre guia de compra de produto, artigo informativo e conteúdo para uma busca específica; neste último, pode informar a palavra-chave prioritária.
-- Capa enviada pelo editor (JPG, PNG ou WebP), com prévia antes de salvar.
+- Capa enviada pelo editor (JPG, PNG ou WebP) ou gerada pela OpenAI, com prévia antes de salvar.
 - Seleção de produtos com foto, categoria e menor preço disponível, pesquisável por nome, marca ou categoria.
 - Editor de texto por seções, metadescrição, categoria, capa, autoria e fontes.
 - Prévia do texto no painel; rascunho, publicação e agendamento com confirmação de revisão.
@@ -132,13 +132,13 @@ Há orientações específicas para climatização, geladeiras/freezers, lavador
 
 A aba Capa envia a imagem pela rota `upload`, a mesma dos produtos, que exige a permissão `products.edit`. O navegador reduz imagens com mais de 1600 px de largura ou 400 KB para WebP antes do envio. Também é possível colar um endereço HTTPS. “Remover capa” volta para a imagem padrão da categoria. Nada muda no site até salvar o artigo.
 
-O editor do blog não gera mais capas por IA. `blog/image` continua em uso pelos Web Stories, e `coverProductId` fica preservado nos artigos antigos.
+“Gerar imagem de capa” cria a imagem com a OpenAI (`blog/image`). Com produtos no artigo, usa a foto do escolhido em “Produto de referência” ou, no automático, a do produto com a maior oferta ativa. Sem produtos, usa o título e a categoria. Limite de 30 imagens por dia. A escolha fica em `coverProductId`.
 
 ## Abas do editor e prévia da capa
 
 O painel divide a edição em Pauta e importação, Produtos, Conteúdo, Capa e Publicação. Alternar abas preserva os campos e os blocos Editor.js; a navegação usa roles ARIA, foco e setas/Home/End. A busca abre Produtos. O salvamento direciona para o primeiro campo obrigatório inválido, inclusive em uma aba oculta.
 
-Produtos selecionados e resultados usam grades responsivas com fotos de altura consistente e ações alinhadas na base dos cards. A aba Capa mostra a imagem enviada antes de salvar, além de capas existentes e URLs editadas manualmente. Há mensagens para imagem ausente, carregamento, falha e URL inválida. A prévia não publica nem salva o artigo.
+Produtos selecionados e resultados usam grades responsivas com fotos de altura consistente e ações alinhadas na base dos cards. A aba Capa mostra a imagem enviada ou gerada antes de salvar, além de capas existentes e URLs editadas manualmente. Há mensagens para imagem ausente, carregamento, falha e URL inválida. A prévia não publica nem salva o artigo.
 
 Validação em navegador: abas, navegação pelo teclado, campos obrigatórios, geração automática/manual, imagem visível antes do primeiro salvamento, preferência persistida ao reabrir, remoção do produto e layout móvel aprovados.
 

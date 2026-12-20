@@ -1,4 +1,4 @@
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EyeOutlined, ImportOutlined, PlusOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EyeOutlined, ImportOutlined, PictureOutlined, PlusOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Drawer, Empty, Input, Segmented, Select, Skeleton, Table, Tabs, Tag, Upload } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { defaultBlogCover } from '../../../lib/blog-covers';
@@ -110,6 +110,11 @@ export default function BlogEditor({ page }: { page: PageData }) {
     set({ coverUrl: result.url, coverAlt: post.coverAlt || post.title });
     notify.ok('Capa enviada. Confira a descrição e salve o artigo para aplicar.');
   };
+  const generateCover = async () => {
+    const result = await api('blog/image', 'POST', { title: post.title, topic: brief.topic, category: post.category, productIds: post.productIds, coverProductId: post.coverProductId || '' }), product = result.referenceProduct;
+    set({ coverUrl: result.url, coverAlt: post.coverAlt || post.title });
+    notify.ok(product ? `Capa gerada com a foto de ${product.name} (${money(product.price)}). Salve o artigo para aplicar.` : 'Capa gerada. Salve o artigo para aplicar.');
+  };
   const nameOf = (id: string) => known[id]?.name || id, selected = post.productIds;
   const card = (product: Product, added: boolean) => <article className="pick" key={product.id}><Thumb src={product.imageUrl} size={72} /><div><a href={`${boot.site}/produto/${encodeURIComponent(product.id)}`} target="_blank" rel="noopener">{product.name}</a>{product.specCount !== undefined && <small>{money(product.price)} · {product.specCount} especificações</small>}</div>
     {added ? <Button size="small" danger onClick={() => set({ productIds: selected.filter(id => id !== product.id), coverProductId: post.coverProductId === product.id ? '' : post.coverProductId, sections: post.sections.map(section => section.productId === product.id ? { ...section, productId: '' } : section) })}>Remover</Button>
@@ -160,6 +165,8 @@ export default function BlogEditor({ page }: { page: PageData }) {
         <div><Button icon={<PlusOutlined />} onClick={() => set({ sources: [...post.sources, { label: '', url: '' }] })}>Adicionar fonte</Button></div></div> },
       { key: 'capa', label: 'Capa', children: <div className="split even"><div className="stack">
         <Field label="Enviar capa" hint={canUpload ? 'JPG, PNG ou WebP. O ideal é 1600 × 900; imagens maiores são reduzidas antes do envio.' : 'Sua conta não tem permissão para enviar imagens. Use o endereço abaixo.'}><Upload accept="image/jpeg,image/png,image/webp" showUploadList={false} disabled={!canUpload} beforeUpload={file => { void run('cover', () => uploadCover(file)); return false; }}><Button type="primary" icon={<UploadOutlined />} disabled={!canUpload} loading={busy === 'cover'}>{post.coverUrl ? 'Trocar imagem de capa' : 'Subir imagem de capa'}</Button></Upload></Field>
+        <Field label="Produto de referência para gerar a capa" hint={selected.length ? 'No automático, usamos o produto com a maior oferta ativa. A imagem é gerada sem texto.' : 'Sem produto no artigo, a imagem é criada a partir do título e da categoria, sem texto.'}><Select value={post.coverProductId || ''} onChange={coverProductId => set({ coverProductId })} options={[{ value: '', label: 'Automático: maior oferta ativa' }, ...selected.map(id => ({ value: id, label: nameOf(id) }))]} /></Field>
+        <Button icon={<PictureOutlined />} loading={busy === 'generate-cover'} disabled={!!busy && busy !== 'generate-cover'} onClick={() => run('generate-cover', generateCover)}>Gerar imagem de capa</Button>
         <Field label="Ou cole o endereço da imagem (HTTPS)"><Input name="coverUrl" type="url" value={post.coverUrl} onChange={event => set({ coverUrl: event.target.value })} /></Field>
         <Field label="Descrição da imagem"><Input name="coverAlt" maxLength={250} value={post.coverAlt} onChange={event => set({ coverAlt: event.target.value })} /></Field>
         {post.coverUrl && <div><Button type="text" danger icon={<DeleteOutlined />} onClick={() => set({ coverUrl: '', coverAlt: '' })}>Remover capa</Button></div>}</div>
