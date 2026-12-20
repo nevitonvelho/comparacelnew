@@ -1,9 +1,9 @@
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EyeOutlined, ImportOutlined, PictureOutlined, PlusOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EyeOutlined, ImportOutlined, PlusOutlined, SaveOutlined, UploadOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Drawer, Empty, Input, Segmented, Select, Skeleton, Table, Tabs, Tag, Upload } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { defaultBlogCover } from '../../../lib/blog-covers';
 import { importArticle, type ImportResult } from '../blog-import';
-import { api, ApiError, boot, failure, imageUrl, isHttps, money, notify, plain, replaceUrl, slugify, useAction, useGuard, validSlug, type PageData } from '../core';
+import { api, ApiError, boot, can, failure, imageUrl, isHttps, money, notify, plain, replaceUrl, slugify, useAction, useGuard, validSlug, type PageData } from '../core';
 import { RichText, type RichTextHandle } from '../RichText';
 import { Field, PageHead, Thumb } from '../ui';
 import { statuses, type Post } from './Blog';
@@ -16,6 +16,17 @@ const empty: Post = { slug: '', title: '', description: '', introduction: '', ca
 const draftOf = (post: Partial<Post>): Draft => { const value = { ...empty, ...post }; return { ...value, sections: value.sections.map(section => ({ ...section, key: key() })) }; };
 /** Bio used in the latest article signed by this person: accounts do not have one. */
 const bioOf = (posts: Post[], author: string) => posts.filter(post => post.author === author && post.authorBio).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0]?.authorBio || '';
+/** Covers keep up to 1600 px of width: large files slow the article down and may pass the 5 MB limit. */
+async function shrinkCover(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Use uma imagem JPG, PNG ou WebP.');
+  const image = await createImageBitmap(file).catch(() => { throw new Error('Não foi possível ler esta imagem. Tente outro arquivo.'); });
+  const scale = Math.min(1, 1600 / image.width);
+  if (scale === 1 && file.size <= 400_000) return file;
+  const canvas = document.createElement('canvas'); canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
+  return blob && blob.size < file.size ? new File([blob], 'capa.webp', { type: blob.type }) : file;
+}
 const count = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;
 const local = (iso: string) => { const at = new Date(iso); return iso && at.getTime() ? new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''; };
 
@@ -93,10 +104,11 @@ export default function BlogEditor({ page }: { page: PageData }) {
     setCsv({ name: file.name, keywords });
     setBrief(old => ({ ...old, keyword: old.keyword.trim() || keywords[0].keyword, topic: old.topic.trim() || keywords[0].keyword }));
   };
-  const cover = async () => {
-    const result = await api('blog/image', 'POST', { title: post.title, topic: brief.topic, category: post.category, productIds: post.productIds, coverProductId: post.coverProductId || '' }), product = result.referenceProduct;
+  const uploadCover = async (file: File) => {
+    const data = new FormData(); data.append('image', await shrinkCover(file));
+    const result = await api('upload', 'POST', data);
     set({ coverUrl: result.url, coverAlt: post.coverAlt || post.title });
-    notify.ok(product ? `Capa gerada com a foto de ${product.name} (${money(product.price)}). Salve o artigo para aplicar.` : 'Capa gerada. Salve o artigo para aplicar.');
+    notify.ok('Capa enviada. Confira a descrição e salve o artigo para aplicar.');
   };
   const nameOf = (id: string) => known[id]?.name || id, selected = post.productIds;
   const card = (product: Product, added: boolean) => <article className="pick" key={product.id}><Thumb src={product.imageUrl} size={72} /><div><a href={`${boot.site}/produto/${encodeURIComponent(product.id)}`} target="_blank" rel="noopener">{product.name}</a>{product.specCount !== undefined && <small>{money(product.price)} · {product.specCount} especificações</small>}</div>
@@ -106,7 +118,7 @@ export default function BlogEditor({ page }: { page: PageData }) {
 
   const typedCategory = newCategory.trim().slice(0, 100), usedCategories = [...new Set([...posts.map(item => item.category), post.category].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const categoryOptions = [...usedCategories.map(value => ({ value, label: value })), ...(typedCategory && !usedCategories.some(value => plain(value) === plain(typedCategory)) ? [{ value: typedCategory, label: `Criar “${typedCategory}”` }] : [])];
-  const standard = defaultBlogCover(post.category);
+  const canUpload = can('products.edit'), standard = defaultBlogCover(post.category);
   return <>
     <PageHead title={post.revision ? post.title || 'Editar artigo' : 'Novo artigo'} back={['/painel/blog', 'Todos os artigos']}><Button icon={<EyeOutlined />} loading={busy === 'preview'} onClick={() => run('preview', async () => { const value = await read(); setPreview([value.title, value.description, value.introduction, ...value.sections.flatMap(section => [section.heading, section.body])].filter(Boolean).join('\n\n')); })}>Prévia do conteúdo</Button></PageHead>
     <Card className="panel"><Tabs activeKey={tab} onChange={setTab} items={[
@@ -147,10 +159,10 @@ export default function BlogEditor({ page }: { page: PageData }) {
         <h3>Fontes consultadas</h3>{post.sources.map((source, index) => <div className="inline-row" key={index}><Input aria-label="Nome da fonte" placeholder="Nome da fonte" value={source.label} onChange={event => set({ sources: post.sources.map((old, i) => i === index ? { ...old, label: event.target.value } : old) })} /><Input aria-label="URL da fonte" type="url" placeholder="https://" value={source.url} onChange={event => set({ sources: post.sources.map((old, i) => i === index ? { ...old, url: event.target.value } : old) })} /><Button type="text" danger icon={<DeleteOutlined />} aria-label="Remover fonte" onClick={() => set({ sources: post.sources.filter((_, i) => i !== index) })} /></div>)}
         <div><Button icon={<PlusOutlined />} onClick={() => set({ sources: [...post.sources, { label: '', url: '' }] })}>Adicionar fonte</Button></div></div> },
       { key: 'capa', label: 'Capa', children: <div className="split even"><div className="stack">
-        <Field label="Produto de referência" hint={selected.length ? 'No automático, usamos o produto com a maior oferta ativa. A imagem é gerada sem texto.' : 'Sem produto no artigo, a imagem é criada a partir do título e da categoria, sem texto.'}><Select value={post.coverProductId || ''} onChange={coverProductId => set({ coverProductId })} options={[{ value: '', label: 'Automático: maior oferta ativa' }, ...selected.map(id => ({ value: id, label: nameOf(id) }))]} /></Field>
-        <Button type="primary" icon={<PictureOutlined />} loading={busy === 'cover'} onClick={() => run('cover', cover)}>Gerar imagem de capa</Button>
-        <Field label="Imagem de capa (HTTPS)"><Input name="coverUrl" type="url" value={post.coverUrl} onChange={event => set({ coverUrl: event.target.value })} /></Field>
-        <Field label="Descrição da imagem"><Input name="coverAlt" maxLength={250} value={post.coverAlt} onChange={event => set({ coverAlt: event.target.value })} /></Field></div>
+        <Field label="Enviar capa" hint={canUpload ? 'JPG, PNG ou WebP. O ideal é 1600 × 900; imagens maiores são reduzidas antes do envio.' : 'Sua conta não tem permissão para enviar imagens. Use o endereço abaixo.'}><Upload accept="image/jpeg,image/png,image/webp" showUploadList={false} disabled={!canUpload} beforeUpload={file => { void run('cover', () => uploadCover(file)); return false; }}><Button type="primary" icon={<UploadOutlined />} disabled={!canUpload} loading={busy === 'cover'}>{post.coverUrl ? 'Trocar imagem de capa' : 'Subir imagem de capa'}</Button></Upload></Field>
+        <Field label="Ou cole o endereço da imagem (HTTPS)"><Input name="coverUrl" type="url" value={post.coverUrl} onChange={event => set({ coverUrl: event.target.value })} /></Field>
+        <Field label="Descrição da imagem"><Input name="coverAlt" maxLength={250} value={post.coverAlt} onChange={event => set({ coverAlt: event.target.value })} /></Field>
+        {post.coverUrl && <div><Button type="text" danger icon={<DeleteOutlined />} onClick={() => set({ coverUrl: '', coverAlt: '' })}>Remover capa</Button></div>}</div>
         <div className="cover">{isHttps(post.coverUrl) ? <img key={post.coverUrl} src={post.coverUrl} alt={post.coverAlt || 'Prévia da capa do artigo'} /> : post.coverUrl ? <Empty description="Informe uma URL HTTPS válida." /> : <figure><img src={imageUrl(standard.path)} alt={standard.alt} /><figcaption>Capa padrão da categoria, usada enquanto não houver outra.</figcaption></figure>}</div></div> },
       { key: 'publicacao', label: 'Publicação', children: <div className="stack">
         <Field label="Situação"><Segmented value={post.status} onChange={value => set({ status: value as Post['status'] })} options={[{ value: 'draft', label: 'Rascunho' }, { value: 'published', label: 'Publicado' }, { value: 'scheduled', label: 'Agendado' }]} /></Field>

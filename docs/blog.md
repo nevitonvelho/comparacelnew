@@ -6,7 +6,7 @@ O blog público vive em `app/blog` dentro da aplicação Next.js principal. Ele 
 
 - Importação de artigos prontos em JSON, com texto em Markdown (veja “Importar artigo pronto”).
 - Escolha entre guia de compra de produto, artigo informativo e conteúdo para uma busca específica; neste último, pode informar a palavra-chave prioritária.
-- Capas geradas pela OpenAI com base no assunto e na descrição visual do artigo, salvas no Storage do site; o editor mostra a prévia e permite gerar outra versão.
+- Capa enviada pelo editor (JPG, PNG ou WebP), com prévia antes de salvar.
 - Seleção de produtos com foto, categoria e menor preço disponível, pesquisável por nome, marca ou categoria.
 - Editor de texto por seções, metadescrição, categoria, capa, autoria e fontes.
 - Prévia do texto no painel; rascunho, publicação e agendamento com confirmação de revisão.
@@ -128,17 +128,17 @@ Validação da capa por produto: 22 testes de blog/imagens aprovados, fluxo do e
 
 Há orientações específicas para climatização, geladeiras/freezers, lavadoras, lava-louças, fogões/cooktops/fornos, pequenos eletrodomésticos, TVs/monitores, computadores/celulares, áudio, relógios, aspiradores, ventiladores, impressoras, câmeras, cuidados pessoais e ferramentas. Ar-condicionado split mostra só uma evaporadora interna, sem condensadora, motor externo ou segunda unidade. Portáteis, modelos de janela e de teto preservam sua instalação. A imagem de teste real com quatro produtos foi conferida: uma unidade interna, sem condensadora; nenhum artigo foi alterado.
 
-## Escolha do produto para a capa
+## Envio da capa
 
-O editor oferece “Produto de referência da capa” com os produtos vinculados ao artigo e a opção “Automático: produto com a maior oferta ativa”. A escolha manual tem prioridade sobre a comparação de preços e fica salva em `coverProductId`, campo opcional compatível com artigos antigos. Ao remover o produto escolhido, o editor volta para automático. O servidor confirma que o ID pertence ao artigo e ainda tem oferta ativa e foto válida antes da geração; uma seleção inválida não é substituída silenciosamente por outro produto. Salvar o artigo persiste a preferência e a capa gerada.
+A aba Capa envia a imagem pela rota `upload`, a mesma dos produtos, que exige a permissão `products.edit`. O navegador reduz imagens com mais de 1600 px de largura ou 400 KB para WebP antes do envio. Também é possível colar um endereço HTTPS. “Remover capa” volta para a imagem padrão da categoria. Nada muda no site até salvar o artigo.
 
-Publicado em 25/10/2026: release `20261025-cover-choice` no frontend, integrações e painel Laravel. 29 testes automatizados aprovados e fluxo do editor validado em navegador: automático/manual, preferência salva após reabrir, remoção do produto e visualização móvel. Build e cache dos templates aprovados; serviços ativos e proteção dos endpoints conferidos após o deploy.
+O editor do blog não gera mais capas por IA. `blog/image` continua em uso pelos Web Stories, e `coverProductId` fica preservado nos artigos antigos.
 
 ## Abas do editor e prévia da capa
 
 O painel divide a edição em Pauta e importação, Produtos, Conteúdo, Capa e Publicação. Alternar abas preserva os campos e os blocos Editor.js; a navegação usa roles ARIA, foco e setas/Home/End. A busca abre Produtos. O salvamento direciona para o primeiro campo obrigatório inválido, inclusive em uma aba oculta.
 
-Produtos selecionados e resultados usam grades responsivas com fotos de altura consistente e ações alinhadas na base dos cards. A aba Capa mantém a seleção de referência e mostra a imagem gerada imediatamente, antes de salvar, além de capas existentes e URLs editadas manualmente. Há mensagens para imagem ausente, carregamento, falha e URL inválida. A prévia não publica nem salva o artigo.
+Produtos selecionados e resultados usam grades responsivas com fotos de altura consistente e ações alinhadas na base dos cards. A aba Capa mostra a imagem enviada antes de salvar, além de capas existentes e URLs editadas manualmente. Há mensagens para imagem ausente, carregamento, falha e URL inválida. A prévia não publica nem salva o artigo.
 
 Validação em navegador: abas, navegação pelo teclado, campos obrigatórios, geração automática/manual, imagem visível antes do primeiro salvamento, preferência persistida ao reabrir, remoção do produto e layout móvel aprovados.
 
