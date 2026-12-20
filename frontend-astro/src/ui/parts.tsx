@@ -53,6 +53,13 @@ export function CompareButton({ product, products, full = false }: { product: { 
   </Button>;
 }
 
+/** The one spec a card keeps: the size that sets the price, and only when the visible name leaves it out. */
+function cardSize({ facts, shortName }: ListingCard) {
+  const size = facts.find(fact => /^(Armazenamento|Capacidade|Lava)$/.test(fact.label))?.value;
+  const digits = (text: string): string[] => text.replace(/\.(?=\d{3})/g, '').match(/\d+(?:,\d+)?/g) || [];
+  return size && !digits(shortName).includes(digits(size)[0]) ? size : null;
+}
+
 export function ProductCard({ card, products, position = 'product_card', rank, views, eager = false }: { card: ListingCard; products: ListingCard[]; position?: string; rank?: number; views?: number; eager?: boolean }) {
   const href = '/produto/' + card.slug;
   return <article className="p-card" data-product-id={card.id}>
@@ -60,9 +67,8 @@ export function ProductCard({ card, products, position = 'product_card', rank, v
     <div className="p-tools"><LibraryButton ids={[card.id]} compact /><CompareButton product={card} products={products} /></div>
     {rank != null && <Tag className="p-rank">{rank}º{views != null && <span> · {views.toLocaleString('pt-BR')} visitas</span>}</Tag>}
     <div className="p-body">
-      <span className="p-brand">{card.brand}</span>
+      <span className="p-brand">{[card.brand, cardSize(card)].filter(Boolean).join(' · ')}</span>
       <h3 className="p-name"><a href={href} title={card.name}>{card.shortName}</a></h3>
-      {card.facts.length > 0 && <dl className="p-facts">{card.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
       <div className="p-buy">
         <p className="p-price">{card.price != null ? <><small>{card.storeCount > 1 ? `Menor preço em ${card.storeCount} lojas` : 'Preço encontrado'}</small><strong>{money(card.price)}</strong></> : <strong className="is-muted">Confira as ofertas</strong>}</p>
         {card.offer && <p className="p-store"><StoreMark store={card.offer.store} height={18} /><span>{card.offer.store}{card.offer.priceCondition === 'pix' ? ' · no Pix' : ''}</span></p>}
