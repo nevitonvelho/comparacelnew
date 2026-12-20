@@ -4,10 +4,9 @@ O blog público vive em `app/blog` dentro da aplicação Next.js principal. Ele 
 
 ## Recursos
 
-- Geração em uma etapa do artigo completo: título, descrição para busca, introdução, seções e imagem de capa.
+- Importação de artigos prontos em JSON, com texto em Markdown (veja “Importar artigo pronto”).
 - Escolha entre guia de compra de produto, artigo informativo e conteúdo para uma busca específica; neste último, pode informar a palavra-chave prioritária.
 - Capas geradas pela OpenAI com base no assunto e na descrição visual do artigo, salvas no Storage do site; o editor mostra a prévia e permite gerar outra versão.
-- Sugestões de pautas pela OpenAI para quem ainda não definiu o tema.
 - Seleção de produtos com foto, categoria e menor preço disponível, pesquisável por nome, marca ou categoria.
 - Editor de texto por seções, metadescrição, categoria, capa, autoria e fontes.
 - Prévia do texto no painel; rascunho, publicação e agendamento com confirmação de revisão.
@@ -32,7 +31,7 @@ Acesse `http://localhost:3000/blog` e `http://localhost:3000/admin?secao=blog`.
 ## Publicação
 
 1. Publique o projeto principal `comparacelnew`; páginas, API, administração e sitemap do blog são incluídos no mesmo deploy.
-2. No painel, abra Blog, crie um artigo, escolha o tipo, descreva o assunto e, opcionalmente, selecione produtos ou uma palavra-chave. Clique em **Gerar artigo completo com IA**. O texto e a imagem de capa serão preparados como rascunho. Confira conteúdo e referências, complete a autoria, marque a revisão e publique ou agende.
+2. No painel, abra Blog, crie um artigo e cole o JSON em “Importar artigo”, ou escreva nas abas. Confira conteúdo e referências, marque a revisão e publique ou agende.
 3. Cadastre `https://comparacel.com.br/sitemap.xml` no Search Console. O sitemap principal inclui os guias e o sitemap dedicado fica em `/blog/sitemap.xml`.
 
 O domínio público continua `comparacel.com.br/blog`. O domínio de hospedagem do segundo projeto é apenas a origem técnica; os canônicos apontam para o domínio público.
@@ -61,9 +60,7 @@ Usa as coleções `blogPosts` e `adminBlogLimits` pelo adaptador Laravel já exi
 
 As datas são salvas em UTC. O painel converte a data e hora locais para UTC; a leitura pública exibe datas de São Paulo. O agendamento não exige cron: em cada acesso, a API pública confere status, revisão e data. Conteúdo em rascunho ou futuro não é retornado publicamente. As páginas do blog e a API usam dados sem cache; isso permite retirar um artigo ou iniciar um agendamento sem aguardar revalidação. O sitemap principal mantém sua política de cache existente; o sitemap do blog consulta o estado atual.
 
-A geração de texto limita cada conta a uma solicitação a cada 30 segundos e a 100 solicitações por dia UTC. As capas têm limite independente de 15 segundos entre gerações e 30 por dia. Os limites são aplicados no servidor; tentativas iniciadas consomem o limite mesmo se o provedor falhar. A chave fica somente no servidor. Capas geradas são otimizadas em WebP e enviadas ao Storage, e o editor pede texto alternativo antes da publicação.
-
-Os textos da IA são sempre rascunhos sem autoria inventada, sem fontes inventadas e sem publicação automática. O responsável deve confirmar os fatos e acrescentar referências quando necessário. Conteúdo é renderizado como texto, sem executar HTML enviado pelo editor ou pelo modelo.
+As capas têm limite de 15 segundos entre gerações e 30 por dia. Os limites são aplicados no servidor; tentativas iniciadas consomem o limite mesmo se o provedor falhar. A chave fica somente no servidor. Capas geradas são otimizadas em WebP e enviadas ao Storage, e o editor pede texto alternativo antes da publicação.
 
 ## Verificação
 
@@ -81,9 +78,9 @@ O teste de navegação pública requer o build do blog pronto e usa as portas lo
 
 ## Artigos com produtos e ofertas
 
-O editor permite buscar produtos pela pauta e palavra-chave, ver foto/preço/especificações e adicionar ou remover até oito modelos sem digitar identificadores. Ao gerar um guia de compra ou conteúdo SEO sem seleção, a busca usa o OpenSearch e confere as fichas e ofertas ativas na base principal. A seleção respeita dimensões explícitas, como TV de 32 polegadas, e não completa listas com modelos inexistentes. Se não houver correspondência, é preciso ajustar a busca ou escolher conteúdo informativo.
+O editor permite buscar produtos pela pauta e palavra-chave, ver foto/preço/especificações e adicionar ou remover até oito modelos sem digitar identificadores. A busca usa o OpenSearch e confere as fichas e ofertas ativas na base principal. A seleção respeita dimensões explícitas, como TV de 32 polegadas, e não completa listas com modelos inexistentes. Se não houver correspondência, é preciso ajustar a busca ou escolher conteúdo informativo.
 
-A geração recebe apenas nomes, IDs e especificações do catálogo. Cada modelo recebe uma seção vinculada; o editor mantém esse vínculo ao salvar. O blog mostra uma tabela de produtos no início e botões de afiliado nos blocos individuais, usando os links, lojas, preços e condições das ofertas cadastradas. Preços não são inventados nem fixados pela IA no texto. Os links externos mantêm `rel=sponsored`; o acesso à ficha e ao comparador continua disponível. Geração cria rascunho sem revisão e nunca publica automaticamente.
+O blog mostra uma tabela de produtos no início e botões de afiliado nos blocos individuais, usando os links, lojas, preços e condições das ofertas cadastradas.
 
 As capas ilustrativas são gravadas em `products/admin/blog-cover-<uuid>.webp`, caminho aceito pela API Laravel de mídia. O caminho antigo `blog/covers/...` era rejeitado com HTTP 422. A correção mantém a validação de tipo/tamanho e a API de download existente.
 
@@ -107,16 +104,9 @@ Cada bloco individual de produto mostra somente o link de afiliado da oferta ati
 
 Publicado em 25/10/2026: release `20261025-blog-editor` no frontend, serviço de integrações e painel Laravel. Build de produção, testes do editor e do artigo em navegador, 17 testes do modelo editorial e 14 testes Laravel (153 assertions) aprovados. O artigo público de cafeteiras foi conferido após o deploy: cinco blocos, cada um com um único link de afiliado e um acesso à ficha do produto.
 
-## Diagnóstico de falhas da geração
-
-A geração distingue resposta interrompida (incluindo `MAX_TOKENS`), JSON inválido, campos inválidos, produto sem seção e descrição de capa ausente. Os registros incluem somente modelo, etapa, motivo de término, contagem de tokens e quantidade de produtos; não guardam chave nem texto do artigo. Falhas antigas não possuem diagnóstico retroativo.
-
-A resposta de artigos permite até 16384 tokens; pautas usam 2048. O esquema exige uma análise por chave curta (`p1` a `p8`), e o servidor associa cada análise ao ID real do catálogo. IDs longos não fazem parte do esquema do provedor. Metadados longos são encurtados nos limites editoriais, mantendo o corpo do artigo e as verificações de integridade. Não há repetição automática de chamadas pagas. Testes com respostas simuladas cobrem metadados longos, resposta interrompida, produto ausente, campos inválidos e JSON incompleto.
-
-
 ## Integração OpenAI
 
-A geração de artigos e pautas usa a Responses API (`/v1/responses`) com saída JSON estruturada estrita e `store: false`. As análises de produtos são campos obrigatórios separados; o servidor preserva os IDs e nomes reais ao montar as seções. A geração de capas usa `/v1/images/generations`, qualidade média, tamanho 1536×1024 e WebP, com o mesmo tratamento e armazenamento já usados pelo blog. Não há fallback automático para o Gemini nem chamadas pagas repetidas automaticamente.
+A geração de capas usa `/v1/images/generations`, qualidade média, tamanho 1536×1024 e WebP. Não há chamadas pagas repetidas automaticamente.
 
 Referências oficiais: [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [geração de imagens](https://developers.openai.com/api/docs/guides/image-generation).
 
@@ -138,14 +128,6 @@ Validação da capa por produto: 22 testes de blog/imagens aprovados, fluxo do e
 
 Há orientações específicas para climatização, geladeiras/freezers, lavadoras, lava-louças, fogões/cooktops/fornos, pequenos eletrodomésticos, TVs/monitores, computadores/celulares, áudio, relógios, aspiradores, ventiladores, impressoras, câmeras, cuidados pessoais e ferramentas. Ar-condicionado split mostra só uma evaporadora interna, sem condensadora, motor externo ou segunda unidade. Portáteis, modelos de janela e de teto preservam sua instalação. A imagem de teste real com quatro produtos foi conferida: uma unidade interna, sem condensadora; nenhum artigo foi alterado.
 
-## Pesquisa externa para os artigos
-
-Artigos usam a ferramenta `web_search` da Responses API antes da redação, com pesquisa obrigatória e retorno do registro de fontes. Pautas sugeridas não fazem pesquisa. O pedido prioriza fabricante, manual e órgãos técnicos, exige correspondência do modelo e variante e proíbe importar características de versões semelhantes. Lacunas não confirmadas permanecem explícitas; conflitos com o catálogo devem ser indicados. Preços e destinos de afiliados continuam sendo do catálogo.
-
-As fontes usadas entram no campo editorial `sources`, já editável no painel e exibido em “Fontes consultadas” no artigo. O servidor aceita somente URLs HTTPS presentes nos resultados/citações devolvidos pela ferramenta; URLs inventadas, pesquisa ausente e lista vazia impedem aceitar o rascunho. Essa validação comprova a procedência do link, não substitui a revisão da correspondência entre cada afirmação e sua fonte. As instruções pedem atribuição pelo nome da fonte nos parágrafos com informações externas. Dados pesquisados não alteram fichas técnicas e a geração não salva nem publica automaticamente. A pesquisa acrescenta o custo da ferramenta à chamada de geração; não há repetição paga automática.
-
-Publicado em 25/10/2026: release `20261025-cover-research` no frontend e serviço de integrações. Validação: 27 testes automatizados aprovados, lint e TypeScript aprovados, build de produção concluído, geração real de capa inspecionada e geração real com ficha vazia complementada por fontes oficiais e manual. Nenhum artigo de teste foi salvo ou publicado; serviços ativos e autenticação dos endpoints conferidos após o deploy.
-
 ## Escolha do produto para a capa
 
 O editor oferece “Produto de referência da capa” com os produtos vinculados ao artigo e a opção “Automático: produto com a maior oferta ativa”. A escolha manual tem prioridade sobre a comparação de preços e fica salva em `coverProductId`, campo opcional compatível com artigos antigos. Ao remover o produto escolhido, o editor volta para automático. O servidor confirma que o ID pertence ao artigo e ainda tem oferta ativa e foto válida antes da geração; uma seleção inválida não é substituída silenciosamente por outro produto. Salvar o artigo persiste a preferência e a capa gerada.
@@ -154,7 +136,7 @@ Publicado em 25/10/2026: release `20261025-cover-choice` no frontend, integraç�
 
 ## Abas do editor e prévia da capa
 
-O painel divide a edição em Pauta e IA, Produtos, Conteúdo, Capa e Publicação. Alternar abas preserva os campos e os blocos Editor.js; a navegação usa roles ARIA, foco e setas/Home/End. A busca abre Produtos e a geração do artigo abre Conteúdo. O salvamento direciona para o primeiro campo obrigatório inválido, inclusive em uma aba oculta.
+O painel divide a edição em Pauta e importação, Produtos, Conteúdo, Capa e Publicação. Alternar abas preserva os campos e os blocos Editor.js; a navegação usa roles ARIA, foco e setas/Home/End. A busca abre Produtos. O salvamento direciona para o primeiro campo obrigatório inválido, inclusive em uma aba oculta.
 
 Produtos selecionados e resultados usam grades responsivas com fotos de altura consistente e ações alinhadas na base dos cards. A aba Capa mantém a seleção de referência e mostra a imagem gerada imediatamente, antes de salvar, além de capas existentes e URLs editadas manualmente. Há mensagens para imagem ausente, carregamento, falha e URL inválida. A prévia não publica nem salva o artigo.
 
@@ -176,4 +158,4 @@ Os textos são escritos fora do painel. Em **Novo artigo > Pauta e importação*
 - Links do próprio site saem relativos e sem `rel`; externos com `rel="noopener"`; links da Amazon, do Mercado Livre e da Shopee mantêm `nofollow`, porque podem ser de afiliado.
 - Sem capa, o site usa a imagem da categoria (`lib/blog-covers.ts`, desenhadas por `frontend-astro/scripts/blog-covers.mjs`). O artigo gravado não muda.
 
-O editor não gera mais texto por IA. `lib/openai-blog.ts` e as ações de geração de `blog/generate` continuam no servidor, sem uso pelo painel; a rota ainda lê o CSV de palavras-chave.
+A geração de texto por IA foi removida em 20/12/2026. `blog/generate` só lê o CSV de palavras-chave. A coleção `adminBlogLimits` ficou com registros antigos, sem uso. `OPENAI_BLOG_MODEL` continua valendo para os Web Stories.

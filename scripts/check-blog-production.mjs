@@ -32,7 +32,7 @@ const blog = await check('/api/blog');
 const { posts } = await blog.json();
 assert(Array.isArray(posts));
 await check('/api/admin/blog', 401);
-await check('/api/admin/blog/generate', 401, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Verificação sem autenticação', productIds: [] }) });
+await check('/api/admin/blog/generate', 401, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'import-keywords', keywordCsv: 'Keyword\nteste' }) });
 const sitemap = await check('/blog/sitemap.xml');
 assert.match(await sitemap.text(), /\/blog/);
 const missingArticle = await check('/blog/artigo-inexistente-para-verificacao');

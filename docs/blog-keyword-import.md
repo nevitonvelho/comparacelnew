@@ -1,15 +1,13 @@
-# Pesquisa de palavras-chave para gerar artigos
+# Pesquisa de palavras-chave
 
-Na aba **Pauta e IA** do editor Laravel, o campo **CSV exportado do Ubersuggest** aceita a exportação das palavras-chave de uma única página concorrente. O CSV de exemplo está em `tests/fixtures/blog-ubersuggest-keywords.csv`.
+Na aba **Pauta e importação** do editor, o campo **CSV exportado do Ubersuggest** aceita a exportação das palavras-chave de uma única página concorrente. O CSV de exemplo está em `tests/fixtures/blog-ubersuggest-keywords.csv`.
 
 1. Importar um CSV UTF-8 com coluna `Keyword` ou `Palavra-chave` (até 200 KB, 100 termos, 1000 linhas). Vírgula ou ponto e vírgula, BOM, campos entre aspas e CRLF são aceitos.
 2. Conferir a tabela e escolher **Usar como principal**, ou editar a palavra-chave principal manualmente. Assunto e palavra-chave só são preenchidos automaticamente se estiverem vazios.
-3. Ajustar a pauta e selecionar/buscar produtos compatíveis. Gerar o artigo normalmente. A pesquisa é enviada junto à geração.
+3. Ajustar a pauta e buscar produtos compatíveis. A pesquisa serve de apoio e não é gravada.
 4. Conferir título, descrição, conteúdo, modelos selecionados e fontes antes de publicar. O resultado segue como rascunho sem revisão automática.
 
 A importação é autenticada com `blog.manage`, usa a ação `import-keywords` de `blog/generate` e retorna antes de acessar catálogo, banco, cota diária ou OpenAI. Não gera artigo nem utiliza créditos de geração. O CSV fica apenas na sessão aberta do editor e deve ser importado novamente após recarregar. Limpar ou rejeitar uma importação remove o CSV utilizado nas próximas gerações.
-
-A geração recebe termos e métricas validados, trata o CSV como dados não confiáveis, agrupa variações por intenção e evita repetição artificial, cópia e apresentação das estimativas do concorrente como fatos do Comparacel. Pesquisa web e fontes confirmadas continuam obrigatórias para artigos. A busca de produtos segue usando a pauta e o termo principal, para não misturar variações ou categorias indevidas.
 
 Preparação técnica existente: páginas de artigo com canônico, metadados, BlogPosting e datas; sitemap lista artigos públicos. Esses recursos e a geração assistida não garantem rastreamento, indexação ou posição no Google.
 
@@ -18,7 +16,6 @@ Preparação técnica existente: páginas de artigo com canônico, metadados, Bl
 Testes do parser e das rotas cobrem formatos, limites, métricas ausentes, dados inválidos, autorização, importação sem geração/cota e encaminhamento da pesquisa. O teste de navegador `node tests/blog-editor-smoke.mjs` usa uma exportação representativa e respostas simuladas: prévia, escolha de termo, envio, remoção, arquivo inválido, rascunho preservado e celular. Não chama APIs pagas.
 
 Publicado em 28/10/2026 na release `20261028-blog-keywords` do frontend, serviço privado e painel Laravel. A publicação atualizou o frontend (rota e gerador), o serviço privado `admin-integrations` (mesmos módulos compilados) e o overlay Laravel (template do editor, `admin.js` e `admin.css`). Preservar ambiente privado, banco e rascunhos existentes. Seguir `docs/hetzner-frontend.md` e conferir os diretórios ativos antes da ativação.
-
 
 Publicação validada: hashes dos três pacotes conferidos no servidor; parser compilado testado sem geração paga; prévia privada do blog HTTP 200 antes da ativação; serviço privado com saúde autenticada HTTP 200 e rejeição HTTP 401 sem sessão. Serviços frontend, integrações e PHP-FPM ativos. Versões anteriores preservadas: frontend `20261028-product-gtin`, integrações `20261028-shopee-reuse`, API `20261026-model-context-final`. Configurações privadas, banco e artigos preservados. Suíte Node com 65 arquivos aprovados no sandbox e integrações aprovadas separadamente fora dele; build Webpack, TypeScript, lint e teste do editor em desktop/celular aprovados.
 
