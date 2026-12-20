@@ -46,7 +46,7 @@ test('Markdown drops HTML, scripts and unsafe links, and reports it', () => {
   assert.equal(cleanUrl('https://a.com/p?utm_source=openai&id=2'), 'https://a.com/p?id=2'); assert.equal(cleanUrl('//a.com'), null);
 });
 test('each category has a default cover that exists', async () => {
-  for (const [category, file] of [['Celulares', 'celulares'], ['Casa e cozinha', 'casa-e-cozinha'], ['Eletrônicos e games', 'eletronicos-e-games'], ['Outra', 'geral'], ['', 'geral']]) {
+  for (const [category, file] of [['Celulares', 'celular-e-carregador'], ['Casa e cozinha', 'casa-e-cozinha'], ['Eletrônicos e games', 'eletronicos-e-games'], ['Outra', 'geral'], ['', 'geral']]) {
     const cover = defaultBlogCover(category); assert.equal(cover.path, `/brand/capas/${file}.webp`); assert(cover.alt);
     assert((await readFile(new URL('../frontend-astro/public' + cover.path, import.meta.url))).length > 1000);
   }
@@ -54,5 +54,5 @@ test('each category has a default cover that exists', async () => {
 test('the category cover only fills articles that have none', () => {
   const own = { category: 'Celulares', coverUrl: 'https://a.com/x.webp', coverAlt: 'x' };
   assert.equal(withBlogCover(own, 'https://comparacel.com.br'), own);
-  assert.equal(withBlogCover({ ...own, coverUrl: '' }, 'https://comparacel.com.br').coverUrl, 'https://comparacel.com.br/brand/capas/celulares.webp');
+  assert.equal(withBlogCover({ ...own, coverUrl: '' }, 'https://comparacel.com.br').coverUrl, 'https://comparacel.com.br/brand/capas/celular-e-carregador.webp');
 });
