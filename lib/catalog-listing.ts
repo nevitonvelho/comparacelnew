@@ -1,5 +1,6 @@
 import { publicProductSlug, type Product } from "./product-model";
 import { purchaseOffers } from "./product-offers";
+import { displayName, productFacts, type ProductFact } from "./product-facts";
 
 /**
  * Server-side catalog filtering for category and catalog pages. Pages receive a
@@ -11,7 +12,7 @@ export type ListingQuery = {
   sort?: "relevance" | "price" | "price-desc" | "stores" | "name"; page?: number; size?: number;
 };
 export type ListingCard = {
-  id: string; slug: string; name: string; brand: string; category: string; imageUrl: string | null; imageAlt?: string | null;
+  id: string; slug: string; name: string; shortName: string; facts: ProductFact[]; brand: string; category: string; imageUrl: string | null; imageAlt?: string | null;
   price: number | null; storeCount: number; specCount: number;
   offer: { id: string; store: string; url: string; price: number | null; priceCondition?: string } | null;
 };
@@ -45,7 +46,7 @@ export function parseListingQuery(params: URLSearchParams, defaults: Partial<Lis
 export function listingCard(product: Product): ListingCard {
   const offers = purchaseOffers(product), best = offers[0];
   return {
-    id: product.id, slug: publicProductSlug(product.id), name: product.name, brand: product.brand, category: product.category,
+    id: product.id, slug: publicProductSlug(product.id), name: product.name, shortName: displayName(product.name), facts: productFacts(product), brand: product.brand, category: product.category,
     imageUrl: product.imageUrl, imageAlt: product.imageAlt, price: best?.price ?? product.price,
     storeCount: new Set(offers.map(offer => offer.store)).size, specCount: product.specCount ?? product.specs.length,
     offer: best?.url ? { id: best.id, store: best.store, url: best.url, price: best.price, priceCondition: best.priceCondition } : null,

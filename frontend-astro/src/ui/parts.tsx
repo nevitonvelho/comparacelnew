@@ -61,7 +61,8 @@ export function ProductCard({ card, products, position = 'product_card', rank, v
     {rank != null && <Tag className="p-rank">{rank}º{views != null && <span> · {views.toLocaleString('pt-BR')} visitas</span>}</Tag>}
     <div className="p-body">
       <span className="p-brand">{card.brand}</span>
-      <h3 className="p-name"><a href={href} title={card.name}>{card.name}</a></h3>
+      <h3 className="p-name"><a href={href} title={card.name}>{card.shortName}</a></h3>
+      {card.facts.length > 0 && <dl className="p-facts">{card.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
       <div className="p-buy">
         <p className="p-price">{card.price != null ? <><small>{card.storeCount > 1 ? `Menor preço em ${card.storeCount} lojas` : 'Preço encontrado'}</small><strong>{money(card.price)}</strong></> : <strong className="is-muted">Confira as ofertas</strong>}</p>
         {card.offer && <p className="p-store"><StoreMark store={card.offer.store} height={18} /><span>{card.offer.store}{card.offer.priceCondition === 'pix' ? ' · no Pix' : ''}</span></p>}

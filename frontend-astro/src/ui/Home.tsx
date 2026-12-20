@@ -39,7 +39,7 @@ export function Gaps({ gaps }: { gaps: Gap[] }) {
   return <Ui><section className="wrap block" aria-labelledby="gaps-title"><header className="sec-head"><div><h2 id="gaps-title">Mesmo produto, preços diferentes</h2><p>Quanto muda de uma loja para outra, pelos últimos preços registrados. Confirme no anúncio.</p></div></header>
     <div className="gaps">{gaps.map(({ card, offers, saving }) => <article key={card.id} className="gap" data-product-id={card.id}>
       <a className="gap-photo" href={'/produto/' + card.slug} tabIndex={-1} aria-hidden="true">{card.imageUrl && <img src={card.imageUrl} alt={card.imageAlt || card.name} width="150" height="150" loading="lazy" decoding="async" />}</a>
-      <div className="gap-body"><h3><a href={'/produto/' + card.slug} title={card.name}>{card.name}</a></h3><p className="gap-save">Diferença de <strong>{money(saving)}</strong></p>
+      <div className="gap-body"><h3><a href={'/produto/' + card.slug} title={card.name}>{card.shortName}</a></h3><p className="gap-save">Diferença de <strong>{money(saving)}</strong></p>
         <ul>{offers.map((offer, i) => <li key={offer.id} className={i === 0 ? 'is-best' : undefined}><StoreMark store={offer.store} height={18} /><span>{offer.store}</span><b>{money(offer.price)}</b></li>)}</ul>
         <div className="gap-actions"><OfferButton product={card} offer={offers[0]} position="home_price_gap" /><LibraryButton ids={[card.id]} compact /><CompareButton product={card} products={cards} /></div></div>
     </article>)}</div></section></Ui>;

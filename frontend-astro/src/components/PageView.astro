@@ -24,7 +24,7 @@ const institutional = ['sobre', 'contato', 'politica-de-privacidade', 'politica-
 const now = Date.now();
 ---
 {view === 'catalog' ? <Catalog client:load data={data} categories={(page.settings?.categories || []).map((c: any) => ({ id: c.id, name: c.name }))} pagination={page.pagination} editorial={page.editorial} />
-: view === 'product' ? <ProductPage product={product} alternatives={data.alternatives || []} hasVersions={hasVersions}>
+: view === 'product' ? <ProductPage product={product} alternatives={data.alternatives || []} overview={data.overview} hasVersions={hasVersions}>
     <Gallery client:load slot="gallery" name={product.name} url={product.imageUrl} alt={product.imageAlt || ''} />
     <ProductActions client:load slot="actions" product={slim(product)} others={(data.alternatives || []).map(slim)} />
     {hasVersions && <VersionOffers client:visible slot="versions" product={slim(product)} offers={offers} />}

@@ -16,7 +16,7 @@ export function renderBlogInline(value: string) {
   if(['b','strong','i','em'].includes(node.name))return `<${node.name}>${children}</${node.name}>`;
   if(node.name==='br')return '<br>';
   const href=node.attribs.href||'';
-  if(node.name==='a'&&(safeBlogUrl(href)||/^\/(?!\/)/.test(href)&&!/[\\\s]/.test(href)))return `<a href="${escape(href)}" rel="noopener noreferrer nofollow">${children}</a>`;
+  if(node.name==='a'&&(safeBlogUrl(href)||/^\/(?!\/)/.test(href)&&!/[\\\s]/.test(href)))return href.startsWith('/')?`<a href="${escape(href)}">${children}</a>`:`<a href="${escape(href)}" rel="noopener noreferrer nofollow">${children}</a>`;
   return children;
  }
  return load(value,{},false).root().contents().toArray().map(node=>render(node)).join('');

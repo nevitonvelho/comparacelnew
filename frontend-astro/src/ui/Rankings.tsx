@@ -9,6 +9,7 @@ import { PairCard } from './Compare';
 import { Crumbs, ProductCard } from './parts';
 import { label } from './format';
 import { categoryNames, publicProductSlug } from '../../../lib/product-model';
+import { displayName } from '../../../lib/product-facts';
 import type { PopularProduct } from '../../../lib/public-rankings';
 
 const everything = { value: 'todas', label: 'Todas as categorias' };
@@ -32,7 +33,7 @@ export function Community({ initial }: { initial: any }) {
 }
 export function Popular({ items }: { items: PopularProduct[] | null }) {
   const [category, setCategory] = useState('todas'), [query, setQuery] = useState(''), [sort, setSort] = useState('popular');
-  const cards = (items || []).map(item => ({ rank: item.rank, views: item.views, card: { ...item.product, slug: publicProductSlug(item.product.id), imageAlt: null, storeCount: 0, specCount: 0, offer: null } }));
+  const cards = (items || []).map(item => ({ rank: item.rank, views: item.views, card: { ...item.product, slug: publicProductSlug(item.product.id), shortName: displayName(item.product.name), facts: [], imageAlt: null, storeCount: 0, specCount: 0, offer: null } }));
   const categories = [...new Set(cards.map(item => item.card.category))], text = query.trim().toLocaleLowerCase('pt-BR');
   const shown = cards.filter(item => (category === 'todas' || item.card.category === category) && `${item.card.name} ${item.card.brand}`.toLocaleLowerCase('pt-BR').includes(text)).sort((a, b) => sort === 'price' ? (a.card.price ?? Infinity) - (b.card.price ?? Infinity) : sort === 'name' ? a.card.name.localeCompare(b.card.name, 'pt-BR') : a.rank - b.rank);
   return <Ui><main id="conteudo" className="wrap page"><Crumbs items={[{ label: 'Início', href: '/' }, { label: '50 mais acessados' }]} /><header className="page-head"><h1>Os 50 produtos mais acessados</h1><p>O que os visitantes do Comparacel mais procuram, pela quantidade de visitas.</p></header>

@@ -36,7 +36,9 @@ test('unsafe URLs, document paths, excessive products and reserved slugs are rej
   assert.throws(() => validateBlogPost({ ...valid, coverUrl: 'https://example.org/image.png', coverAlt: '' }));
   assert.throws(() => validateBlogPost({ ...valid, status: 'scheduled', reviewed: true, publishAt: new Date(Date.now() - 1000).toISOString() }));
 });
-const openaiUrl = dataUrl(compile(await readFile('lib/openai-blog.ts', 'utf8')).replace('import "server-only";', '').replace('"./admin-model"', JSON.stringify(adminUrl)).replace('"./blog-model"', JSON.stringify(modelUrl)));
+const productModelUrl = dataUrl(compile(await readFile('lib/product-model.ts', 'utf8')));
+const factsUrl = dataUrl(compile(await readFile('lib/product-facts.ts', 'utf8')).replace('"./product-model"', JSON.stringify(productModelUrl)));
+const openaiUrl = dataUrl(compile(await readFile('lib/openai-blog.ts', 'utf8')).replace('"./product-facts"', JSON.stringify(factsUrl)).replace('import "server-only";', '').replace('"./admin-model"', JSON.stringify(adminUrl)).replace('"./blog-model"', JSON.stringify(modelUrl)));
 const { generateBlogContent } = await import(openaiUrl);
 const researchSource={label:'Manual do fabricante — modelo exato',url:'https://example.org/manual'};
 const completeResponse=value=>Response.json({status:'completed',output:[{type:'web_search_call',status:'completed',action:{sources:[{type:'url',url:researchSource.url}]}},{type:'message',content:[{type:'output_text',text:JSON.stringify({...value,sources:[researchSource]})}]}]});

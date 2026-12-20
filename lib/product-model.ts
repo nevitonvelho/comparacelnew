@@ -19,7 +19,8 @@ export const categoryNames: Record<string, string> = {
   celulares: "Celulares", notebooks: "Notebooks", televisoes: "Televisões",
   geladeiras: "Geladeiras", "ar-condicionado": "Ar-condicionado", "maquinas-de-lavar": "Máquinas de lavar",
   fogoes: "Fogões", "micro-ondas": "Micro-ondas", "fones-de-ouvido": "Fones de ouvido",
-  "aspirador-de-po": "Aspiradores de pó", cafeteiras: "Cafeteiras",
+  "aspirador-de-po": "Aspiradores de pó", cafeteiras: "Cafeteiras", perifericos: "Periféricos", "escritorio-e-cadeiras": "Escritório e cadeiras",
+  "audio-e-video": "Áudio e vídeo", "cameras-e-drones": "Câmeras e drones", "energia-e-protecao": "Energia e proteção",
 };
 export const money = (price: number) => price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export function comparisonSlug(ids: string[]) { return [...ids].sort().join("-vs-"); }
@@ -84,7 +85,7 @@ export function publicProductSlug(id: string): string {
 /** Readable product name for headings: the part before the first comma or dash, capped near 60 characters. */
 export function shortProductName(name: string, max = 60): string {
   const clean = name.replace(/\s+/g, " ").trim();
-  const head = clean.split(/,|\s[-–|]\s/)[0].trim();
+  const head = clean.split(/(?<!\d),|,(?!\d)|\s[-–|]\s/)[0].trim();
   const base = head.length >= 12 ? head : clean;
   if (base.length <= max) return base;
   const cut = base.slice(0, max);

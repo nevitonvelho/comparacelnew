@@ -1,0 +1,380 @@
+{
+ "author": "Neviton Velho",
+ "authorBio": "",
+ "category": "Guia de compra de energia e proteção",
+ "coverAlt": "Nobreak Intelbras XNB, 720VA, Bivolt - 4822010",
+ "coverProductId": "",
+ "coverUrl": "https://api.comparacel.com.br/api/v1/media/e8d05b356a8497cee261e218baec377923d851fef5ef973c0a9b96c99a159b12",
+ "createdAt": "2026-10-29T01:02:02.637Z",
+ "description": "Guia para escolher nobreak bom e barato comparando potência, tensão, autonomia, tomadas e proteção, com atenção ao uso real e às limitações de cada modelo.",
+ "introduction": "Se a dúvida é entre os melhores nobreaks para comprar sem exagerar no gasto, a resposta prática é esta: compare primeiro a compatibilidade com a sua rede elétrica e com os equipamentos, depois veja potência útil em watts, quantidade de tomadas, tipo de onda, bateria e proteções. VA sozinho não resolve a escolha, porque o que importa é o consumo real do que você vai ligar e o tempo que espera manter tudo funcionando.\n\nNesta categoria, há modelos mais simples para roteador, PC e eletrônicos leves, e opções mais fortes para conjuntos com mais aparelhos ou maior demanda. Só que “mais potente” nem sempre significa “melhor compra” para o seu caso. Um nobreak acima do necessário pode custar mais, ocupar mais espaço e ainda consumir mais energia em vazio; por outro lado, um modelo subdimensionado pode não sustentar o equipamento ou desligar antes da hora. Dados de catálogo ajudam a iniciar a comparação, mas a confirmação do modelo exato, tensão e recursos precisa vir da ficha oficial e do manual do fabricante quando possível.\n\nTambém vale observar que nem todo nobreak serve para todo tipo de carga. Alguns fabricantes alertam sobre limitações com fontes PFC ativo, impressoras a laser, motores e equipamentos de sustentação à vida. Então, antes de fechar a compra, confirme o uso pretendido, a tensão da sua instalação e se o modelo entrega onda senoidal ou semissenoidal, conforme a necessidade do seu aparelho. Quando houver divergência entre catálogo e fonte oficial, a escolha deve ficar em conferência, não em suposição.",
+ "introductionBlocks": [
+  {
+   "data": {
+    "text": "Se a dúvida é entre os melhores nobreaks para comprar sem exagerar no gasto, a resposta prática é esta: compare primeiro a compatibilidade com a sua rede elétrica e com os equipamentos, depois veja potência útil em watts, quantidade de tomadas, tipo de onda, bateria e proteções. VA sozinho não resolve a escolha, porque o que importa é o consumo real do que você vai ligar e o tempo que espera manter tudo funcionando."
+   },
+   "type": "paragraph"
+  },
+  {
+   "data": {
+    "text": "Nesta categoria, há modelos mais simples para roteador, PC e eletrônicos leves, e opções mais fortes para conjuntos com mais aparelhos ou maior demanda. Só que “mais potente” nem sempre significa “melhor compra” para o seu caso. Um nobreak acima do necessário pode custar mais, ocupar mais espaço e ainda consumir mais energia em vazio; por outro lado, um modelo subdimensionado pode não sustentar o equipamento ou desligar antes da hora. Dados de catálogo ajudam a iniciar a comparação, mas a confirmação do modelo exato, tensão e recursos precisa vir da ficha oficial e do manual do fabricante quando possível."
+   },
+   "type": "paragraph"
+  },
+  {
+   "data": {
+    "text": "Também vale observar que nem todo nobreak serve para todo tipo de carga. Alguns fabricantes alertam sobre limitações com fontes PFC ativo, impressoras a laser, motores e equipamentos de sustentação à vida. Então, antes de fechar a compra, confirme o uso pretendido, a tensão da sua instalação e se o modelo entrega onda senoidal ou semissenoidal, conforme a necessidade do seu aparelho. Quando houver divergência entre catálogo e fonte oficial, a escolha deve ficar em conferência, não em suposição."
+   },
+   "type": "paragraph"
+  }
+ ],
+ "productIds": [
+  "nobreak-intelbras-xnb-720va-bivolt-4822010-awin-17729-41bab1e29897",
+  "nobreak-intelbras-xnb-1200va-120v-4822006-awin-17729-daa43b93470f",
+  "nobreak-intelbras-xnb-1440va-220v-4822003-awin-17729-7accdd9bcb10",
+  "nobreak-intelbras-xnb-1800va-120v-4822008-awin-17729-08f4530c02dd",
+  "nobreak-senoidal-sms-3200va-power-sinus-bivolt-27872-awin-17729-f3c3c1c28668",
+  "nobreak-intelbras-xnb-600va-220v-4822005-awin-17729-7a07cde6bc24",
+  "catalog-cb6bd179993bcbad7ef6e7ca339762b4",
+  "nobreak-intelbras-xnb-720va-220v-4822001-awin-17729-f39d6723ec97"
+ ],
+ "publishAt": "2026-10-29T01:01:00.000Z",
+ "reviewed": true,
+ "revision": 1,
+ "sections": [
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O primeiro filtro é a compatibilidade elétrica. Confirme a tensão de entrada e saída do nobreak e veja se ela combina com a sua rede e com o equipamento ligado. No material consultado da Intelbras, há modelos monovolt e bivolt, além de versões com saída em 110/120 V, então não dá para tratar “bivolt” como padrão em toda a linha. Quando o catálogo e a página oficial não batem de forma clara, vale conferir o código exato do produto antes de comprar."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Depois, compare a carga em watts, não só em VA. O próprio material da Intelbras mostra que a linha XNB tem consumos em vazio diferentes por modelo, e isso ajuda a entender que o tamanho do nobreak influencia também na eficiência. Para uso com computador, roteador, câmera ou TV, o mais prudente é somar o consumo dos aparelhos e reservar margem. Se houver fonte PFC ativo, verifique se o nobreak é compatível; no ATTIV SENO, a Intelbras indica esse uso como adequado."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Também olhe as tomadas disponíveis, o tipo de bateria e os níveis de proteção. Em modelos da Intelbras pesquisados, aparecem números diferentes de tomadas e proteções, o que impacta a praticidade no uso diário. Se o objetivo for apenas manter um PC e a internet funcionando por alguns minutos, um modelo menor pode bastar. Se você quiser ligar mais equipamentos ou precisar de maior folga, faça a conta com calma para não pagar por potência que não será usada."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O primeiro filtro é a compatibilidade elétrica. Confirme a tensão de entrada e saída do nobreak e veja se ela combina com a sua rede e com o equipamento ligado. No material consultado da Intelbras, há modelos monovolt e bivolt, além de versões com saída em 110/120 V, então não dá para tratar “bivolt” como padrão em toda a linha. Quando o catálogo e a página oficial não batem de forma clara, vale conferir o código exato do produto antes de comprar.\n\nDepois, compare a carga em watts, não só em VA. O próprio material da Intelbras mostra que a linha XNB tem consumos em vazio diferentes por modelo, e isso ajuda a entender que o tamanho do nobreak influencia também na eficiência. Para uso com computador, roteador, câmera ou TV, o mais prudente é somar o consumo dos aparelhos e reservar margem. Se houver fonte PFC ativo, verifique se o nobreak é compatível; no ATTIV SENO, a Intelbras indica esse uso como adequado.\n\nTambém olhe as tomadas disponíveis, o tipo de bateria e os níveis de proteção. Em modelos da Intelbras pesquisados, aparecem números diferentes de tomadas e proteções, o que impacta a praticidade no uso diário. Se o objetivo for apenas manter um PC e a internet funcionando por alguns minutos, um modelo menor pode bastar. Se você quiser ligar mais equipamentos ou precisar de maior folga, faça a conta com calma para não pagar por potência que não será usada.",
+   "heading": "Critérios de escolha: o que comparar antes de comprar"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O Nobreak Intelbras XNB 720VA 220V é o tipo de escolha que faz sentido quando o objetivo é proteger um conjunto leve de equipamentos e manter algum tempo de funcionamento na queda de energia. A página oficial da Intelbras para o código 4822001 confirma 720 VA, entrada 220 V, quatro tomadas e bateria interna de 12 V 7 Ah, além de funções como DC Start e carregamento automático. Isso o posiciona como opção de entrada para uso doméstico ou de pequeno escritório, especialmente para quem quer algo mais simples."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Ainda assim, há uma divergência importante: o catálogo recebido descreve este produto como bivolt, enquanto a página oficial consultada mostra a versão 220 V. Como a tensão muda a compatibilidade com a instalação, esse ponto precisa ser conferido no anúncio e no código exato antes da compra. Para quem busca um nobreak bom e barato, o critério principal aqui não é apenas o preço ou o nome da linha, mas a certeza de que a tensão e a carga pretendida combinam com o modelo."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Na prática, o XNB 720VA tende a ser mais adequado para rotinas leves, como manter modem, roteador ou um computador com consumo contido. Ele não deve ser escolhido com base em “sobra” imaginada; o correto é conferir consumo real, tipo de equipamento e necessidade de autonomia. Segundo a Intelbras, este modelo oferece níveis de proteção contra sobrecarga, curto-circuito, sobrecarga de entrada, sobreaquecimento no inversor, sub/sobretensão e descarga da bateria."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O Nobreak Intelbras XNB 720VA 220V é o tipo de escolha que faz sentido quando o objetivo é proteger um conjunto leve de equipamentos e manter algum tempo de funcionamento na queda de energia. A página oficial da Intelbras para o código 4822001 confirma 720 VA, entrada 220 V, quatro tomadas e bateria interna de 12 V 7 Ah, além de funções como DC Start e carregamento automático. Isso o posiciona como opção de entrada para uso doméstico ou de pequeno escritório, especialmente para quem quer algo mais simples.\n\nAinda assim, há uma divergência importante: o catálogo recebido descreve este produto como bivolt, enquanto a página oficial consultada mostra a versão 220 V. Como a tensão muda a compatibilidade com a instalação, esse ponto precisa ser conferido no anúncio e no código exato antes da compra. Para quem busca um nobreak bom e barato, o critério principal aqui não é apenas o preço ou o nome da linha, mas a certeza de que a tensão e a carga pretendida combinam com o modelo.\n\nNa prática, o XNB 720VA tende a ser mais adequado para rotinas leves, como manter modem, roteador ou um computador com consumo contido. Ele não deve ser escolhido com base em “sobra” imaginada; o correto é conferir consumo real, tipo de equipamento e necessidade de autonomia. Segundo a Intelbras, este modelo oferece níveis de proteção contra sobrecarga, curto-circuito, sobrecarga de entrada, sobreaquecimento no inversor, sub/sobretensão e descarga da bateria.",
+   "heading": "Nobreak Intelbras XNB, 720VA, Bivolt - 4822010",
+   "productId": "nobreak-intelbras-xnb-720va-bivolt-4822010-awin-17729-41bab1e29897"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O Nobreak Intelbras XNB 1200VA entra numa faixa intermediária que costuma fazer sentido quando o usuário precisa de mais folga do que um modelo básico oferece. A consulta à página oficial da Intelbras para a linha XNB 1200 mostra 1200 VA / 600 W, versões em 120 V ou 220 V, duas baterias de 12 V 7 Ah e seis tomadas, além de DC Start e carregamento automático. Isso indica um produto pensado para maior autonomia e mais dispositivos ligados ao mesmo tempo."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Como o cadastro recebido só informa 220 V, mas a fonte oficial consultada destaca disponibilidade em 120 V ou 220 V sem fixar aqui a variante exata do seu anúncio, a conferência do código é importante. Em nobreaks, esse detalhe não é secundário: uma versão errada pode simplesmente não servir para a sua rede. Para quem procura melhores nobreaks na faixa de entrada com um pouco mais de capacidade, esse modelo é interessante quando a prioridade é equilíbrio entre potência, tomadas e compatibilidade."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "O uso mais coerente é com equipamentos de informática e eletrônicos residenciais ou de pequeno escritório, desde que o consumo total caiba com margem. Não há motivo para assumir que ele seja a melhor opção para tudo; o que ele oferece é uma combinação mais ampla de potência e conectividade do que modelos menores. Se a sua necessidade for apenas manter poucos aparelhos básicos, talvez ele seja mais do que o necessário."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O Nobreak Intelbras XNB 1200VA entra numa faixa intermediária que costuma fazer sentido quando o usuário precisa de mais folga do que um modelo básico oferece. A consulta à página oficial da Intelbras para a linha XNB 1200 mostra 1200 VA / 600 W, versões em 120 V ou 220 V, duas baterias de 12 V 7 Ah e seis tomadas, além de DC Start e carregamento automático. Isso indica um produto pensado para maior autonomia e mais dispositivos ligados ao mesmo tempo.\n\nComo o cadastro recebido só informa 220 V, mas a fonte oficial consultada destaca disponibilidade em 120 V ou 220 V sem fixar aqui a variante exata do seu anúncio, a conferência do código é importante. Em nobreaks, esse detalhe não é secundário: uma versão errada pode simplesmente não servir para a sua rede. Para quem procura melhores nobreaks na faixa de entrada com um pouco mais de capacidade, esse modelo é interessante quando a prioridade é equilíbrio entre potência, tomadas e compatibilidade.\n\nO uso mais coerente é com equipamentos de informática e eletrônicos residenciais ou de pequeno escritório, desde que o consumo total caiba com margem. Não há motivo para assumir que ele seja a melhor opção para tudo; o que ele oferece é uma combinação mais ampla de potência e conectividade do que modelos menores. Se a sua necessidade for apenas manter poucos aparelhos básicos, talvez ele seja mais do que o necessário.",
+   "heading": "Nobreak Intelbras XNB 1200VA",
+   "productId": "nobreak-intelbras-xnb-1200va-120v-4822006-awin-17729-daa43b93470f"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O Nobreak Intelbras XNB 1440VA é uma alternativa de faixa mais alta dentro da linha interativa da marca. No catálogo oficial consultado pela Intelbras, a série XNB 1440 aparece como nobreak interativo monovolt, com versões em 120 V ou 220 V, 1440 VA / 720 W e duas baterias de 12 V 7 Ah, além de seis tomadas. Isso sugere um equipamento voltado a usuários que precisam de mais potência disponível e mais margem de trabalho do que em modelos de entrada."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "O ponto crítico aqui é que o cadastro recebido traz apenas 220 V e o código 4822003, mas não encontrei, nas fontes consultadas, uma página oficial específica desse código com todos os detalhes. Então o que dá para afirmar com segurança é a família do produto e as características gerais confirmadas no catálogo da Intelbras, não cada particularidade do anúncio. Em um guia de compra, isso é importante para evitar transferir dados de versões semelhantes ou de outra tensão."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Esse modelo faz mais sentido quando há maior carga ou necessidade de conectar vários equipamentos ao mesmo tempo, mas a decisão deve continuar baseada no consumo real. Ele não substitui a análise de compatibilidade com a instalação elétrica nem a verificação de quantas tomadas você precisa. Se o uso for apenas básico, talvez um modelo menor já resolva com custo total mais contido."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O Nobreak Intelbras XNB 1440VA é uma alternativa de faixa mais alta dentro da linha interativa da marca. No catálogo oficial consultado pela Intelbras, a série XNB 1440 aparece como nobreak interativo monovolt, com versões em 120 V ou 220 V, 1440 VA / 720 W e duas baterias de 12 V 7 Ah, além de seis tomadas. Isso sugere um equipamento voltado a usuários que precisam de mais potência disponível e mais margem de trabalho do que em modelos de entrada.\n\nO ponto crítico aqui é que o cadastro recebido traz apenas 220 V e o código 4822003, mas não encontrei, nas fontes consultadas, uma página oficial específica desse código com todos os detalhes. Então o que dá para afirmar com segurança é a família do produto e as características gerais confirmadas no catálogo da Intelbras, não cada particularidade do anúncio. Em um guia de compra, isso é importante para evitar transferir dados de versões semelhantes ou de outra tensão.\n\nEsse modelo faz mais sentido quando há maior carga ou necessidade de conectar vários equipamentos ao mesmo tempo, mas a decisão deve continuar baseada no consumo real. Ele não substitui a análise de compatibilidade com a instalação elétrica nem a verificação de quantas tomadas você precisa. Se o uso for apenas básico, talvez um modelo menor já resolva com custo total mais contido.",
+   "heading": "Nobreak Intelbras XNB 1440VA 220V - 4822003",
+   "productId": "nobreak-intelbras-xnb-1440va-220v-4822003-awin-17729-7accdd9bcb10"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O Nobreak Intelbras XNB 1800VA é o degrau acima dentro da família XNB pesquisada. O catálogo oficial da Intelbras mostra a linha XNB 1800 como nobreak interativo monovolt, com versões em 120 V ou 220 V, 1.800 VA / 1.260 W e duas baterias de 12 V 9 Ah, além de seis tomadas. Isso aponta para um produto com mais capacidade e potencial de autonomia para cargas maiores do que as faixas de 600 a 1440 VA."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Aqui também existe a mesma cautela de contexto: o cadastro recebido traz apenas 220 V e o código do produto, mas a confirmação oficial encontrada é da linha e não de uma página completa com o mesmo conjunto de dados do catálogo. Portanto, a análise segura é que ele pertence a uma faixa superior da linha XNB e tende a ser indicado quando há necessidade de mais potência e mais folga operacional. Não convém supor recursos extras que não estejam confirmados na fonte."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Para quem procura um nobreak para PC com mais margem ou para um conjunto maior de equipamentos, essa categoria pode fazer sentido. Ainda assim, potência maior não elimina a obrigação de conferir a tensão da rede, o consumo dos aparelhos e o espaço físico disponível. Se a prioridade for apenas manter o básico ligado por alguns minutos, este modelo pode passar do necessário e encarecer a compra sem gerar benefício real."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O Nobreak Intelbras XNB 1800VA é o degrau acima dentro da família XNB pesquisada. O catálogo oficial da Intelbras mostra a linha XNB 1800 como nobreak interativo monovolt, com versões em 120 V ou 220 V, 1.800 VA / 1.260 W e duas baterias de 12 V 9 Ah, além de seis tomadas. Isso aponta para um produto com mais capacidade e potencial de autonomia para cargas maiores do que as faixas de 600 a 1440 VA.\n\nAqui também existe a mesma cautela de contexto: o cadastro recebido traz apenas 220 V e o código do produto, mas a confirmação oficial encontrada é da linha e não de uma página completa com o mesmo conjunto de dados do catálogo. Portanto, a análise segura é que ele pertence a uma faixa superior da linha XNB e tende a ser indicado quando há necessidade de mais potência e mais folga operacional. Não convém supor recursos extras que não estejam confirmados na fonte.\n\nPara quem procura um nobreak para PC com mais margem ou para um conjunto maior de equipamentos, essa categoria pode fazer sentido. Ainda assim, potência maior não elimina a obrigação de conferir a tensão da rede, o consumo dos aparelhos e o espaço físico disponível. Se a prioridade for apenas manter o básico ligado por alguns minutos, este modelo pode passar do necessário e encarecer a compra sem gerar benefício real.",
+   "heading": "Nobreak Intelbras XNB 1800VA",
+   "productId": "nobreak-intelbras-xnb-1800va-120v-4822008-awin-17729-08f4530c02dd"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O SMS Power Sinus 3200VA é o modelo mais robusto entre os selecionados e tem perfil claramente diferente dos XNB da Intelbras. A página oficial da SMS para a família Power Sinus informa 3.200 VA, forma de onda senoidal pura, 10 tomadas, entrada bivolt automático e saída 115 V, além de recursos como estabilizador interno com quatro estágios de regulação, filtro de linha, fusível rearmável, comunicação USB e RS-232 e software de gerenciamento. Isso o coloca numa categoria mais técnica e mais completa."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "O cadastro recebido traz uma longa lista de recursos, mas nem todos podem ser tratados como confirmados na página consultada. Por isso, o que dá para usar com segurança é o que a fonte oficial da SMS efetivamente mostra: o produto existe como Power Sinus 3200 VA e tem proposta de nobreak interativo senoidal com recursos avançados de sinalização e gerenciamento. Quando o uso exige compatibilidade mais ampla e maior capacidade, esse tipo de nobreak faz mais sentido do que modelos de entrada."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Ao mesmo tempo, não é uma compra que se encaixa na ideia de “barato”. É uma opção para quem precisa da faixa de potência e dos recursos que ela entrega. Para uso comum de computador e internet, provavelmente haverá exagero de capacidade. Então, antes de decidir, vale perguntar se você realmente precisa de 3.200 VA, de onda senoidal pura e de múltiplas conexões e gerenciamento, ou se um modelo menor já resolve com custo menor."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O SMS Power Sinus 3200VA é o modelo mais robusto entre os selecionados e tem perfil claramente diferente dos XNB da Intelbras. A página oficial da SMS para a família Power Sinus informa 3.200 VA, forma de onda senoidal pura, 10 tomadas, entrada bivolt automático e saída 115 V, além de recursos como estabilizador interno com quatro estágios de regulação, filtro de linha, fusível rearmável, comunicação USB e RS-232 e software de gerenciamento. Isso o coloca numa categoria mais técnica e mais completa.\n\nO cadastro recebido traz uma longa lista de recursos, mas nem todos podem ser tratados como confirmados na página consultada. Por isso, o que dá para usar com segurança é o que a fonte oficial da SMS efetivamente mostra: o produto existe como Power Sinus 3200 VA e tem proposta de nobreak interativo senoidal com recursos avançados de sinalização e gerenciamento. Quando o uso exige compatibilidade mais ampla e maior capacidade, esse tipo de nobreak faz mais sentido do que modelos de entrada.\n\nAo mesmo tempo, não é uma compra que se encaixa na ideia de “barato”. É uma opção para quem precisa da faixa de potência e dos recursos que ela entrega. Para uso comum de computador e internet, provavelmente haverá exagero de capacidade. Então, antes de decidir, vale perguntar se você realmente precisa de 3.200 VA, de onda senoidal pura e de múltiplas conexões e gerenciamento, ou se um modelo menor já resolve com custo menor.",
+   "heading": "Nobreak Senoidal SMS 3200VA Power Sinus Bivolt 27872",
+   "productId": "nobreak-senoidal-sms-3200va-power-sinus-bivolt-27872-awin-17729-f3c3c1c28668"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O Nobreak Intelbras XNB 600VA 220V é um candidato típico para quem quer proteção básica sem exagerar na capacidade. A página oficial consultada da Intelbras confirma 600 VA / 300 W, 220 V, quatro tomadas, bateria de chumbo-ácido selada de 12 V 7 Ah e proteções contra sobretensão, subtensão, descarga e sobrecarga da bateria, além de sobrecarga na saída. Isso o coloca como opção de entrada para computadores, áudio e vídeo em ambientes residenciais ou comerciais."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "A ficha também informa que o tempo de autonomia varia conforme o consumo dos equipamentos e o estado da bateria, então não existe promessa fixa de duração. Esse ponto é importante porque muitos compradores olham apenas a potência aparente e ignoram a carga real. Para um guia de melhores nobreaks, o critério certo aqui é entender se o seu conjunto é leve o bastante para caber em 300 W com margem segura."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Se o uso for um PC simples, um roteador ou um pequeno conjunto de eletrônicos, esse modelo pode atender bem como solução econômica. Mas ele não deve ser escolhido para cargas mais exigentes nem para equipamentos fora do perfil indicado pela ficha. Em resumo, é uma compra coerente quando a prioridade é proteção básica e o consumo é contido, não quando se busca ampla autonomia para vários aparelhos."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O Nobreak Intelbras XNB 600VA 220V é um candidato típico para quem quer proteção básica sem exagerar na capacidade. A página oficial consultada da Intelbras confirma 600 VA / 300 W, 220 V, quatro tomadas, bateria de chumbo-ácido selada de 12 V 7 Ah e proteções contra sobretensão, subtensão, descarga e sobrecarga da bateria, além de sobrecarga na saída. Isso o coloca como opção de entrada para computadores, áudio e vídeo em ambientes residenciais ou comerciais.\n\nA ficha também informa que o tempo de autonomia varia conforme o consumo dos equipamentos e o estado da bateria, então não existe promessa fixa de duração. Esse ponto é importante porque muitos compradores olham apenas a potência aparente e ignoram a carga real. Para um guia de melhores nobreaks, o critério certo aqui é entender se o seu conjunto é leve o bastante para caber em 300 W com margem segura.\n\nSe o uso for um PC simples, um roteador ou um pequeno conjunto de eletrônicos, esse modelo pode atender bem como solução econômica. Mas ele não deve ser escolhido para cargas mais exigentes nem para equipamentos fora do perfil indicado pela ficha. Em resumo, é uma compra coerente quando a prioridade é proteção básica e o consumo é contido, não quando se busca ampla autonomia para vários aparelhos.",
+   "heading": "Nobreak Intelbras XNB 600VA 220V - 4822005",
+   "productId": "nobreak-intelbras-xnb-600va-220v-4822005-awin-17729-7a07cde6bc24"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O Nobreak Intelbras ATTIV SENO 1000 VA BI é a opção mais interessante quando a necessidade envolve fonte PFC ativo e onda senoidal. A página oficial da Intelbras informa 1000 VA / 500 W, entrada bivolt automática, saída 120 V, oito tomadas, duas baterias de 12 V 7 Ah, 9 níveis de proteção, religamento automático, função True RMS, filtro de linha integrado e estabilizador interno. A própria Intelbras descreve o produto como ideal para eletrônicos com fonte PFC ativo."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Isso faz diferença na escolha porque nem todo nobreak interativo serve igual para todo tipo de fonte. O fabricante menciona também compatibilidade com computadores workstation e de alto desempenho, além de design que permite uso vertical ou horizontal. Para quem precisa de um equipamento mais técnico, essa combinação de onda senoidal e oito tomadas amplia a utilidade sem exigir partir para uma classe ainda maior."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Há, porém, uma limitação clara: a saída é 120 V, então a compatibilidade com a instalação e com os aparelhos precisa ser conferida. Além disso, o próprio fabricante alerta sobre usos que não são recomendados, como equipamentos com motor, impressoras a laser e alguns cenários de PFC. Então, apesar de ser uma boa referência em seu segmento, ele só é uma boa compra quando o perfil de carga realmente combina com suas especificações."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O Nobreak Intelbras ATTIV SENO 1000 VA BI é a opção mais interessante quando a necessidade envolve fonte PFC ativo e onda senoidal. A página oficial da Intelbras informa 1000 VA / 500 W, entrada bivolt automática, saída 120 V, oito tomadas, duas baterias de 12 V 7 Ah, 9 níveis de proteção, religamento automático, função True RMS, filtro de linha integrado e estabilizador interno. A própria Intelbras descreve o produto como ideal para eletrônicos com fonte PFC ativo.\n\nIsso faz diferença na escolha porque nem todo nobreak interativo serve igual para todo tipo de fonte. O fabricante menciona também compatibilidade com computadores workstation e de alto desempenho, além de design que permite uso vertical ou horizontal. Para quem precisa de um equipamento mais técnico, essa combinação de onda senoidal e oito tomadas amplia a utilidade sem exigir partir para uma classe ainda maior.\n\nHá, porém, uma limitação clara: a saída é 120 V, então a compatibilidade com a instalação e com os aparelhos precisa ser conferida. Além disso, o próprio fabricante alerta sobre usos que não são recomendados, como equipamentos com motor, impressoras a laser e alguns cenários de PFC. Então, apesar de ser uma boa referência em seu segmento, ele só é uma boa compra quando o perfil de carga realmente combina com suas especificações.",
+   "heading": "Nobreak senoidal attiv seno 1000va bivolt intelbras",
+   "productId": "catalog-cb6bd179993bcbad7ef6e7ca339762b4"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "O Nobreak Intelbras XNB 720VA 220V aparece novamente nesta seleção porque o cadastro traz uma segunda entrada para o mesmo modelo com outro código e outra condição de garantia. A página oficial consultada da Intelbras confirma 720 VA, código 4822001 e 220 V, com quatro tomadas, uma bateria de 12 V 7 Ah, função DC Start e carregamento automático. O conteúdo também informa uso para equipamentos de segurança e informática com autonomia média estimada conforme a carga."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "O ponto que merece atenção é que o cadastro recebido para esta versão traz garantia de 3 meses, enquanto a página oficial consultada exibe condições de garantia diferentes no site do fabricante. Essa divergência precisa ser conferida no anúncio do seller e no documento de compra. Em guias de compra, esse tipo de diferença não deve ser escondida, porque muda a segurança da decisão."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Como escolha de uso, ele segue fazendo sentido para uma aplicação mais simples e econômica, desde que a tensão 220 V seja compatível com a rede do comprador. Se a intenção for ligar poucos equipamentos e controlar o orçamento, esse modelo continua coerente. Mas, antes de fechar, vale checar se você precisa mesmo dessa versão específica ou se outra faixa de potência da linha atende melhor ao seu consumo real."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "O Nobreak Intelbras XNB 720VA 220V aparece novamente nesta seleção porque o cadastro traz uma segunda entrada para o mesmo modelo com outro código e outra condição de garantia. A página oficial consultada da Intelbras confirma 720 VA, código 4822001 e 220 V, com quatro tomadas, uma bateria de 12 V 7 Ah, função DC Start e carregamento automático. O conteúdo também informa uso para equipamentos de segurança e informática com autonomia média estimada conforme a carga.\n\nO ponto que merece atenção é que o cadastro recebido para esta versão traz garantia de 3 meses, enquanto a página oficial consultada exibe condições de garantia diferentes no site do fabricante. Essa divergência precisa ser conferida no anúncio do seller e no documento de compra. Em guias de compra, esse tipo de diferença não deve ser escondida, porque muda a segurança da decisão.\n\nComo escolha de uso, ele segue fazendo sentido para uma aplicação mais simples e econômica, desde que a tensão 220 V seja compatível com a rede do comprador. Se a intenção for ligar poucos equipamentos e controlar o orçamento, esse modelo continua coerente. Mas, antes de fechar, vale checar se você precisa mesmo dessa versão específica ou se outra faixa de potência da linha atende melhor ao seu consumo real.",
+   "heading": "Nobreak Intelbras XNB 720VA 220V - 4822001",
+   "productId": "nobreak-intelbras-xnb-720va-220v-4822001-awin-17729-f39d6723ec97"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "Nobreak senoidal é sempre necessário? Não sempre. Para eletrônicos simples, alguns modelos interativos resolvem bem. Mas, quando o equipamento tem fonte PFC ativo ou a carga é mais sensível, a Intelbras destaca o ATTIV SENO como opção adequada. Isso não significa que todo caso precise de senoidal pura; significa que você precisa conferir a compatibilidade do seu aparelho."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Quantos VA eu devo escolher? Não existe um número único. O ideal é considerar o consumo real dos aparelhos e a autonomia que você espera. Um modelo de 600 VA pode atender um conjunto leve, enquanto 1200 VA ou mais faz mais sentido quando há mais equipamentos ou maior demanda. Só que autonomia não cresce de forma linear com VA, porque bateria, consumo e eficiência entram na conta."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Vale comprar o modelo mais barato? Só se ele atender ao uso com margem de segurança. Um nobreak “barato” que não segura a carga correta ou não oferece a conexão necessária sai caro depois. Por isso, confira tensão, potência útil, número de tomadas, tipo de onda, garantia e restrições de uso. Também verifique se o fabricante informa limitações com impressoras a laser, motores ou fontes específicas."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "Nobreak senoidal é sempre necessário? Não sempre. Para eletrônicos simples, alguns modelos interativos resolvem bem. Mas, quando o equipamento tem fonte PFC ativo ou a carga é mais sensível, a Intelbras destaca o ATTIV SENO como opção adequada. Isso não significa que todo caso precise de senoidal pura; significa que você precisa conferir a compatibilidade do seu aparelho.\n\nQuantos VA eu devo escolher? Não existe um número único. O ideal é considerar o consumo real dos aparelhos e a autonomia que você espera. Um modelo de 600 VA pode atender um conjunto leve, enquanto 1200 VA ou mais faz mais sentido quando há mais equipamentos ou maior demanda. Só que autonomia não cresce de forma linear com VA, porque bateria, consumo e eficiência entram na conta.\n\nVale comprar o modelo mais barato? Só se ele atender ao uso com margem de segurança. Um nobreak “barato” que não segura a carga correta ou não oferece a conexão necessária sai caro depois. Por isso, confira tensão, potência útil, número de tomadas, tipo de onda, garantia e restrições de uso. Também verifique se o fabricante informa limitações com impressoras a laser, motores ou fontes específicas.",
+   "heading": "Perguntas frequentes sobre nobreak bom e barato"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "Entre os modelos consultados, o XNB 720VA aparece como opção de entrada para cargas menores, com quatro tomadas e proteção para sobrecarga, curto-circuito, variações de tensão e bateria. A página oficial da Intelbras para o código 4822001 informa 720 VA, 220 V, uma bateria de 12 V 7 Ah e autonomia aproximada de 1 hora para segurança ou 25 minutos para informática, mas há divergência com o catálogo recebido, que descreve o item como bivolt. Isso precisa ser conferido antes da compra."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Na faixa intermediária, os XNB 1200, 1440 e 1800 VA fazem mais sentido quando a ideia é ligar mais equipamentos ou ampliar a folga de potência. O catálogo da Intelbras mostra que a linha XNB 1200/1440/1800 oferece versões de 120 V ou 220 V, com diferenças de bateria e de capacidade entre os modelos. Como os dados enviados não trazem a ficha completa de cada código, o mais seguro é validar a versão exata na página oficial do anúncio antes de concluir a compra."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Para quem precisa de onda senoidal e compatibilidade com fontes PFC ativo, o ATTIV SENO 1000 VA BI se destaca como alternativa mais técnica. A página oficial da Intelbras informa 1000 VA / 500 W, entrada bivolt automática, saída 120 V, 8 tomadas, 2 baterias de 12 V 7 Ah e 9 níveis de proteção. Já o SMS Power Sinus 3200 VA tem proposta bem mais robusta, com onda senoidal pura, 10 tomadas, monitoramento por USB e RS-232, função True RMS e recursos de gerenciamento. Esse tipo de equipamento faz mais sentido para cargas maiores e cenários mais exigentes, mas não é uma compra “barata”; é uma escolha para necessidade específica."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "Entre os modelos consultados, o XNB 720VA aparece como opção de entrada para cargas menores, com quatro tomadas e proteção para sobrecarga, curto-circuito, variações de tensão e bateria. A página oficial da Intelbras para o código 4822001 informa 720 VA, 220 V, uma bateria de 12 V 7 Ah e autonomia aproximada de 1 hora para segurança ou 25 minutos para informática, mas há divergência com o catálogo recebido, que descreve o item como bivolt. Isso precisa ser conferido antes da compra.\n\nNa faixa intermediária, os XNB 1200, 1440 e 1800 VA fazem mais sentido quando a ideia é ligar mais equipamentos ou ampliar a folga de potência. O catálogo da Intelbras mostra que a linha XNB 1200/1440/1800 oferece versões de 120 V ou 220 V, com diferenças de bateria e de capacidade entre os modelos. Como os dados enviados não trazem a ficha completa de cada código, o mais seguro é validar a versão exata na página oficial do anúncio antes de concluir a compra.\n\nPara quem precisa de onda senoidal e compatibilidade com fontes PFC ativo, o ATTIV SENO 1000 VA BI se destaca como alternativa mais técnica. A página oficial da Intelbras informa 1000 VA / 500 W, entrada bivolt automática, saída 120 V, 8 tomadas, 2 baterias de 12 V 7 Ah e 9 níveis de proteção. Já o SMS Power Sinus 3200 VA tem proposta bem mais robusta, com onda senoidal pura, 10 tomadas, monitoramento por USB e RS-232, função True RMS e recursos de gerenciamento. Esse tipo de equipamento faz mais sentido para cargas maiores e cenários mais exigentes, mas não é uma compra “barata”; é uma escolha para necessidade específica.",
+   "heading": "Análise dos modelos: quando cada faixa faz sentido"
+  },
+  {
+   "blocks": [
+    {
+     "data": {
+      "text": "Para comprar bem, o melhor caminho é alinhar três coisas: carga real, tensão correta e nível de exigência do equipamento. Se o uso for básico, como roteador, computador e periféricos leves, um modelo de entrada pode bastar. Se houver fonte PFC ativo, mais aparelhos ou maior sensibilidade, vale subir de categoria e escolher um nobreak com recursos compatíveis."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "No comparativo desta pauta, os modelos da Intelbras atendem perfis mais simples e intermediários, enquanto os modelos senoidais ganham relevância quando a carga pede mais compatibilidade. Mas nem todo dado recebido no catálogo pôde ser confirmado em fonte oficial para cada código exato, então a compra deve respeitar a versão descrita na página do fabricante. Em resumo: o nobreak bom e barato é o que entrega o necessário, sem pagar por potência, autonomia ou recursos que você não vai usar."
+     },
+     "type": "paragraph"
+    },
+    {
+     "data": {
+      "text": "Se ainda houver dúvida, a checagem final deve ser esta: qual a tensão da sua rede, qual o consumo somado dos aparelhos, quantas tomadas você precisa e se a onda senoidal é realmente obrigatória no seu caso. Essa resposta costuma resolver mais do que escolher apenas pelo maior VA."
+     },
+     "type": "paragraph"
+    }
+   ],
+   "body": "Para comprar bem, o melhor caminho é alinhar três coisas: carga real, tensão correta e nível de exigência do equipamento. Se o uso for básico, como roteador, computador e periféricos leves, um modelo de entrada pode bastar. Se houver fonte PFC ativo, mais aparelhos ou maior sensibilidade, vale subir de categoria e escolher um nobreak com recursos compatíveis.\n\nNo comparativo desta pauta, os modelos da Intelbras atendem perfis mais simples e intermediários, enquanto os modelos senoidais ganham relevância quando a carga pede mais compatibilidade. Mas nem todo dado recebido no catálogo pôde ser confirmado em fonte oficial para cada código exato, então a compra deve respeitar a versão descrita na página do fabricante. Em resumo: o nobreak bom e barato é o que entrega o necessário, sem pagar por potência, autonomia ou recursos que você não vai usar.\n\nSe ainda houver dúvida, a checagem final deve ser esta: qual a tensão da sua rede, qual o consumo somado dos aparelhos, quantas tomadas você precisa e se a onda senoidal é realmente obrigatória no seu caso. Essa resposta costuma resolver mais do que escolher apenas pelo maior VA.",
+   "heading": "Conclusão: como decidir sem exagerar no gasto"
+  }
+ ],
+ "slug": "melhores-nobreaks-o-que-comparar-antes-de-comprar-sem-pagar-por-excesso",
+ "sources": [
+  {
+   "label": "Intelbras — Nobreak XNB 720Va 220V (código 4822001)",
+   "url": "https://www.apploja.intelbras.com.br/nobreak-xnb-720-220v/p"
+  },
+  {
+   "label": "Intelbras — Nobreak XNB 1200Va 120V",
+   "url": "https://apploja.intelbras.com.br/nobreak-xnb-1200-120v/p"
+  },
+  {
+   "label": "Intelbras — Nobreak XNB NEO 1200VA-120V",
+   "url": "https://apploja.intelbras.com.br/nobreak-xnb-neo-1200va-120v/p"
+  },
+  {
+   "label": "Intelbras — Nobreak Attiv Seno 1000VA Bivolt",
+   "url": "https://apploja.intelbras.com.br/nobreak-attiv-seno-1000va-bivolt-preto/p"
+  },
+  {
+   "label": "Intelbras — Consumo dos Nobreaks (PDF)",
+   "url": "https://suporte.intelbras.com.br/images/0/0b/Consumo_dos_nobreaks.pdf"
+  },
+  {
+   "label": "Intelbras — Catálogo de nobreaks (PDF)",
+   "url": "https://ebook.intelbras.com.br/catalogo-intelbras/PDF.pdf"
+  },
+  {
+   "label": "SMS — Power Sinus Plotter/Laboratorial 3200 VA",
+   "url": "https://www.sms.com.br/produtos/detalhe/nobreaks-ups-1/line-interactive-senoidal/power-sinus-plotter-laboratorial-3200-va/"
+  },
+  {
+   "label": "SMS — Catálogo Power Sinus NG",
+   "url": "https://www.sms.com.br/suporte/downloads/catalogo"
+  }
+ ],
+ "status": "published",
+ "title": "Melhores nobreaks: o que comparar antes de comprar sem pagar por excesso",
+ "updatedAt": "2026-10-29T01:02:02.637Z"
+}
