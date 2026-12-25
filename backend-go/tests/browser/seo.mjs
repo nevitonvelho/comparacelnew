@@ -1,10 +1,11 @@
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
 const origin = new URL(process.env.TEST_ADMIN_URL);
 assert.equal(origin.protocol, 'http:');
 assert.equal(origin.hostname, '127.0.0.1');
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--renderer-process-limit=2'] });
+const browser = await chromium.launch({ executablePath: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable'].find(existsSync), headless: true, args: ['--renderer-process-limit=2'] });
 try {
   const context = await browser.newContext();
   let providerTarget;

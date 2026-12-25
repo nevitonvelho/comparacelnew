@@ -4,10 +4,10 @@ import ts from 'typescript';
 const url=code=>`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 const compile=source=>ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const model=url(compile(await readFile(resolve(import.meta.dirname,'../../lib/admin-model.ts'),'utf8')));
-let code=compile(await readFile(resolve(import.meta.dirname,'../../app/api/admin/categories/route.ts'),'utf8'));
+let code=compile(await readFile(resolve(import.meta.dirname,'../../server/api/admin/categories/route.ts'),'utf8'));
 const replacements={
- 'next/server':url('export const NextResponse={json:value=>value};'),
- 'next/cache':url('export const revalidatePath=()=>{};'),
+ '@/lib/http':url('export const ServerRequest=Request;export const ServerResponse={json:value=>value};'),
+ '@/lib/server-cache':url('export const revalidatePath=()=>{};'),
  '@/lib/server-catalog':url('export const invalidateServerCatalog=()=>{};'),
  '@/lib/admin-model':model,
  '@/lib/firebase/admin':url('export const getAdminDatabase=()=>globalThis.categoryFixture.db;'),

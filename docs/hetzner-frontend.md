@@ -292,3 +292,21 @@ API, frontend e worker publicados em `20261030-awin-identity`, nesta ordem de de
 O endpoint privado Laravel compara a identidade em leitura e é consultado nas sugestões e antes de gravar novas associações de feed. Modelo comercial separado de MPN; conflitos de variante e atributos críticos ausentes impedem correspondência exata. Nenhum vínculo existente ou produto foi modificado. Amostra KaBuM de 20 anúncios em leitura: 4 com candidato exato, 8 para revisão, 8 sem candidato, zero gravações.
 
 Home com metadados comerciais; sitemap com paginação das categorias. Em produção, 15 verificações HTTP/HTML e Chrome com/sem JavaScript aprovados; sitemap com 8.884 URLs, incluindo 307 páginas adicionais de categoria, sem duplicatas ou aliases `/pagina/1`. Serviços ativos, zero reinícios automáticos e timers existentes ativos. Evidências em `reports/seo-2026-10-30/`; detalhes e retorno em `docs/awin-identity-2026-10-30.md`. Pacotes e estado privado de retorno no servidor em `/root/comparacel-awin-release-20261030/`.
+
+## Publicação do painel, API Go e integrações
+
+`deploy/hetzner/publish-go.sh api|integracoes|tudo` compila, testa e monta as imagens
+sem publicar. Com `--publicar`, exige a árvore sem alterações pendentes, envia as imagens
+e executa `activate-go.sh` no servidor, que:
+
+- recusa a troca com menos de 3 GB livres, sem alterar nada;
+- guarda `release.env.bak-<tag>` e muda só `GO_API_IMAGE` e/ou `GO_INTEGRATIONS_IMAGE`;
+- confere `/readyz` e a saúde das integrações e, em falha, restaura as imagens anteriores.
+
+Migrations não são executadas: aplicá-las antes, com backup do banco. Os testes usam o
+PostgreSQL e o Redis locais (`backend-go/README.md`) e o banco `comparacel_go_test`.
+A chave SSH precisa estar no agente (`ssh-add ~/.ssh/hetzner_comparacel`).
+
+Até 24/12/2026 a imagem das integrações em produção era uma base anterior ao Astro,
+corrigida arquivo a arquivo, e não correspondia à `main`. A primeira publicação por este
+script leva todas as diferenças acumuladas de uma vez.
