@@ -53,7 +53,7 @@ test('Price route uses the API first and keeps the page as a guarded fallback', 
     'mercado-browser-price': 'export const fetchMercadoBrowserPrice=()=>{};', 'mercado-price-cache': 'export const readMercadoPriceCache=()=>{},writeMercadoPriceCache=()=>{};',
     http: 'export const ServerResponse={json:(body,init)=>({body,status:init?.status??200})};',
     'admin-api': 'export const adminHeaders={},requireAdministrator=async()=>({uid:"u"}),readAdminJson=async()=>({offerId:"o"}),adminFailure=error=>({error});',
-    'firebase/admin': `const s=globalThis.amazonRoute;const ref=path=>({path,get:async()=>({data:()=>path.startsWith("products/")?{offers:[{id:"o",storeId:"amazon",external_id:s.externalId,url:s.url,priceCents:100}]}:path.startsWith("stores/")?{name:"Amazon"}:path.startsWith("adminPriceSourceStatus/")?{blockedUntil:s.blocked?Date.now()+60000:0}:{}}),set:async()=>{s.guarded=true}});
+    'firebase/admin': `const s=globalThis.amazonRoute;const ref=path=>({path,get:async()=>({data:()=>path.startsWith("products/")?{offers:[{id:"o",storeId:"amazon",external_id:s.externalId,url:s.url,priceCents:100}]}:path.startsWith("stores/")?{name:s.store??"Amazon"}:path.startsWith("adminPriceSourceStatus/")?{blockedUntil:s.blocked?Date.now()+60000:0}:{}}),set:async()=>{s.guarded=true}});
       export const getAdminDatabase=()=>({doc:ref,runTransaction:fn=>fn({get:async r=>r.get(),set(){},update(){}})});`,
     'admin-import-amazon': 'export const fetchAmazonProduct=async()=>{const s=globalThis.amazonRoute;s.pages++;return {price:s.page,attempts:1}};',
     'amazon-buying-options': 'export const fetchAmazonBuyingOptions=async()=>{const s=globalThis.amazonRoute;s.looked++;if(s.options==null)throw new Error("x");return {price:s.options,none:false}};',
@@ -64,7 +64,8 @@ test('Price route uses the API first and keeps the page as a guarded fallback', 
   };
   const modelUrl = url(compile(await readFile('lib/admin-import-model.ts', 'utf8')).replace('"./admin-model"', JSON.stringify(adminUrl)));
   const guardUrl = url(compile(await readFile('lib/admin-price-guard.ts', 'utf8')));
-  const source = compile(await readFile('server/api/admin/products/[id]/price/route.ts', 'utf8')).replace(/"@\/lib\/([^"]+)"/g, (_, name) => JSON.stringify({ 'admin-model': adminUrl, 'admin-import-model': modelUrl, 'admin-price-guard': guardUrl }[name] ?? url(stub[name])));
+  const shopeeUrl = url(compile(await readFile('lib/shopee-affiliate.ts', 'utf8')).replace('"./admin-model"', JSON.stringify(adminUrl)));
+  const source = compile(await readFile('server/api/admin/products/[id]/price/route.ts', 'utf8')).replace(/"@\/lib\/([^"]+)"/g, (_, name) => JSON.stringify({ 'admin-model': adminUrl, 'admin-import-model': modelUrl, 'admin-price-guard': guardUrl, 'shopee-affiliate': shopeeUrl }[name] ?? url(stub[name])));
   const { POST } = await import(url(source));
   const run = async change => { Object.assign(state, { configured: true, blocked: false, externalId: '', url: `https://www.amazon.com.br/dp/${ASIN}?tag=loja-20`, api: () => ({ price: 90, reason: '' }), page: 80, pages: 0, looked: 0, options: null, asins: [], saved: [] }, change); return POST({}, { params: Promise.resolve({ id: 'p' }) }); };
   const none = () => ({ price: null, reason: 'sem estoque confirmado' });
@@ -77,6 +78,15 @@ test('Price route uses the API first and keeps the page as a guarded fallback', 
   assert.match((await run({ api: none, options: 70 })).body.message, /opções de compra/); assert.deepEqual([state.saved, state.pages], [[70], 0]);
   await run({ configured: false }); assert.deepEqual([state.asins, state.saved], [[], [80]]);
   for (const change of [{ api: none }, { configured: false }]) { const result = await run({ ...change, blocked: true }); assert.equal(result.body.blocked, true); assert.deepEqual([state.saved, state.pages], [[], 0]); }
+  // Shopee uses its own API, without the page guard, and keeps the price when nothing is confirmed.
+  const original = globalThis.fetch;
+  Object.assign(process.env, { SHOPEE_AFFILIATE_APP_ID: '1', SHOPEE_AFFILIATE_SECRET: 's' });
+  try {
+    const shopee = { store: 'Shopee', url: 'https://s.shopee.com.br/x', externalId: 'SHP10-20', blocked: true };
+    const reply = (min, max) => { globalThis.fetch = async () => Response.json({ data: { o0: { nodes: [{ itemId: 20, shopId: 10, priceMin: min, priceMax: max }] } } }); };
+    reply('1.2', '1.2'); assert.match((await run(shopee)).body.message, /API da Shopee/); assert.deepEqual([state.saved, state.pages, state.asins], [[1.2], 0, []]);
+    reply('1.2', '3'); assert.equal((await run(shopee)).body.skipped, true); assert.deepEqual(state.saved, []);
+  } finally { globalThis.fetch = original; delete process.env.SHOPEE_AFFILIATE_APP_ID; delete process.env.SHOPEE_AFFILIATE_SECRET; }
   delete globalThis.amazonRoute;
 });
 

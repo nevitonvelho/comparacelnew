@@ -42,7 +42,7 @@ export default function Prices() {
   };
   const { queue, offset } = job.data, pending = queue.length - offset;
   return <>
-    <PageHead title="Preços para conferir" text="Priorize as ofertas há mais tempo sem conferência. A extensão faz a atualização completa das lojas; esta consulta atende Amazon e Mercado Livre e mantém o último preço se falhar." />
+    <PageHead title="Preços para conferir" text="Priorize as ofertas há mais tempo sem conferência. A extensão faz a atualização completa das lojas; esta consulta atende Amazon, Mercado Livre e Shopee e mantém o último preço se falhar." />
     {can('products.edit') && <Panel title="Atualizar preços" text="Confere uma oferta por vez, até 500 por fila, com esta aba aberta.">
       <div className="actions">
         <Button type="primary" disabled={job.running || !products.some(product => product.offers.length)} onClick={startFiltered}>Atualizar lista filtrada</Button>

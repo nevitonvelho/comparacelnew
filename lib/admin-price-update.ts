@@ -1,6 +1,6 @@
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import { AdminError } from "./admin-model";
-export async function saveRefreshedPrice(db:Firestore,actor:{uid:string;email?:string},id:string,offerId:string,expectedUrl:string,price:number|null, expectedCents:number|null,condition:"pix"|"standard"="standard",source:"admin-refresh"|"amazon-sync"="admin-refresh") {
+export async function saveRefreshedPrice(db:Firestore,actor:{uid:string;email?:string},id:string,offerId:string,expectedUrl:string,price:number|null, expectedCents:number|null,condition:"pix"|"standard"="standard",source:"admin-refresh"|"amazon-sync"|"shopee-sync"="admin-refresh") {
   if(price!==null && (!Number.isFinite(price)||price<=0))throw new AdminError("Preço inválido retornado pela fonte.",502);
   return db.runTransaction(async tx=>{
     const ref=db.doc(`products/${id}`);const snap=await tx.get(ref);

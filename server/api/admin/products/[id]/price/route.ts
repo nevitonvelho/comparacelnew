@@ -10,6 +10,7 @@ import { parseImportLine, type ImportEntry } from "@/lib/admin-import-model";
 import { fetchAmazonProduct } from "@/lib/admin-import-amazon";
 import { fetchAmazonBuyingOptions } from "@/lib/amazon-buying-options";
 import { amazonApiConfigured, fetchAmazonApiPrice, keepAmazonPixPrice } from "@/lib/amazon-creators";
+import { fetchShopeePrices, resolveShopeePrice, shopeeApiConfigured, shopeeItem } from "@/lib/shopee-affiliate";
 import { fetchMercadoApiProduct } from "@/lib/admin-import-mercado-api";
 import { getMercadoToken } from "@/lib/mercado-token";
 import { saveRefreshedPrice } from "@/lib/admin-price-update";
@@ -29,7 +30,17 @@ export async function POST(request:ServerRequest,{params}:{params:Promise<{id:st
     const store=(await db.doc(`stores/${offer.storeId ?? offer.store}`).get()).data();
     const name=String(store?.name ?? offer.storeName ?? "").toLowerCase();
     const source=name.includes("amazon")?"amazon":name.includes("mercado livre")?"mercadolivre":null;
-    if(!source)return ServerResponse.json({changed:false,skipped:true,message:"Atualização automática disponível para Amazon e Mercado Livre."},{headers:adminHeaders});
+    const shopee=name.includes("shopee")?shopeeItem(offer.external_id):null;
+    if(shopee && shopeeApiConfigured()) {
+      const answer=(await fetchShopeePrices([shopee]))[0];
+      if(answer.price===null)return ServerResponse.json({changed:false,skipped:true,message:`API da Shopee: ${answer.reason}. Último preço preservado.`},{headers:adminHeaders});
+      const current=resolveShopeePrice(answer.price,offer.priceCents ?? null);
+      const result=await saveRefreshedPrice(db,actor,id,input.offerId,offer.url,current.price,offer.priceCents ?? null,current.condition);
+      if(result.changed)invalidateServerCatalog();
+      revalidatePath(`/produto/${id}`);
+      return ServerResponse.json({...result,message:`${result.message} Fonte: API da Shopee.${current.condition==="pix"?" Preço no Pix.":" A API não informa o desconto no Pix."}`},{headers:adminHeaders});
+    }
+    if(!source)return ServerResponse.json({changed:false,skipped:true,message:"Atualização automática disponível para Amazon, Mercado Livre e Shopee."},{headers:adminHeaders});
     let external=String(offer.external_id ?? "");
     if(!external && offer.external_id === undefined && source==="mercadolivre") {
       const mappings=await db.collection("adminImportSources").where("productId","==",id).get();

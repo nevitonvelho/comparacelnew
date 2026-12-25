@@ -52,3 +52,15 @@ A resposta informa que o novo produto foi publicado e está disponível na vitri
 Testes da rota comprovam criação com oferta válida e `isActive=true`, resposta de publicação e preservação de uma ficha existente desativada. Testes de importação existentes, TypeScript e lint aprovados. Nenhum produto fictício foi criado no catálogo real e nenhum produto antigo pendente foi publicado em massa.
 
 Frontend publicado em `20261028-extension-public`, anterior `20261028-blog-citations` preservada. Pacote SHA256 `fdb612e1045885b0930d5d889d305727e106e3b9f0c6657350c7ca22a6b9cca3` conferido. Prévia privada e saúde de frontend/integrações aprovadas. API Laravel, serviço privado, banco e produtos existentes preservados. ZIP 1.13.4 incluído no download atual, com texto de publicação atualizado.
+
+## API oficial de afiliados — preços (24/12/2026)
+
+`lib/shopee-affiliate.ts` consulta `productOfferV2` com `SHOPEE_AFFILIATE_APP_ID` e `SHOPEE_AFFILIATE_SECRET`
+(somente no servidor). `lib/shopee-price-sync.ts` atualiza as ofertas `SHP<loja>-<item>` de produtos publicados
+e `services/admin-integrations/shopee-price-sync.cjs [--dry-run] [--limit=N]` é o comando agendado. O botão de
+atualizar preço do painel usa a mesma consulta.
+
+- A API não informa o desconto no Pix. Um preço guardado que seja exatamente o da API com 8%, 5% ou os dois
+  descontos é mantido como Pix; nos demais casos vale o preço normal da API.
+- Anúncio ausente, faixa de preço por variação ou salto acima do dobro/abaixo da metade: último preço mantido.
+- Nenhuma oferta é ocultada ou trocada automaticamente.
