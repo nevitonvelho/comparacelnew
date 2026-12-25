@@ -4,6 +4,7 @@ import {curateCatalogProduct} from "@/lib/catalog-curation";
 import {maintainExistingOffer,finalizeMaintenanceProduct,recordMaintenanceAddedOffer,validateMaintenanceRun} from "@/lib/catalog-maintenance";
 import {verifyExtensionOffer} from "@/lib/extension-offer-verification";
 import { amazonAffiliateUrl, currentAmazonPrice } from "@/lib/amazon-current-price";
+import { fetchShopeeAffiliateLink, shopeeItem } from "@/lib/shopee-affiliate";
 import { randomUUID } from "node:crypto";
 import { getDownloadURL } from "@/lib/laravel-storage";
 import { ServerRequest, ServerResponse } from "@/lib/http";
@@ -31,6 +32,14 @@ export async function GET(request:ServerRequest) {
     headers=extensionHeaders(request);await requireExtension(request);
     const db=getAdminDatabase();const params=request.urlInfo.searchParams;
     if(params.has("capabilities"))return ServerResponse.json({capabilities:{batchAffiliateRefresh:true,batchFields:true,batchMinIntervalMs:1000,amazonAffiliateTag:"comparacel06-20"}},{headers});
+    // Same official API that updates the prices; the credentials never leave the server.
+    if(params.has("shopeeAffiliate")) {
+      const pageUrl=params.get("shopeeAffiliate") ?? "";
+      if(pageUrl.length>4500)throw new AdminError("Página inválida.");
+      const item=shopeeItem(extensionProductIdentity(pageUrl,"shopee"));
+      if(!item)throw new AdminError("Anúncio da Shopee inválido.");
+      return ServerResponse.json({affiliateUrl:await fetchShopeeAffiliateLink(item)},{headers});
+    }
     if(params.has("maintenanceProduct")){
       const id=params.get("maintenanceProduct")||'';
       if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||id.length>400)throw new AdminError('Produto inválido.');

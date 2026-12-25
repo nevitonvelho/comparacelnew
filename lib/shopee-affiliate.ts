@@ -46,6 +46,18 @@ export async function fetchShopeePrices(items: ShopeeItem[]): Promise<ShopeePric
   return items.map((item, index) => readShopeePrice(data[`o${index}`], item));
 }
 
+/** The listing's own affiliate link, or null when the listing is not in the affiliate programme. */
+export async function fetchShopeeAffiliateLink(item: ShopeeItem): Promise<string | null> {
+  if (!/^\d{1,18}$/.test(item.shopId) || !/^\d{1,18}$/.test(item.itemId)) throw new AdminError("Anúncio da Shopee inválido.", 422);
+  const data = await shopeeRequest(`{o0:productOfferV2(itemId:${item.itemId},shopId:${item.shopId},limit:1){nodes{itemId shopId offerLink}}}`);
+  const nodes = object(data.o0).nodes;
+  const node = (Array.isArray(nodes) ? nodes.map(object) : []).find(entry => String(entry.itemId) === item.itemId && String(entry.shopId) === item.shopId);
+  try {
+    const url = new URL(String(node?.offerLink ?? ""));
+    return url.protocol === "https:" && url.hostname === "s.shopee.com.br" && !url.username && !url.password && !url.port && /^\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) ? url.href : null;
+  } catch { return null; }
+}
+
 async function shopeeRequest(query: string): Promise<Json> {
   if (!shopeeApiConfigured()) throw new AdminError("API da Shopee não configurada", 503);
   const appId = process.env.SHOPEE_AFFILIATE_APP_ID!, payload = JSON.stringify({ query }), timestamp = Math.floor(Date.now() / 1000);

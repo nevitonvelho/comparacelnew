@@ -7,7 +7,7 @@ const compile = source => ts.transpileModule(source, { compilerOptions: { module
 const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const admin = url(compile(await readFile('lib/admin-model.ts', 'utf8')));
 const apiUrl = url(compile(await readFile('lib/shopee-affiliate.ts', 'utf8')).replace('"./admin-model"', JSON.stringify(admin)));
-const { shopeeItem, readShopeePrice, resolveShopeePrice, fetchShopeePrices } = await import(apiUrl);
+const { shopeeItem, readShopeePrice, resolveShopeePrice, fetchShopeePrices, fetchShopeeAffiliateLink } = await import(apiUrl);
 const { AdminError } = await import(admin);
 const saves = globalThis.shopeeSaves = [];
 globalThis.shopeeSave = async (...args) => { if (args[2] === 'conflict') throw new AdminError('mudou', 409); saves.push(args); };
@@ -48,6 +48,18 @@ test('signs the exact body and treats a GraphQL refusal as an error, not as a mi
     assert.equal((await fetchShopeePrices([item]))[0].price, 50);
     globalThis.fetch = async () => Response.json({ errors: [{ message: 'segredo', extensions: { code: 10030 } }] });
     await assert.rejects(fetchShopeePrices([item]), error => error.status === 502 && /10030/.test(error.message) && !/segredo/.test(error.message));
+  } finally { globalThis.fetch = original; }
+});
+
+test('returns only the affiliate link of the same listing', async () => {
+  const original = globalThis.fetch;
+  const answer = nodes => { globalThis.fetch = async () => Response.json({ data: { o0: { nodes } } }); return fetchShopeeAffiliateLink(item); };
+  try {
+    assert.equal(await answer([{ itemId: 20, shopId: 10, offerLink: 'https://s.shopee.com.br/Abc123' }]), 'https://s.shopee.com.br/Abc123');
+    assert.equal(await answer([{ itemId: 21, shopId: 10, offerLink: 'https://s.shopee.com.br/Abc123' }]), null);
+    for (const offerLink of ['https://shopee.com.br/product/10/20', 'http://s.shopee.com.br/x', 'https://s.shopee.com.br.evil.test/x', 'https://s.shopee.com.br/', undefined]) assert.equal(await answer([{ itemId: 20, shopId: 10, offerLink }]), null);
+    assert.equal(await answer([]), null);
+    await assert.rejects(fetchShopeeAffiliateLink({ shopId: '10', itemId: '20){x' }), error => error.status === 422);
   } finally { globalThis.fetch = original; }
 });
 

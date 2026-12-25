@@ -166,8 +166,8 @@ export const siteOpenApi = {
     "/api/extension/import": {
       get: {
         tags: ["Extensão"], summary: "Consultas da extensão", security: [{ extensionKey: [] }],
-        description: "Comportamento definido pelo parâmetro presente (na ordem): `capabilities`, `maintenanceProduct`, `discovery`/`maintenance`, `queue`, `pageUrl`+`source`(+`name`), `q`. Sem parâmetros: lista categorias.",
-        parameters: [q("capabilities", "Recursos suportados"), q("maintenanceProduct", "ID do produto para manutenção"), q("discovery", "Produtos ativos para descoberta"), q("maintenance", "Todos os produtos para manutenção"), q("queue", "Fila de atualização de preços"), q("pageUrl", "URL do anúncio (até 4500)"), q("source", "Loja", { type: "string", enum: ["amazon", "mercadolivre", "shopee", "magalu"] }), q("name", "Nome do anúncio (até 300)"), q("q", "Busca de produtos (até 300)")],
+        description: "Comportamento definido pelo parâmetro presente (na ordem): `capabilities`, `shopeeAffiliate`, `maintenanceProduct`, `discovery`/`maintenance`, `queue`, `pageUrl`+`source`(+`name`), `q`. Sem parâmetros: lista categorias.",
+        parameters: [q("capabilities", "Recursos suportados"), q("shopeeAffiliate", "Página do anúncio da Shopee; devolve `affiliateUrl` da API oficial ou nulo"), q("maintenanceProduct", "ID do produto para manutenção"), q("discovery", "Produtos ativos para descoberta"), q("maintenance", "Todos os produtos para manutenção"), q("queue", "Fila de atualização de preços"), q("pageUrl", "URL do anúncio (até 4500)"), q("source", "Loja", { type: "string", enum: ["amazon", "mercadolivre", "shopee", "magalu"] }), q("name", "Nome do anúncio (até 300)"), q("q", "Busca de produtos (até 300)")],
         responses: { 200: json(), ...errors(400, 401, 403, 503) },
       },
       post: {

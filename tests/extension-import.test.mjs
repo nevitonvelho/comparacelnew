@@ -152,6 +152,7 @@ const routeDependencies={
   '@/lib/server-catalog': url('export const invalidateServerCatalog=()=>{globalThis.catalogInvalidations=(globalThis.catalogInvalidations||0)+1;};export const invalidateServerCatalogSoon=()=>{globalThis.deferredInvalidations=(globalThis.deferredInvalidations||0)+1;};export const getServerProducts=async()=>[];'),
   '@/lib/admin-store': productStubUrl,
   '@/lib/extension-products': extensionProductsUrl,
+  '@/lib/shopee-affiliate': url('export const shopeeItem=id=>{const m=/^SHP(\\d+)-(\\d+)$/.exec(id);return m&&{shopId:m[1],itemId:m[2]};};export const fetchShopeeAffiliateLink=async item=>globalThis.shopeeLink(item);'),
   '@/lib/amazon-current-price': url('export const amazonAffiliateUrl=asin=>"https://www.amazon.com.br/dp/"+asin+"?tag=comparacel06-20";export const currentAmazonPrice=async(asin,collected,stored)=>{if(globalThis.amazonNow)return globalThis.amazonNow(asin,collected,stored);if(collected===null)throw Object.assign(new Error("sem preço"),{status:409});return collected;};'),
   '@/lib/server-cache': url('export const revalidatePath=()=>{};'),
 };
@@ -631,4 +632,16 @@ test('extension API refuses a listing of another brand, even when the product wa
   const refused=await send('Micro-ondas 20L Branco MasterCook Midea 110V');
   assert.equal(refused.status,409);assert.match((await refused.json()).error,/marca: o produto é philco/);
   assert.equal(records.lavadora.offers.length,1);
+});
+
+test('extension gets the Shopee affiliate link from the official API for the collected listing',async()=>{
+ const ask=page=>extensionGet({urlInfo:new URL('https://comparacel.com.br/api/extension/import?'+new URLSearchParams({shopeeAffiliate:page}))});
+ const asked=[];globalThis.shopeeLink=async item=>{asked.push(item);return 'https://s.shopee.com.br/Abc';};
+ const found=await ask('https://shopee.com.br/Fone-i.10.20?sp_atk=1');
+ assert.equal(found.status,200);assert.deepEqual(await found.json(),{affiliateUrl:'https://s.shopee.com.br/Abc'});assert.deepEqual(asked,[{shopId:'10',itemId:'20'}]);
+ globalThis.shopeeLink=async()=>null;assert.deepEqual(await (await ask('https://shopee.com.br/product/10/20')).json(),{affiliateUrl:null});
+ globalThis.shopeeLink=async()=>{throw new Error('segredo');};
+ const failed=await ask('https://shopee.com.br/product/10/20');assert.equal(failed.status,503);assert.doesNotMatch(await failed.text(),/segredo/);
+ globalThis.shopeeLink=async()=>assert.fail('página inválida não consulta a API');
+ assert.notEqual((await ask('https://www.amazon.com.br/dp/B012345678')).status,200);
 });

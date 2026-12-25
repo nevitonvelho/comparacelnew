@@ -4,6 +4,8 @@ const storageKey = "priceBatch";
 // Amazon prices and links are updated by the site itself through the official API.
 const marketplaceNames = {mercadolivre:"Mercado Livre",shopee:"Shopee"};
 const allMarketplaces = Object.keys(marketplaceNames);
+// Shopee prices are also updated by the site; here it is opt-in, for Pix prices and listings with variations.
+const defaultMarketplaces = ["mercadolivre"];
 const marketplaceOrigins = {mercadolivre:["https://*.mercadolivre.com.br/*"],shopee:["https://shopee.com.br/*","https://www.shopee.com.br/*"]};
 function selectedMarketplaces() { return [...document.querySelectorAll('input[name="marketplace"]:checked')].map(input=>input.value); }
 function selectionMatchesQueue() { const selected=selectedMarketplaces();const loaded=state?.marketplaces || allMarketplaces;return selected.length===loaded.length && selected.every(source=>loaded.includes(source)); }
@@ -534,7 +536,7 @@ $("#skip").addEventListener("click", async () => {
   if (!config.site || !config.key) return;
   const saved = (await chrome.storage.local.get(storageKey))[storageKey];
   state = dropRetiredStores(saved?.site === config.site ? saved : null);
-  const selected=state?.marketplaces || config.batchMarketplaces?.filter(source=>allMarketplaces.includes(source)) || allMarketplaces;
+  const selected=state?.marketplaces || config.batchMarketplaces?.filter(source=>allMarketplaces.includes(source)) || defaultMarketplaces;
   for(const input of document.querySelectorAll('input[name="marketplace"]'))input.checked=selected.includes(input.value);
   const recovered = recoverTabFailures(state);
   if (recovered) await save();

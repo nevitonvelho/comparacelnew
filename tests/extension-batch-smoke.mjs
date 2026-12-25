@@ -116,6 +116,11 @@ try {
     batchTest.missing=false;batchTest.posts=[];
   });
   assert.equal(await page.locator('input[value="amazon"]').count(),0);
+  // Shopee prices come from the site: the store starts unchecked.
+  assert.deepEqual(await page.evaluate(()=>batchTest.data.priceBatch.marketplaces),['mercadolivre']);
+  await page.check('input[value="shopee"]');
+  await page.click('#load');
+  await page.waitForFunction(()=>batchTest.data.priceBatch.marketplaces.join(',')==='mercadolivre,shopee');
   await page.uncheck('input[value="shopee"]');
   assert.equal(await page.locator('#start').isDisabled(),true);
   assert.match(await page.locator('#marketplace-help').textContent(),/Seleção alterada/);

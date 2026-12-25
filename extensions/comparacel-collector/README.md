@@ -442,3 +442,11 @@ Telas refeitas com a marca de 2026-12 (Azul Profundo, Azul Vibrante, Verde Econo
 ## 1.18.0 — Amazon pela API oficial
 
 O site atualiza os preços da Amazon a cada seis horas pela API oficial, então a extensão deixou de fazer isso: a Amazon saiu de **Atualizar preços** (uma fila antiga continua sem ela) e a automação não abre mais páginas da Amazon para conferir preço. A exceção são produtos desativados, cuja compatibilidade ainda é conferida antes de voltar à vitrine. Ao cadastrar, o servidor busca o preço na API (depois nas opções de compra) e monta o link com a tag `comparacel06-20`; o preço lido na página só vale se a Amazon não responder. O SiteStripe não é mais usado. A busca de ofertas que faltam continua incluindo a Amazon.
+
+## 1.19.0 — Shopee pela API oficial
+
+O site atualiza os preços da Shopee a cada seis horas pela API oficial de afiliados, então a automação não abre mais anúncios da Shopee para conferir preço; como na Amazon, a exceção são produtos desativados. A busca de ofertas que faltam continua usando o portal de afiliados, com login.
+
+Ao coletar um anúncio da Shopee, o link de afiliado é buscado na API pelo servidor e preenchido no campo (`?shopeeAffiliate=<página>`). Anúncio já vinculado mantém o link salvo; **Obter link de afiliado da Shopee** busca de novo. Se a API não responder ou não tiver o anúncio, cole o link como antes. O site precisa de `SHOPEE_AFFILIATE_APP_ID` e `SHOPEE_AFFILIATE_SECRET`.
+
+Em **Atualizar preços**, a Shopee vem desmarcada. Marque-a para conferir o que a API não informa: preço no Pix e anúncios com preço por variação.

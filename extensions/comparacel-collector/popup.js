@@ -126,7 +126,7 @@ collect.addEventListener("click", async () => {
     if(apiPriced() && captureWarning){captured.price=null;captureWarning="";}
     showCapture();
     document.querySelector("#affiliate").value="";document.querySelector("#edit").hidden=true;
-    document.querySelector("#preview").hidden = false;status.textContent = apiPriced()?"Escolha a categoria e importe. O preço e o link da Amazon são preenchidos pelo site.":"Cole o link de afiliado, escolha a categoria e importe.";
+    document.querySelector("#preview").hidden = false;status.textContent = apiPriced()?"Escolha a categoria e importe. O preço e o link da Amazon são preenchidos pelo site.":captured.source==="shopee" && captured.price!==null?"Confira o link de afiliado, escolha a categoria e importe.":"Cole o link de afiliado, escolha a categoria e importe.";
     matchedProduct=null;products.clear();renderProducts();
     document.querySelector("#search").value="";
     restoredDraft=false;pendingCategory=undefined;manualCategory="";detectedCategory=null;confirmedCategory="";publishTouched=false;document.querySelector("#category").value="";renderActions();persistDraft();
@@ -359,12 +359,34 @@ async function identifyProduct() {
   document.querySelector("#search-controls").open=false;
   document.querySelector("#match-status").textContent=matchedProduct?`Já cadastrado: ${matchedProduct.name}. Escolha o que deseja atualizar.`:suggested?`Sugestão para conferir: ${suggested.name}. Nenhuma sugestão foi selecionada automaticamente. Mantenha Importar como produto novo e escolha a categoria, ou selecione uma ficha somente se for o mesmo modelo.`:"Nenhum produto equivalente encontrado automaticamente. Você pode importar um novo produto ou abrir a busca abaixo.";
   persistDraft();
+  // An already linked listing keeps its saved affiliate link.
+  if(snapshot.source==="shopee" && snapshot.price!==null && !savedAffiliateForSource(matchedProduct))void fillShopeeAffiliate();
   // Only an exact linked announcement with explicit out-of-stock text is disabled
   // automatically; a price that has not loaded yet is no evidence.
   if(snapshot.price===null && !apiPriced() && matchedProduct && snapshot===captured && version===lookupVersion) {
     if(explicitUnavailable)await saveProduct("unavailable");
     else status.textContent="Preço não encontrado na página. Se ela ainda estava carregando, clique em Coletar página aberta de novo; se o produto estiver mesmo indisponível, use Marcar oferta como indisponível.";
   }
+}
+// The site asks the official Shopee API; without an answer the link is pasted by hand as before.
+async function fillShopeeAffiliate(replace=false) {
+  const snapshot=captured,field=document.querySelector("#affiliate"),help=document.querySelector("#shopee-help");
+  const typed=field.value;
+  if(snapshot?.source!=="shopee" || (typed.trim() && !replace))return;
+  help.textContent="Buscando o link de afiliado na Shopee…";
+  let message;
+  try {
+    if(!connected)throw new Error("Conecte a extensão primeiro.");
+    const data=await api("GET",undefined,`?${new URLSearchParams({shopeeAffiliate:snapshot.pageUrl})}`);
+    if(snapshot!==captured)return;
+    if(data.affiliateUrl===undefined)throw new Error("O site conectado ainda não busca o link da Shopee.");
+    if(data.affiliateUrl===null)throw new Error("A Shopee não oferece link de afiliado para este anúncio pela API.");
+    if(!/^https:\/\/s\.shopee\.com\.br\/[A-Za-z0-9_-]+\/?$/.test(data.affiliateUrl))throw new Error("A Shopee devolveu um link inesperado.");
+    // Never overwrite what was typed while waiting.
+    if(field.value!==typed)message="Mantido o link que você digitou.";
+    else {field.value=data.affiliateUrl;message="Link de afiliado obtido pela API da Shopee.";}
+  }catch(error){if(snapshot!==captured)return;message=`${error.message} Cole o link de afiliado.`;}
+  help.textContent=message;persistDraft();
 }
 async function searchProducts() {
   if(saving)return;
@@ -439,6 +461,10 @@ function showCapture() {
   document.querySelector("#affiliate-field").hidden=apiPriced();
   document.querySelector("#amazon-help").hidden=!apiPriced();
   for(const id of ["get-affiliate","affiliate-help"])document.querySelector(`#${id}`).hidden=captured?.source!=="mercadolivre";
+  const shopee=captured?.source==="shopee";
+  document.querySelector("#shopee-help").hidden=!shopee;document.querySelector("#shopee-help").textContent="";
+  if(shopee)document.querySelector("#get-affiliate").hidden=false;
+  document.querySelector("#get-affiliate").textContent=`Obter link de afiliado ${shopee?"da Shopee":"do Mercado Livre"}`;
     document.querySelector("#name").textContent = captured.name;
     document.querySelector("#price").textContent = apiPriced()?"Preço confirmado pela Amazon ao salvar":(captured.price===null?"Preço não disponível":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(captured.price)) + (captured.condition === "pix" ? " no Pix" : "");
     document.querySelector("#specs-status").textContent=captured.specs.length?`${captured.specs.length} características coletadas para a ficha técnica.`:"Nenhuma característica encontrada. Abra a seção de características do anúncio e clique em coletar novamente antes de importar.";
@@ -467,6 +493,11 @@ document.querySelector("#batch").addEventListener("click",()=>{ window.location.
 // Obtain the portal-generated URL only after an explicit click, then let the user save the offer.
 document.querySelector("#get-affiliate").addEventListener("click",async(event)=>{
   const button=event.currentTarget;
+  if(captured?.source==="shopee") {
+    button.disabled=true;
+    try {await fillShopeeAffiliate(true);} finally {button.disabled=false;}
+    return;
+  }
   button.disabled=true;collect.disabled=true;
   try {
     if(captured?.source!=="mercadolivre")throw new Error("Colete primeiro o produto do Mercado Livre nesta página.");

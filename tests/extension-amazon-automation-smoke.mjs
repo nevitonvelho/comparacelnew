@@ -11,7 +11,7 @@ try{
   const timer=setTimeout.bind(window),realNow=Date.now.bind(Date);let offset=0;Date.now=()=>realNow()+offset;window.setTimeout=(fn,ms,...args)=>{if(!(ms<=5000))return timer(fn,ms,...args);offset+=Number(ms)||0;return timer(fn,1,...args);};
   const data=JSON.parse(localStorage.getItem('marketplace-test-state')||'null')||{site:'http://localhost:3000',key:'ccx_'+'a'.repeat(64)},tabs=new Map();let nextId=0;
   const title='Samsung Galaxy S25 256GB Preto';
-  const products=[{id:'active-galaxy',name:title,category:'celulares',isActive:true,offers:[{id:'kabum',storeId:'kabum',url:'https://www.kabum.com.br/produto/123',price:300,available:true},{id:'wrong-amazon',storeId:'amazon',externalId:'B111111111',url:'https://www.amazon.com.br/dp/B111111111?tag=comparacel06-20',price:300,available:true},{id:'good-ml',storeId:'mercado-livre',externalId:'item-MLB12345678',url:'https://meli.la/existing',price:300,available:true}]},{id:'inactive-galaxy',name:title,category:'celulares',isActive:false,offers:[{id:'sold-amazon',storeId:'amazon',externalId:'B222222222',url:'https://www.amazon.com.br/dp/B222222222?tag=comparacel06-20',price:300,available:false}]}];
+  const products=[{id:'active-galaxy',name:title,category:'celulares',isActive:true,offers:[{id:'kabum',storeId:'kabum',url:'https://www.kabum.com.br/produto/123',price:300,available:true},{id:'good-shopee',storeId:'shopee',externalId:'SHP10-20',url:'https://s.shopee.com.br/abc',price:300,available:true},{id:'wrong-amazon',storeId:'amazon',externalId:'B111111111',url:'https://www.amazon.com.br/dp/B111111111?tag=comparacel06-20',price:300,available:true},{id:'good-ml',storeId:'mercado-livre',externalId:'item-MLB12345678',url:'https://meli.la/existing',price:300,available:true}]},{id:'inactive-galaxy',name:title,category:'celulares',isActive:false,offers:[{id:'sold-amazon',storeId:'amazon',externalId:'B222222222',url:'https://www.amazon.com.br/dp/B222222222?tag=comparacel06-20',price:300,available:false}]}];
   globalThis.maintenanceTest={data,tabs,products,events:[],writes:[],checks:{}};
   globalThis.chrome={power:{requestKeepAwake:()=>{},releaseKeepAwake:()=>{}},storage:{onChanged:{addListener:()=>{}},local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,structuredClone(data[k])])),set:async values=>{Object.assign(data,structuredClone(values));localStorage.setItem('marketplace-test-state',JSON.stringify(data));}}},permissions:{request:async()=>true},runtime:{getURL:name=>'http://localhost:3000/'+name},tabs:{getCurrent:async()=>({id:999}),create:async options=>{const tab={id:++nextId,url:options.url,status:'complete'};tabs.set(tab.id,tab);return tab;},get:async id=>tabs.get(id),remove:async id=>tabs.delete(id),reload:async()=>{},update:async(id,value)=>Object.assign(tabs.get(id),value)},scripting:{executeScript:async options=>{
    if(options.files)return [];
@@ -63,8 +63,15 @@ try{
  assert.equal(all.batch.maintenanceResults['active-galaxy'].pendingOffers,0);
  assert.equal(all.products[1].isActive,true);
  for(const write of all.writes.filter(write=>write.mode==='offer'&&write.capture.source==='amazon'))assert.equal(new URL(write.affiliateUrl).searchParams.get('tag'),'comparacel06-20');
+ // Shopee follows the same rule: the site updates its prices, only disabled products are checked.
+ assert(!audits.some(audit=>audit.endsWith('shopee')),audits.join());
+ assert.equal(all.products[0].offers.find(offer=>offer.id==='good-shopee').price,300);
+ assert.deepEqual(await page.evaluate(()=>[true,false].map(isActive=>auditableLink({marketplace:'shopee'},{isActive}))),[false,true]);
+ await page.selectOption('#queue-scope','prices');await page.selectOption('#marketplace-scope','shopee');await page.waitForFunction(()=>!running&&state.marketplaceSelection==='shopee');
+ assert.equal(await page.inputValue('#queue-scope'),'missing');
+ assert.equal(await page.locator('#queue-scope option[value="prices"]').evaluate(option=>option.disabled),true);
  // "Preços" makes no sense for Amazon alone.
  await page.selectOption('#marketplace-scope','amazon');await page.waitForFunction(()=>!running&&state.marketplaceSelection==='amazon');
  assert.equal(await page.locator('#queue-scope option[value="prices"]').evaluate(option=>option.disabled),true);
- assert.deepEqual(errors,[]);console.log('Amazon automation passed: active prices untouched, disabled products checked, tagged links.');
+ assert.deepEqual(errors,[]);console.log('Amazon and Shopee automation passed: active prices untouched, disabled products checked, tagged links.');
 }finally{await browser.close();}

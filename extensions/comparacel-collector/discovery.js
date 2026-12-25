@@ -8,9 +8,10 @@ function selectedMarketplace(){return $('#marketplace-scope')?.value||'all';}
 function priceOnlyMarketplace(){return selectedMarketplace()==='kabum';}
 function maintenanceMode(){return ['maintenance','prices'].includes(queueScope());}
 function selectedLink(link){return selectedMarketplace()==='all'||marketplaces.includes(link.marketplace);}
-// The site updates Amazon prices through the official API. Amazon pages are opened only to confirm
+// The site updates Amazon and Shopee prices through their official APIs. Their pages are opened only to confirm
 // the compatibility of a disabled product before publishing it again.
-function auditableLink(link,product){return selectedLink(link)&&(link.marketplace!=='amazon'||product?.isActive===false);}
+function auditableLink(link,product){return selectedLink(link)&&(!sitePriced(link.marketplace)||product?.isActive===false);}
+function sitePriced(marketplace){return ['amazon','shopee'].includes(marketplace);}
 function queueKey(scope=queueScope(),selection=selectedMarketplace()){return `${selection}:${scope}`;}
 function missingStoresFor(product){return queueScope()==='prices'||priceOnlyMarketplace()?[]:core.missingAffiliateStores(product,marketplaces);}
 function executionStores(){return selectedMarketplace()==='all'?'modo geral':marketplaces.map(storeName).join(', ');}
@@ -20,9 +21,9 @@ function setMarketplace(selection){
  if(!['all','amazon','mercado-livre','shopee','kabum'].includes(selection))selection='all';
  state.marketplaceSelection=selection;marketplaces=selection==='all'?['mercado-livre','amazon']:[selection];
  $('#marketplace-scope').value=selection;
- for(const option of $('#queue-scope').options)option.disabled=priceOnlyMarketplace()?option.value!=='prices':selection==='amazon'&&option.value==='prices';
+ for(const option of $('#queue-scope').options)option.disabled=priceOnlyMarketplace()?option.value!=='prices':sitePriced(selection)&&option.value==='prices';
  if(priceOnlyMarketplace())$('#queue-scope').value='prices';
- else if(selection==='amazon'&&$('#queue-scope').value==='prices')$('#queue-scope').value='missing';
+ else if(sitePriced(selection)&&$('#queue-scope').value==='prices')$('#queue-scope').value='missing';
 }
 function selectedOrigins(){
  if(selectedMarketplace()==='all')return origins;
@@ -383,7 +384,7 @@ async function search(stores=marketplaces) {
  for(const marketplace of stores.filter(store=>marketplaces.includes(store))) {
   if(paused)break;
   if(state.searched.includes(marketplace))continue;
-    message(`Buscando ${item.product_name} na ${marketplace==='amazon'?'Amazon':'Mercado Livre'}…`);
+    message(`Buscando ${item.product_name} na ${storeName(marketplace)}…`);
   try{
   const url=core.searchUrl(item,marketplace);
   let id=await open(url,true,true);await waitTab(id);

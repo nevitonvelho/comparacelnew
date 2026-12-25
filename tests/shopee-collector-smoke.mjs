@@ -39,22 +39,35 @@ try {
  await page.setContent('<h1>Produto</h1><div id="captcha"></div>');
  assert.match(await page.evaluate(()=>{try{globalThis.collectProduct();return '';}catch(error){return error.message;}}),/verificação/);
  const popup=await browser.newPage();
+ popup.on('pageerror',error=>console.error('popup:',error.message));popup.setDefaultTimeout(10000);
  const html=(await readFile('extensions/comparacel-collector/popup.html','utf8')).replace('<script src="popup.js"></script>','').replace('<link rel="stylesheet" href="popup.css">','');
  await popup.setContent(html);
  await popup.evaluate(capture=>{
-  globalThis.chrome={storage:{local:{get:async()=>({site:'https://comparacel.com.br',key:'ccx_'+'a'.repeat(64)}),set:async()=>{}}},tabs:{query:async()=>[{id:1,url:capture.pageUrl}]},scripting:{executeScript:async()=>[{result:{data:capture}}]}};
+  globalThis.chrome={runtime:{},storage:{onChanged:{addListener:()=>{}},local:{get:async()=>({site:'https://comparacel.com.br',key:'ccx_'+'a'.repeat(64)}),set:async()=>{}}},tabs:{query:async()=>[{id:1,url:capture.pageUrl}]},scripting:{executeScript:async()=>[{result:{data:capture}}]}};
   const product={id:'mondial',name:capture.name,category:'liquidificadores',offers:[{id:'a',storeId:'amazon',url:'https://amzn.to/first',price:150}],editPath:'/admin?produto=mondial'};
-  globalThis.sent=[];
+  globalThis.sent=[];globalThis.link={affiliateUrl:'https://s.shopee.com.br/api-link'};
   globalThis.fetch=async(input,options)=>{
    const url=new URL(input);let body;
    if(options.method==='POST') {const request=JSON.parse(options.body);globalThis.sent.push(request);product.offers.push({id:'s',storeId:'shopee',externalId:'SHP528144318-58253377016',url:request.affiliateUrl,price:capture.price});body={product,message:'Oferta salva.',warnings:[]};}
+   else if(url.searchParams.has('shopeeAffiliate')){(globalThis.asked||=[]).push(url.searchParams.get('shopeeAffiliate'));body=globalThis.link;}
    else if(url.searchParams.has('pageUrl'))body={product:null,suggestions:[product]};
    else body={categories:[{id:'liquidificadores',name:'Liquidificadores'}]};
    return new Response(JSON.stringify(body));
   };
  },captured);
  await popup.addScriptTag({content:await readFile('extensions/comparacel-collector/popup.js','utf8')});
- await popup.waitForFunction(()=>document.querySelector('#product').value==='mondial');
+ // The official API fills the link; suggestions still need an explicit choice.
+ await popup.waitForFunction(()=>document.querySelector('#affiliate').value==='https://s.shopee.com.br/api-link');
+ assert.match(await popup.locator('#shopee-help').textContent(),/obtido pela API/);
+ assert.deepEqual(await popup.evaluate(()=>globalThis.asked),[captured.pageUrl]);
+ assert.equal(await popup.locator('#get-affiliate').textContent(),'Obter link de afiliado da Shopee');
+ // Every failure leaves the typed link alone and asks for a manual one.
+ for(const [answer,expected] of [[{affiliateUrl:null},/não oferece link/],[{categories:[]},/ainda não busca/],[{affiliateUrl:'https://evil.test/x'},/inesperado/]]){
+  await popup.evaluate(value=>{globalThis.link=value;},answer);await popup.locator('#affiliate').fill('https://s.shopee.com.br/typed');await popup.locator('#get-affiliate').click();
+  await popup.waitForFunction(()=>/Cole o link/.test(document.querySelector('#shopee-help').textContent)&&!document.querySelector('#get-affiliate').disabled);
+  assert.match(await popup.locator('#shopee-help').textContent(),expected);assert.equal(await popup.locator('#affiliate').inputValue(),'https://s.shopee.com.br/typed');
+ }
+ await popup.locator('.product-card[data-value="mondial"]').click();
  await popup.locator('#affiliate').fill('https://s.shopee.com.br/my-affiliate');await popup.locator('#save-offer').click();
  await popup.waitForFunction(()=>document.querySelector('#status').textContent.includes('Oferta salva.'));
  const request=await popup.evaluate(()=>globalThis.sent[0]);assert.equal(request.capture.source,'shopee');assert.equal(request.productId,'mondial');assert.equal(request.mode,'offer');assert.equal(request.affiliateUrl,'https://s.shopee.com.br/my-affiliate');
