@@ -256,7 +256,7 @@ export const siteOpenApi = {
     "/api/admin/categories": {
       post: {
         tags: ["Admin · Categorias e cadastros"], summary: "Cria categoria ou ordena a home", description: `${perm("categories.manage")}. Com \`name\`: cria. Sem \`name\`: salva ordem/visibilidade e \`homeLimit\`.`, ...admin("categories.manage"),
-        requestBody: body({ oneOf: [obj({ name: str(undefined, { maxLength: 120 }), slug: { ...slug, maxLength: 140 } }, ["name"]), obj({ homeLimit: int(undefined, { minimum: 0, maximum: 100 }), categories: arr(obj({ id: str(), showOnHome: bool(), order: int(undefined, { minimum: 0, maximum: 999 }), representativeProductId: str() }, ["id", "showOnHome", "order"]), { maxItems: 100 }) }, ["homeLimit", "categories"])] }),
+        requestBody: body({ oneOf: [obj({ name: str(undefined, { maxLength: 120 }), slug: { ...slug, maxLength: 140 } }, ["name"]), obj({ homeLimit: int(undefined, { minimum: 0, maximum: 100 }), categories: arr(obj({ id: str(), showOnHome: bool(), order: int(undefined, { minimum: 0, maximum: 999 }), representativeProductId: str(), seoTitle: str(undefined, { maxLength: 70 }), seoDescription: str(undefined, { maxLength: 160 }) }, ["id", "showOnHome", "order"]), { maxItems: 100 }) }, ["homeLimit", "categories"])] }),
         responses: { 200: json(obj({ saved: bool() })), ...errors(400, 401, 403, 409, 503) },
       },
     },

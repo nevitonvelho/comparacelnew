@@ -39,6 +39,7 @@ type categoryEntry struct {
 	visible        bool
 	order          any
 	representative *string
+	seo            map[string]any
 }
 
 // SaveCategories ports the existing categories mutation. Its query and product
@@ -86,6 +87,21 @@ func (s *Service) SaveCategories(ctx context.Context, value any, actor Actor) er
 				entry.representative = &v
 			}
 			entries = append(entries, entry)
+		}
+		for i, value := range raw {
+			item := value.(map[string]any)
+			entries[i].seo = map[string]any{}
+			for field, limit := range map[string]int{"seoTitle": 70, "seoDescription": 160} {
+				value, exists := item[field]
+				if !exists {
+					continue
+				}
+				v, ok := value.(string)
+				if v = trim(v); !ok || len(utf16.Encode([]rune(v))) > limit {
+					return fail("O título SEO vai até 70 caracteres e a descrição até 160.")
+				}
+				entries[i].seo[field] = v
+			}
 		}
 	}
 	audit, e := s.id()
@@ -146,6 +162,9 @@ func (s *Service) SaveCategories(ctx context.Context, value any, actor Actor) er
 				patch := map[string]any{"showOnHome": entry.visible, "homeOrder": entry.order}
 				if entry.representative != nil {
 					patch["representativeProductId"] = *entry.representative
+				}
+				for field, value := range entry.seo {
+					patch[field] = value
 				}
 				writes = append(writes, documents.Write{Path: refs[entry.id].Path, Operation: "update", Data: patch})
 			}

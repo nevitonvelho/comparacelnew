@@ -308,6 +308,10 @@ func (s *Service) saveOnce(ctx context.Context, p Product, creating bool, actor 
 	}
 	date := now.Format("2006-01-02T15:04:05.000Z")
 	patch := map[string]any{"name": p.Name, "slug": p.ID, "description": p.Description, "brandId": p.BrandID, "brand": coalesce(rows[1].Data["legacyId"], p.BrandID), "brandName": str(rows[1].Data["name"]), "categorySlug": p.Category, "category": coalesce(categories.Documents[0].Data["legacyId"], categoryID(categories.Documents[0].Path)), "isActive": active, "is_active": active, "imageUrl": image, "overallScore": p.Score, "overall_score": jsString(p.Score), "meta_title": p.MetaTitle, "meta_description": p.MetaDescription, "specs": specs, "offers": offers, "highlights": highlights, "bestPriceCents": bestValue, "label": label, "adminRevision": num(jsNumber(p.Revision) + 1), "updated_at": date, "updatedAt": stamp(now)}
+	// The site uses a title only after a person changes it: old generated ones stay out.
+	if p.MetaTitle != str(old["meta_title"]) {
+		patch["meta_title_active"] = p.MetaTitle != ""
+	}
 	if creating {
 		patch["created_at"] = date
 	}

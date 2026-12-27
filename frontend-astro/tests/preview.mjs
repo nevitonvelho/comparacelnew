@@ -18,6 +18,7 @@ export async function startPreview({ production = false, authenticated = false, 
   products[0].specs.push({key:'ram',slug:'memoria-ram',name:'Memória RAM',group:'Memória',order:2,display:'8 GB de RAM',number:8,higherIsBetter:true},{key:'storage',slug:'armazenamento',name:'Armazenamento',group:'Memória',order:3,display:'128 GB',number:128,higherIsBetter:true},{key:'cor',slug:'cor',name:'Cor',group:'Design',order:4,display:'Azul',number:null,higherIsBetter:null});
   products[0].offers=['Amazon','Mercado Livre','Shopee'].map((store,index)=>({id:'offer-'+index,store,url:['https://www.amazon.com.br/dp/B000000000','https://produto.mercadolivre.com.br/MLB-1','https://shopee.com.br/product/1/1'][index],price:100+index*12,available:true,priceCondition:index===0?'pix':'standard'}));
   products[2].offers=[{...products[2].offers[0],priceFrom:true},{...products[2].offers[0],id:'exact',store:'Shopee',url:'https://shopee.com.br/product/1/2',price:140}];
+  products[3].searchTitle='Celular Modelo 03: ficha técnica, preço e onde comprar hoje';
   products[0].seoLinks=[{path:'/produto/phone-1',label:'Notebook VAIO FE16 AMD Ryzen 5-5625U com 16 GB de memória, SSD de 512 GB, tela Full HD de 16 polegadas e teclado numérico'}];
   products[1].name='Celular Modelo 01 com nome comercial muito comprido, 256 GB, 12 GB de RAM e câmera tripla';
   const histories={'phone-0':Array.from({length:8},(_,index)=>({date:new Date(Date.now()-(16-index*2)*86400000).toISOString(),price:[120,140,110,100,110,120,115,125][index],storeId:'offer-0'}))};

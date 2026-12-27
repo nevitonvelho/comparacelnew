@@ -102,13 +102,20 @@ try {
   const order = page.getByLabel('Ordem de Categoria do navegador');
   await order.fill('7');
   await page.locator('[name=homeLimit]').fill('1');
+  const categoryRow = page.locator('[data-category="categoria-navegador"]');
+  await categoryRow.locator('.ant-table-row-expand-icon').click();
+  await page.locator('[name="seoTitle-categoria-navegador"]').fill('Categoria do navegador: compare preços');
+  await page.locator('[name="seoDescription-categoria-navegador"]').fill('Descrição para o Google.');
   const categoriesSaved = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/servicos/categories'));
-  await page.getByRole('button', { name: 'Salvar categorias da home' }).click();
+  await page.getByRole('button', { name: 'Salvar categorias' }).click();
   assert.equal((await categoriesSaved).status(), 200);
   await notice(page, 'Categorias e home atualizadas.');
   await page.reload();
   assert.equal(await page.locator('[name=homeLimit]').inputValue(), '1');
   assert.equal(await order.inputValue(), '7');
+  await categoryRow.locator('.ant-table-row-expand-icon').click();
+  assert.equal(await page.locator('[name="seoTitle-categoria-navegador"]').inputValue(), 'Categoria do navegador: compare preços');
+  assert.equal(await page.locator('[name="seoDescription-categoria-navegador"]').inputValue(), 'Descrição para o Google.');
 
   // Every screen opens from the menu and by address, without script errors or sideways scrolling.
   for (const width of [1366, 360]) {

@@ -28,6 +28,17 @@ export function productSearchTitle(product: Product): string {
   const title = [conciseTitle(identity, 52 - (suffix ? suffix.length + 1 : 0)), suffix].filter(Boolean).join(' ');
   return title.length < 30 ? conciseTitle(`${title}: preços e ofertas`) : title;
 }
+/** A title written by a person is kept whole; the site name goes in only when it fits. */
+export function authoredTitle(value: string) {
+  const title = value.replace(/\s*\|\s*Comparacel$/i, '').replace(/\s+/g, ' ').trim();
+  return title.length + siteName.length + 3 <= 70 ? `${title} | ${siteName}` : title;
+}
+/** Null when there is none or another product uses the same one, so titles never repeat. */
+export function authoredProductTitle(product: Product, products: Product[]): string | null {
+  const key = (item: Product) => item.searchTitle?.trim().toLocaleLowerCase('pt-BR');
+  if (!key(product) || products.some(item => item.id !== product.id && key(item) === key(product))) return null;
+  return authoredTitle(product.searchTitle!);
+}
 export function pageMetadata(title: string, description: string, path: string, image?: string | null, imageAlt?: string) {
   title = conciseTitle(title);
   const images = [{ url: image || absoluteUrl("/brand/comparacel-social-2026-12.png"), alt: image ? imageAlt || title : siteName }];

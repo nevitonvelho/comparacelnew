@@ -150,7 +150,7 @@ export default function ProductEditor({ page }: { page: PageData }) {
             <Specs specs={product.specs} onChange={specs => update({ specs })} /></> },
           { key: 'pontos', label: 'Prós e contras', children: <Highlights items={product.highlights} onChange={highlights => update({ highlights })} /> },
           { key: 'seo', label: 'SEO', children: <div className="stack">
-            <Field label="Título SEO" hint="Vazio: o site usa o nome do produto."><Input name="metaTitle" showCount maxLength={70} {...text('metaTitle')} /></Field>
+            <Field label="Título SEO" hint="O site passa a usar este título quando você o altera aqui. Vazio ou repetido em outro produto: usa o nome do produto."><Input name="metaTitle" showCount maxLength={70} {...text('metaTitle')} /></Field>
             <Field label="Descrição SEO"><Input.TextArea name="metaDescription" showCount rows={3} maxLength={160} {...text('metaDescription')} /></Field>
             <div className="google" aria-label="Prévia no Google"><small>comparacel.com.br › produto</small><strong>{product.metaTitle || product.name || 'Título da página'}</strong><p>{product.metaDescription || product.description.slice(0, 155) || 'A descrição aparece aqui.'}</p></div>
           </div> },

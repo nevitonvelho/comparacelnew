@@ -5,7 +5,7 @@ export type Boot = {
   base: string; site: string; management: string; uid: string; name: string; email: string;
   role: string; permissions: string[]; nav: { id: string; title: string }[]; page: PageData;
 };
-export type Ref = { id: string; slug?: string; name?: string; showOnHome?: boolean; homeOrder?: number; representativeProductId?: string };
+export type Ref = { id: string; slug?: string; name?: string; showOnHome?: boolean; homeOrder?: number; representativeProductId?: string; seoTitle?: string; seoDescription?: string };
 export type PageData = {
   view: string; module: string; title: string; slug?: string; productId?: string; status?: string; canSave?: boolean;
   references?: Ref[]; brands?: Ref[]; categories?: Ref[]; homeLimit?: number; stats?: any; products?: any; reviews?: any; editor?: any;

@@ -7,7 +7,7 @@ const model = `data:text/javascript;base64,${Buffer.from(compile(await readFile(
 const identity = `data:text/javascript;base64,${Buffer.from(compile(await readFile(new URL('../lib/product-identity.ts', import.meta.url), 'utf8'))).toString('base64')}`;
 const offerModule = `data:text/javascript;base64,${Buffer.from(compile(await readFile(new URL('../lib/product-offers.ts', import.meta.url), 'utf8'))).toString('base64')}`;
 const source = compile(await readFile(new URL('../lib/seo.ts', import.meta.url), 'utf8')).replace('"./product-model"', JSON.stringify(model)).replace('"./product-identity"', JSON.stringify(identity)).replace('"./product-offers"', JSON.stringify(offerModule));
-const { productSchema, serializeJsonLd, pageMetadata, absoluteUrl, productModifiedAt, productSearchTitle, conciseTitle, uniqueProductSearchTitle, comparisonMetadata, productDescription } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { productSchema, serializeJsonLd, pageMetadata, absoluteUrl, productModifiedAt, productSearchTitle, conciseTitle, uniqueProductSearchTitle, authoredTitle, authoredProductTitle, comparisonMetadata, productDescription } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const product = { id: 'teste', name: 'Produto teste', brand: 'Marca', category: 'celulares', imageUrl: null, offers: [] };
 test('structured offers only use available offers with known positive prices and never fake ratings', () => {
   assert.equal(productSchema(product).offers, undefined);
@@ -109,4 +109,13 @@ test('unavailable products retain an honest description and no invented offers',
  const p={...product,metaDescription:'Preço antigo promocional'};
  assert(productDescription(p).includes('Sem ofertas disponíveis'));
  assert.equal(productSchema(p).offers,undefined);
+});
+
+test('a title written in the panel is used whole and never repeated',()=>{
+ const a={...product,id:'a',searchTitle:'Moto G23 128 GB: preço, câmera e bateria em detalhes'},b={...product,id:'b'};
+ assert.equal(authoredProductTitle(a,[a,b]),'Moto G23 128 GB: preço, câmera e bateria em detalhes | Comparacel');
+ assert.equal(authoredProductTitle(b,[a,b]),null);
+ assert.equal(authoredProductTitle(a,[a,{...b,searchTitle:a.searchTitle.toUpperCase()}]),null);
+ assert.equal(authoredTitle('Moto G23 | Comparacel'),'Moto G23 | Comparacel');
+ const long='x'.repeat(70);assert.equal(authoredTitle(long),long);
 });

@@ -33,7 +33,7 @@ func TestCategoryMutationsMatchTypeScriptRoute(t *testing.T) {
 	for _, limit := range []any{nil, true, "1", json.Number("-1"), json.Number("0"), json.Number("1.5"), json.Number("100"), json.Number("101")} {
 		add(map[string]any{"homeLimit": limit, "categories": []any{entry()}}, docs)
 	}
-	for field, values := range map[string][]any{"id": {nil, "missing", json.Number("1")}, "showOnHome": {nil, "true", false}, "order": {nil, "1", json.Number("-1"), json.Number("1.5"), json.Number("999"), json.Number("1000")}, "representativeProductId": {nil, true, "", "missing", "bad_id", strings.Repeat("a", 401)}} {
+	for field, values := range map[string][]any{"id": {nil, "missing", json.Number("1")}, "showOnHome": {nil, "true", false}, "order": {nil, "1", json.Number("-1"), json.Number("1.5"), json.Number("999"), json.Number("1000")}, "representativeProductId": {nil, true, "", "missing", "bad_id", strings.Repeat("a", 401)}, "seoTitle": {nil, true, "", " Celulares: compare preços ", strings.Repeat("ç", 70), strings.Repeat("a", 71)}, "seoDescription": {nil, "", "Compare celulares.", strings.Repeat("a", 161)}} {
 		for _, value := range values {
 			m := entry()
 			m[field] = value
