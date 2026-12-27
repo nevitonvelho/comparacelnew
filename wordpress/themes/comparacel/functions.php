@@ -25,6 +25,10 @@ add_action('wp_enqueue_scripts', function () {
 	wp_enqueue_style('comparacel-theme', $theme, ['comparacel-site'], $v2);
 	// The site's own measurement: it also confirms the click before the store opens.
 	wp_enqueue_script('comparacel-analytics', $script, [], $v3, ['in_footer' => true, 'strategy' => 'defer']);
+	if (is_singular('post')) {
+		[$guide, $v4] = $file('theme.js');
+		wp_enqueue_script('comparacel-guide', $guide, [], $v4, ['in_footer' => true, 'strategy' => 'defer']);
+	}
 	if (is_singular() && comments_open() && get_option('thread_comments')) wp_enqueue_script('comment-reply');
 });
 
@@ -66,10 +70,25 @@ function comparacel_crumbs(array $items): void {
 	echo '</ol></nav>';
 }
 
-function comparacel_post_card(bool $large = false): void {
-	$category = get_the_category()[0] ?? null; ?>
-	<article class="post<?php echo $large ? ' is-large' : ''; ?>"><a class="post-cover" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php the_post_thumbnail($large ? 'comparacel-capa' : 'comparacel-cartao', ['alt' => '', 'loading' => $large ? 'eager' : 'lazy'] + ($large ? ['fetchpriority' => 'high'] : [])); ?></a>
-	<div><p class="post-meta"><?php echo $category ? esc_html($category->name) . ' · ' : ''; ?><time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('d/m/Y')); ?></time></p><h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3><p><?php echo esc_html(get_the_excerpt()); ?></p></div></article>
+/** "26 dez 2026": short enough for a card, no doubt between day and month. */
+function comparacel_date(string $which = 'date'): string {
+	$time = $which === 'modified' ? get_post_datetime(null, 'modified') : get_post_datetime();
+	return $time ? '<time datetime="' . esc_attr($time->format('c')) . '">' . esc_html(wp_date('j M Y', $time->getTimestamp())) . '</time>' : '';
+}
+
+function comparacel_minutes(): int {
+	return max(1, (int) round(count(preg_split('/\s+/u', trim(wp_strip_all_tags(strip_shortcodes(get_the_content()))), -1, PREG_SPLIT_NO_EMPTY)) / 200));
+}
+
+/** $kind: "" for the grid, "is-lead" for the newest guide, "is-side" for the short list beside it. */
+function comparacel_post_card(string $kind = '', string $tag = 'h3'): void {
+	$category = get_the_category()[0] ?? null;
+	$lead = $kind === 'is-lead'; ?>
+	<article class="b-card <?php echo esc_attr($kind); ?>"><a class="b-cover" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php the_post_thumbnail($lead ? 'comparacel-capa' : 'comparacel-cartao', ['alt' => '', 'loading' => $lead ? 'eager' : 'lazy', 'sizes' => $lead ? '(min-width:1000px) 760px, 100vw' : ($kind ? '160px' : '(min-width:1000px) 400px, (min-width:640px) 50vw, 100vw')] + ($lead ? ['fetchpriority' => 'high'] : [])); ?></a>
+	<div class="b-text"><?php if ($category) echo '<p class="b-cat">' . esc_html($category->name) . '</p>'; ?>
+	<<?php echo tag_escape($tag); ?> class="b-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></<?php echo tag_escape($tag); ?>>
+	<?php if ($kind !== 'is-side') echo '<p class="b-sum">' . esc_html(get_the_excerpt()) . '</p>'; ?>
+	<p class="b-meta"><?php echo comparacel_date(); // phpcs:ignore -- escaped inside ?><span><?php echo comparacel_minutes(); ?> min de leitura</span></p></div></article>
 <?php }
 add_filter('excerpt_length', fn() => 28);
 add_filter('excerpt_more', fn() => '…');

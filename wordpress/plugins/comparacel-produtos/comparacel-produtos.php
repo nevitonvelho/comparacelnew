@@ -97,7 +97,7 @@ function comparacel_tiles(array $products): string {
 	foreach ($products as $product) {
 		$html .= '<a href="' . esc_url(comparacel_path($product['path'])) . '">';
 		if (!empty($product['imageUrl'])) $html .= '<img src="' . esc_url($product['imageUrl']) . '" alt="" width="140" height="120" loading="lazy" decoding="async">';
-		$html .= '<strong>' . esc_html($product['shortName']) . '</strong><b>' . esc_html(!empty($product['offer']) ? comparacel_money($product['offer']['price']) : 'Sem oferta agora') . '</b></a>';
+		$html .= '<strong>' . esc_html($product['shortName']) . '</strong><b' . (empty($product['offer']) ? ' class="is-off"' : '') . '>' . esc_html(!empty($product['offer']) ? comparacel_money($product['offer']['price']) : 'Sem oferta agora') . '</b></a>';
 	}
 	$html .= '</div>';
 	if (!empty($products[0]['comparePath'])) $html .= '<a class="cc-button" href="' . esc_url(comparacel_path($products[0]['comparePath'])) . '">Comparar os dois</a>';
