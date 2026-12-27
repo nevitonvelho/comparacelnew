@@ -2,7 +2,8 @@
 
 - `themes/comparacel`: tema com o visual do site. `assets/` e `footer.php` são gerados por `node scripts/build-wordpress.mjs https://comparacel.com.br/sobre`; rode de novo quando o CSS ou o rodapé do site mudar.
 - `plugins/comparacel-produtos`: bloco "Produtos do Comparacel" (cartão, grade ou tabela). Preço e ficha vêm de `/api/blog/products` e são guardados por 15 minutos; sem resposta, o artigo continua no ar e preços com mais de um dia são omitidos. `blog.php` cuida dos endereços e da segurança.
-- `configurar.sh`: configurações do WordPress e do Yoast, iguais aqui e em produção.
+- `configurar.sh`: configurações do WordPress, do Yoast e do plugin Web Stories (logo e cores da marca), iguais aqui e em produção.
+- Web Stories: criadas em **Stories** no WordPress, com lista em `/blog/web-stories` (`archive-web-story.php`). As feitas antes no painel continuam em `/stories`.
 - `importar.php`: traz os artigos do blog anterior. Entrada gerada por `scripts/export-blog-wordpress.mjs`.
 - `nginx-blog.conf`: regras de `/blog` incluídas no site.
 

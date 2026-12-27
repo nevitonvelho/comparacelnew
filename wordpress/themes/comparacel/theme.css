@@ -36,6 +36,9 @@ button,input,textarea{font:inherit}
 @media(min-width:640px){.b-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.is-side .b-cover{flex-basis:160px}}
 @media(min-width:900px){.b-top{grid-template-columns:minmax(0,1fr) 340px;gap:40px}}
 @media(min-width:1000px){.b-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.b-front{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}.b-side{grid-template-rows:repeat(3,minmax(0,1fr))}.is-lead .b-cover{flex:1;aspect-ratio:16/8.6}.is-lead .b-text{flex:none;padding:26px 30px 28px}.is-side .b-title{font-size:17.5px}}
+.b-stories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.b-story{position:relative;display:flex;aspect-ratio:3/4;border-radius:var(--r);overflow:hidden;background:var(--profundo)}.b-story img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.b-story h2{position:relative;align-self:flex-end;width:100%;padding:64px 16px 16px;background:linear-gradient(transparent,rgba(15,27,45,.9) 60%);color:#fff;font-size:17px;line-height:1.3}.b-story a::after{content:'';position:absolute;inset:0}.b-story:hover a{text-decoration:underline;text-underline-offset:4px}.b-story:focus-within{outline:3px solid var(--ceu);outline-offset:2px}
+@media(min-width:640px){.b-stories{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}@media(min-width:1000px){.b-stories{grid-template-columns:repeat(4,minmax(0,1fr))}.b-story h2{padding-inline:20px;font-size:19px}}
 @media(prefers-reduced-motion:no-preference){.b-cover img{transition:transform .35s ease-out}.b-card:hover .b-cover img{transform:scale(1.03)}}
 
 /* One guide */

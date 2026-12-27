@@ -80,6 +80,19 @@ function comparacel_minutes(): int {
 	return max(1, (int) round(count(preg_split('/\s+/u', trim(wp_strip_all_tags(strip_shortcodes(get_the_content()))), -1, PREG_SPLIT_NO_EMPTY)) / 200));
 }
 
+function comparacel_tabs(): void {
+	$current = is_category() ? get_queried_object_id() : 0;
+	$tab = fn(string $url, string $label, bool $on) => '<a href="' . esc_url($url) . '"' . ($on ? ' aria-current="page"' : '') . '>' . esc_html($label) . '</a>';
+	echo '<nav class="b-tabs" aria-label="Seções do blog">' . $tab(home_url('/'), 'Todos', is_home());
+	foreach (get_categories() as $category) echo $tab(get_category_link($category), $category->name, $current === $category->term_id);
+	// Only once there is a story to show.
+	if (post_type_exists('web-story') && wp_count_posts('web-story')->publish > 0) echo $tab(get_post_type_archive_link('web-story'), 'Web Stories', is_post_type_archive('web-story'));
+	echo '</nav>';
+}
+add_action('pre_get_posts', function ($query) {
+	if (!is_admin() && $query->is_main_query() && $query->is_post_type_archive('web-story')) $query->set('posts_per_page', 12);
+});
+
 /** $kind: "" for the grid, "is-lead" for the newest guide, "is-side" for the short list beside it. */
 function comparacel_post_card(string $kind = '', string $tag = 'h3'): void {
 	$category = get_the_category()[0] ?? null;
