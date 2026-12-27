@@ -17,7 +17,7 @@ export function Hero({ pair, pairHref, total }: { pair: HeroProduct[]; pairHref:
   const gap = pair.length === 2 && pair[0].price != null && pair[1].price != null ? Math.abs(pair[0].price - pair[1].price) : 0;
   return <Ui><section className="hero" aria-labelledby="hero-title"><div className="wrap hero-in">
     <div className="hero-copy"><h1 id="hero-title">Compare sua próxima compra. <em>Sem tanta dúvida.</em></h1>
-      <p>Geladeiras, fogões, máquinas de lavar, TVs, celulares e muito mais. Veja o preço na Amazon, no Mercado Livre e na Shopee com a ficha técnica ao lado.</p>
+      <p>Comparador de celulares, tablets, notebooks, TVs, geladeiras e muito mais. Veja o preço na Amazon, no Mercado Livre e na Shopee com a ficha técnica ao lado.</p>
       <div className="hero-cta"><Button size="large" className="lime" href="/catalogo">Explorar produtos<Icon name="arrow" size={18} /></Button><Button size="large" ghost href="/comparar">Comparar dois produtos</Button></div>
       {total > 0 && <p className="hero-note"><Icon name="check" size={16} />{total.toLocaleString('pt-BR')} produtos com oferta para comparar</p>}</div>
     {pair.length === 2 && <aside className="duel" aria-label="Uma comparação para começar">

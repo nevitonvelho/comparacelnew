@@ -6,7 +6,7 @@ import { categoryNames, comparisonSlug, publicProductSlug, type Product } from '
 import { categoryHeading, categoryPagePath, categoryProductPage } from '../../../lib/category-landing';
 import { catalogListing, parseListingQuery, type ListingQuery } from '../../../lib/catalog-listing';
 import { comparisonIndexable } from '../../../lib/comparison-quality';
-import { MIN_BRAND_PRODUCTS, productIndexable } from '../../../lib/product-indexing';
+import { MIN_BRAND_PRODUCTS, brandSearchable, productIndexable } from '../../../lib/product-indexing';
 // Search Console paths decide which single-store pages stay indexed; preview builds have none.
 const searchPaths = async () => preview() ? null : (await import('../../../lib/search-visibility')).readSearchPaths();
 import { paginateBlogPosts, blogArchiveHref } from '../../../lib/blog-pagination';
@@ -73,14 +73,14 @@ export async function readPage(url: URL): Promise<Page> {
     const brand = (await getBrands()).find(brand => brand.slug === slug);
     if (!brand) return missing();
     const visible = await searchPaths();
-    const brandIndexable = (await getProducts()).filter(product => product.brand === brand.name && productIndexable(product, visible)).length >= MIN_BRAND_PRODUCTS;
-    return { view: 'catalog', ...meta(`Produtos ${brand.name}`, `Compare produtos ${brand.name}, confira fichas técnicas e encontre ofertas no Comparacel.`, `/marca/${brand.slug}`), noindex: Boolean(search.toString()) || !brandIndexable, ...await (async () => { const catalog = await shell(); return { settings: catalog.settings, products: [], data: { defaultBrand: brand.name, ...browse(catalog.products!, { ...parseListingQuery(search), brands: [brand.name] }) } }; })(), schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Marcas', path: '/marcas' }, { name: brand.name, path: `/marca/${brand.slug}` }])] };
+    const brandIndexable = brandSearchable(brand.slug) && (await getProducts()).filter(product => product.brand === brand.name && productIndexable(product, visible)).length >= MIN_BRAND_PRODUCTS;
+    return { view: 'catalog', ...meta(`${brand.name}: produtos, modelos e preços`, `Veja os produtos ${brand.name} no Comparacel: modelos, fichas técnicas e preços nas lojas. Compare lado a lado antes de comprar.`, `/marca/${brand.slug}`), noindex: Boolean(search.toString()) || !brandIndexable, ...await (async () => { const catalog = await shell(); return { settings: catalog.settings, products: [], data: { defaultBrand: brand.name, ...browse(catalog.products!, { ...parseListingQuery(search), brands: [brand.name] }) } }; })(), schemas: [breadcrumbs([{ name: 'Início', path: '/' }, { name: 'Marcas', path: '/marcas' }, { name: brand.name, path: `/marca/${brand.slug}` }])] };
   }
   if (section === 'comunidade' && parts.length === 1) {
     const comparisons = await getComparisons();
     return { view: 'community', ...meta('Comparações de produtos: modelos e diferenças', 'Explore comparações reais entre celulares, notebooks, TVs e eletrodomésticos. Confira preços e diferenças dos produtos mais comparados.', '/comunidade'), data: { initial: { comparisons: comparisons.slice(0,24), total: comparisons.length, hasMore: comparisons.length > 24 } } };
   }
-  if (section === 'mais-acessados' && parts.length === 1) return { view: 'popular', ...meta('50 produtos mais acessados', 'Conheça os 50 produtos com mais visitas no ComparaCel. Veja preços, explore as fichas técnicas e compare os seus favoritos.', '/mais-acessados'), data: { products: await getPopularProducts() } };
+  if (section === 'mais-acessados' && parts.length === 1) return { view: 'popular', ...meta('Comparando celulares e mais: os 50 mais acessados', 'Está comparando celulares, TVs ou geladeiras? Veja os 50 produtos mais acessados no Comparacel, com preço e ficha técnica de cada um.', '/mais-acessados'), data: { products: await getPopularProducts() } };
   if (section === 'produto' && parts.length === 2) {
     const result = preview() ? await resolveProduct(slug) : await (async () => {
       const { readServerProduct, readMergedProductDestination } = await import('../../../lib/server-product');
@@ -107,7 +107,7 @@ export async function readPage(url: URL): Promise<Page> {
   if (section === 'comparar' && parts.length <= 2) {
     const catalog = await shell();
     // The builder searches through /api/catalog/search; embedding the catalog made this page tens of megabytes.
-    if (!slug) return { view: 'comparison', ...meta('Comparar produtos', 'Escolha dois produtos e compare suas fichas técnicas, diferenças e ofertas lado a lado no Comparacel.', '/comparar'), settings: catalog.settings, products: [] };
+    if (!slug) return { view: 'comparison', ...meta('Comparar produtos lado a lado: fichas e preços', 'Compare produtos lado a lado no Comparacel: escolha dois modelos e veja fichas técnicas, diferenças e preços nas lojas.', '/comparar'), settings: catalog.settings, products: [] };
     const ids = slug.split('-vs-');
     if (ids.length !== 2 || ids[0] === ids[1] || slug.length > 810 || !/^[a-z0-9-]+$/.test(slug)) return missing();
     const pair = preview() ? await Promise.all(ids.map(id => resolveProduct(id).then(result => result?.product))) : await (await import('../../../lib/server-catalog')).getComparisonPair(slug).then(pair => pair ? [pair.a, pair.b] : []);
@@ -132,7 +132,7 @@ export async function readPage(url: URL): Promise<Page> {
     const name = catalog.settings!.categories.find(item => item.id === category)?.name;
     const q = search.get('q') || '', store = search.get('loja') || '';
     if (name && !q && !store) { const rest = new URLSearchParams(search); rest.delete('categoria'); const tail = rest.toString(); return { ...missing(), redirect: `/${category}${tail ? '?' + tail : ''}`, redirectStatus: 308 }; }
-    return { view: 'catalog', ...meta(name || 'Catálogo de produtos', name ? `Compare ${name}: fichas técnicas, preços e ofertas no Comparacel.` : 'Explore geladeiras, fogões, máquinas de lavar, TVs, celulares e notebooks. Compare fichas técnicas e ofertas no Comparacel.', name ? `/${category}` : '/catalogo'), settings: catalog.settings, products: [], noindex: Boolean(q || store), data: { defaultCategory: name ? category : 'todas', defaultSearch: q, defaultStore: store, ...browse(catalog.products!, { ...parseListingQuery(search), q, category: name ? category : search.get('categoria') || '', stores: search.has('loja') ? parseListingQuery(search).stores : store ? [store] : [] }) } };
+    return { view: 'catalog', ...meta(name || 'Catálogo: compare celulares, monitores, TVs e mais', name ? `Compare ${name}: fichas técnicas, preços e ofertas no Comparacel.` : 'Veja todo o catálogo do Comparacel e compare celulares, notebooks, monitores, TVs e eletrodomésticos por ficha técnica e preço.', name ? `/${category}` : '/catalogo'), settings: catalog.settings, products: [], noindex: Boolean(q || store), data: { defaultCategory: name ? category : 'todas', defaultSearch: q, defaultStore: store, ...browse(catalog.products!, { ...parseListingQuery(search), q, category: name ? category : search.get('categoria') || '', stores: search.has('loja') ? parseListingQuery(search).stores : store ? [store] : [] }) } };
   }
   return missing();
 }

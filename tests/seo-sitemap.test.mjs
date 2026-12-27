@@ -14,7 +14,7 @@ const modules={
  '@/lib/institutional':'export const institutionalPages=[];',
  '@/lib/server-public-data':'export async function getServerCategorySettings(){return {categories:[{id:"celulares"},{id:"celulares"},{id:"vazia"},{id:"notebooks"}]};}',
  '@/lib/server-cache':'export const unstable_cache=fn=>fn;',
- '@/lib/product-indexing':'export const MIN_BRAND_PRODUCTS=1;export const productIndexable=(product,paths)=>paths===null||paths.has("/produto/"+product.id);',
+ '@/lib/product-indexing':'export const MIN_BRAND_PRODUCTS=1;export const brandSearchable=slug=>slug!=="generico";export const productIndexable=(product,paths)=>paths===null||paths.has("/produto/"+product.id);',
  '@/lib/search-visibility':'export const readSearchPaths=async()=>globalThis.sitemapSearchPaths ?? null;',
  '@/lib/public-cache':'export const publicCacheOptions={};',
  '@/lib/firebase/admin':'export function getAdminDatabase(){return {collection:name=>({limit:()=>({get:async()=>({docs:name==="seoPages"?[{data:()=>({path:"/comparar/a-vs-b"})},{data:()=>({path:"/comparar/a-vs-missing"})}]:[]})})})};}',

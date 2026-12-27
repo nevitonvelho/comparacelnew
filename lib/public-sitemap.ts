@@ -1,5 +1,5 @@
 import { comparisonIndexable } from "@/lib/comparison-quality";
-import { MIN_BRAND_PRODUCTS, productIndexable } from "@/lib/product-indexing";
+import { MIN_BRAND_PRODUCTS, brandSearchable, productIndexable } from "@/lib/product-indexing";
 import { readSearchPaths } from "@/lib/search-visibility";
 import { CATEGORY_PAGE_SIZE, categoryPagePath } from "@/lib/category-landing";
 import { publicProductSlug } from "@/lib/product-model";
@@ -47,7 +47,7 @@ export default async function sitemap(): Promise<SitemapEntry[]> {
   entries.push({ url: absoluteUrl("/marcas"), changeFrequency: "monthly", priority: 0.5 });
   const brandCounts = new Map<string, number>();
   for (const product of products) brandCounts.set(product.brand, (brandCounts.get(product.brand) ?? 0) + 1);
-  for (const brand of (await getServerBrands()).filter(brand => (brandCounts.get(brand.name) ?? 0) >= MIN_BRAND_PRODUCTS)) entries.push({ url: absoluteUrl(`/marca/${brand.slug}`), changeFrequency: "monthly", priority: 0.5 });
+  for (const brand of (await getServerBrands()).filter(brand => brandSearchable(brand.slug) && (brandCounts.get(brand.name) ?? 0) >= MIN_BRAND_PRODUCTS)) entries.push({ url: absoluteUrl(`/marca/${brand.slug}`), changeFrequency: "monthly", priority: 0.5 });
   const pairs = new Set<string>();
   const index=new Map(products.map(product=>[product.id,product]));
   for(const product of products)for(const alias of product.aliases ?? [])if(!index.has(alias))index.set(alias,product);

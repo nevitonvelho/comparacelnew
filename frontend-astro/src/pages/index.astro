@@ -86,7 +86,7 @@ const gaps = products.filter(p => !p.familyGrouped).flatMap(product => {
 }).sort((a, b) => b.saving - a.saving).filter(gap => !gapGroups.has(gap.card.category) && gapGroups.add(gap.card.category)).slice(0, 6);
 const listData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: pool.slice(0,24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: p.href, name: p.name })) }).replaceAll('<', '\\u003c');
 ---
-<Layout title="Comparacel — compare preços e escolha sua próxima compra" description="Compare preços de geladeiras, fogões, máquinas de lavar, TVs e celulares. Veja ofertas de várias lojas e compare fichas técnicas lado a lado.">
+<Layout title="Comparacel: comparador de celulares, tablets, TVs e eletrônicos" description="Comparador de celulares, tablets, notebooks, TVs e eletrodomésticos: fichas técnicas lado a lado e preços na Amazon, no Mercado Livre e na Shopee.">
 <Header client:load /><main id="conteudo"><Hero pair={hero} pairHref={pairHref} total={products.length} /><Categories categories={categoryTiles} />{groupOpen && <GroupStrip />}<Gaps client:visible gaps={gaps} /><Featured client:visible featured={cards} cheapest={cheapest} {available} />{groupOpen && <GroupBanner />}<Paths /></main><Footer /><Dock client:load /><script type="application/ld+json" set:html={listData} /></Layout>
 <script>
   const target = window as Window & { dataLayer?: Record<string, unknown>[] };

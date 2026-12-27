@@ -12,6 +12,8 @@ import { purchaseOffers } from "./product-offers";
  */
 export const CORE_CATEGORIES = new Set(["geladeiras", "fogoes", "maquinas-de-lavar", "ar-condicionado", "micro-ondas", "cafeteiras", "liquidificador", "aspirador-de-po"]);
 export const MIN_BRAND_PRODUCTS = 3;
+// "Genérico" groups unbranded products; nobody searches for it as a brand.
+export const brandSearchable = (slug: string) => slug !== 'generico';
 
 export function productStoreCount(product: Pick<Product, "offers" | "identityReviewRequired">) {
   return new Set(purchaseOffers(product).map(offer => offer.store)).size;
