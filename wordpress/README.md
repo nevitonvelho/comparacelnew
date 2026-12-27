@@ -16,7 +16,7 @@ Em produção, `wp-config.php` define `COMPARACEL_GTM` e `COMPARACEL_ADSENSE`. S
 
 - Arquivos em `/var/www/comparacel-blog/blog`, usuário `blogwp`, PHP em `/run/php/comparacel-blog.sock`, banco `comparacel_blog`. Tema e plugin pertencem ao root e só mudam por cópia deste diretório.
 - `comparacel-blog-wp <comando>` roda o WP-CLI. Agenda a cada 5 minutos (`comparacel-blog-cron.timer`); `WP_CRON` pelas visitas está desligado.
-- Cópia diária em `/var/backups/comparacel-blog` (14 dias, no mesmo servidor): `comparacel-blog-backup`.
+- Cópia semanal em `/var/backups/comparacel-blog` (2 cópias, no mesmo servidor): `comparacel-blog-backup`.
 - Scripts em `servidor/`: `instalar.sh`, `preparar.sh` e `virar.sh`, nesta ordem.
 - Para voltar ao blog anterior: tire as linhas do blog em `/etc/nginx/sites-available/comparacel-frontend`, rode `nginx -t && systemctl reload nginx`. Os artigos antigos seguem no banco do site.
 - O servidor não envia e-mail: recuperar senha exige `comparacel-blog-wp user update neviton --prompt=user_pass`.

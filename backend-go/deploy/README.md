@@ -101,8 +101,9 @@ todos os backups anteriores. O diretório é privado e contém também a configu
 privada do Compose; nunca publicar seu conteúdo. Redis/cache precisa ser
 reconstruído na restauração. Testar regularmente a restauração do dump e da mídia.
 
-O padrão preserva os 14 dias da política existente e no mínimo duas cópias
-concluídas. A retenção só remove diretórios antigos reconhecidos e verificados
+Em produção o timer roda uma vez por semana (sábado, 03:24 UTC) com
+`--retention-days 8`, o que mantém as duas cópias concluídas mais recentes.
+Sem essa opção, o script preserva 14 dias e no mínimo duas cópias. A retenção só remove diretórios antigos reconhecidos e verificados
 do novo formato; preserva arquivos desconhecidos e todos os backups Laravel.
 O backup mantém reserva de pelo menos 1 GiB no filesystem de destino e falha
 antes de concluir se não houver espaço. Não habilitar o timer em um destino
