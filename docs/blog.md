@@ -1,5 +1,7 @@
 # Blog do ComparaCel
 
+> **Histórico.** Desde 27/12/2026 os artigos são escritos no WordPress (`wordpress/README.md`). As telas de blog descritas aqui saíram do painel.
+
 O blog público vive em `app/blog` dentro da aplicação Next.js principal. Ele usa o mesmo cabeçalho, rodapé, sessão e build do comparador. O painel continua em `/admin?secao=blog`; as APIs e a persistência usam o servidor atual.
 
 ## Recursos
@@ -148,7 +150,7 @@ A listagem mostra miniatura de capa com fallback, título vinculado à edição,
 
 ## Importar artigo pronto
 
-Os textos são escritos fora do painel. Em **Novo artigo > Pauta e importação**, cole o JSON em “Importar artigo” e clique em “Preencher editor”. Exemplo válido: [`blog-importacao-exemplo.json`](blog-importacao-exemplo.json).
+Os textos são escritos fora do painel. Em **Novo artigo > Pauta e importação**, cole o JSON em “Importar artigo” e clique em “Preencher editor”.
 
 - A conversão e a validação rodam no navegador (`admin-react/src/blog-import.ts`), com a sessão do painel. Não há endpoint, token ou chave próprios. Nada é salvo até clicar em “Salvar artigo”.
 - A importação nunca marca “Revisei as informações…” e recusa `"situacao": "publicado"`. Só preenche artigos novos: um artigo já salvo não pode ser sobrescrito.

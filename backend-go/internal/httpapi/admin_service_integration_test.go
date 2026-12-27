@@ -73,7 +73,7 @@ func TestAdminGatewaySessionPermissionsCSRFWritesAndUpstream(t *testing.T) {
 			t.Fatal("navigation exposes modules outside employee permissions")
 		}
 	}
-	for _, path := range []string{"/painel/usuarios", "/painel/seo", "/painel/blog/novo", "/painel/produtos/novo"} {
+	for _, path := range []string{"/painel/usuarios", "/painel/seo", "/painel/produtos/novo"} {
 		if out := request("GET", path, "", "", true); out.Code != 403 {
 			t.Fatalf("employee accessed forbidden page %s: %d", path, out.Code)
 		}

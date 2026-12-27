@@ -16,7 +16,8 @@ type Module struct{ ID, Title, Permission string }
 
 // Modules are the screens behind the menu. The React app draws them; the
 // permission is enforced by the route and only then offered in the menu.
-var Modules = []Module{{"precos", "Preços para conferir", "products.view"}, {"blog", "Blog", "blog.manage"}, {"stories", "Web Stories", "blog.manage"}, {"seo", "SEO e desempenho", "seo.manage"}, {"extensao", "Extensão e automação", "import.manage"}, {"importar", "Importar produtos", "import.manage"}, {"integracoes", "Similares e duplicados", "products.view"}, {"categorias", "Categorias e home", "categories.manage"}, {"marcas", "Marcas", "brands.manage"}, {"lojas", "Lojas", "stores.manage"}, {"atividade", "Atividade", "audit.view"}, {"usuarios", "Usuários e acessos", "users.manage"}}
+// Articles and stories are written in WordPress (wordpress/README.md).
+var Modules = []Module{{"precos", "Preços para conferir", "products.view"}, {"seo", "SEO e desempenho", "seo.manage"}, {"extensao", "Extensão e automação", "import.manage"}, {"importar", "Importar produtos", "import.manage"}, {"integracoes", "Similares e duplicados", "products.view"}, {"categorias", "Categorias e home", "categories.manage"}, {"marcas", "Marcas", "brands.manage"}, {"lojas", "Lojas", "stores.manage"}, {"atividade", "Atividade", "audit.view"}, {"usuarios", "Usuários e acessos", "users.manage"}}
 
 // Page is what a route hands to the React app, besides the session identity.
 type Page struct {

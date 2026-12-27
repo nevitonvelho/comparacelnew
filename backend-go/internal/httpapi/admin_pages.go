@@ -124,30 +124,6 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 			s.renderAdmin(c, module.ID, page)
 		})
 	}
-	for _, kind := range []string{"blog", "stories"} {
-		render := func(c *gin.Context) {
-			page := s.adminPage(c)
-			page.Module = kind
-			page.Slug = c.Param("slug")
-			page.Title = "Novo artigo"
-			if kind == "stories" {
-				page.Title = "Novo Web Story"
-			}
-			if page.Slug != "" {
-				if len(page.Slug) > 140 || !validSlug(page.Slug) {
-					c.Status(404)
-					return
-				}
-				page.Title = "Editar artigo"
-				if kind == "stories" {
-					page.Title = "Editar Web Story"
-				}
-			}
-			s.renderAdmin(c, kind+"-editor", page)
-		}
-		get(r, "/painel/"+kind+"/novo", s.adminGuard(sessions, "blog.manage"), render)
-		get(r, "/painel/"+kind+"/:slug/editar", s.adminGuard(sessions, "blog.manage"), render)
-	}
 	product := func(c *gin.Context) {
 		page := s.adminPage(c)
 		page.Module = "products"
@@ -200,19 +176,6 @@ func (s *Server) adminPageRoutes(r *gin.Engine, sessions *identity.Sessions) {
 			return
 		}
 		c.Header("Cache-Control", "private, max-age=31536000, immutable")
-		c.Data(200, "application/javascript", raw)
-	})
-	get(r, "/painel/assets/blog-editor/:asset", s.adminGuard(sessions, "blog.manage"), func(c *gin.Context) {
-		asset := c.Param("asset")
-		if asset != "editorjs.js" && asset != "header.js" && asset != "list.js" && asset != "quote.js" && asset != "table.js" {
-			c.Status(404)
-			return
-		}
-		raw, e := adminui.Assets.ReadFile("assets/vendor/" + asset)
-		if e != nil {
-			s.failure(c, e)
-			return
-		}
 		c.Data(200, "application/javascript", raw)
 	})
 }

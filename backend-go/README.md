@@ -362,8 +362,7 @@ e retorno sempre à origem de gestão configurada. A resposta local que aponta
 ao Google é interceptada antes do redirect. Esse teste não valida a troca de
 tokens, a expiração do state ou a criptografia do serviço TypeScript.
 
-`editorial.mjs` exercita publicação de artigo e Web Story, rejeição sem revisão,
-persistência e recarga dos editores. O worker recebe um preload exclusivo do
+O worker recebe um preload exclusivo do
 teste (`tests/fixtures/worker-network.cjs`): somente o Go/cache loopback e uma
 imagem vertical PNG gerada como fixture são permitidos por `fetch`. Não usa IA,
 Google ou lojas. As chamadas HTTP adicionais validam agendamento, retirada para

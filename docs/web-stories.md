@@ -1,5 +1,7 @@
 # Web Stories do ComparaCel
 
+> **Histórico.** Em 27/12/2026 as telas de Web Stories saíram do painel; as novas serão feitas no WordPress. As stories já publicadas continuam em `/stories`.
+
 O módulo Web Stories usa a permissão existente `blog.manage`. A lista fica em `/painel/stories`; criação e edição têm páginas próprias. Artigos publicados incluem o atalho “Criar Web Story”. A geração pela Responses API adapta apenas os fatos do artigo publicado e revisado, cria de 6 a 8 telas e retorna um rascunho sem gravar nem publicar automaticamente.
 
 O editor permite alterar títulos/textos, URLs e descrições de imagens, produto de referência, enquadramento, ordem e quantidade de telas (4–12). Título e texto juntos têm limite de 180 caracteres por tela. A prévia para celular acompanha as mudanças e permite navegar pelas telas antes de salvar. A geração vertical reutiliza a integração de capas, regras de composição por categoria, foto de referência e limites existentes, com saída 9:16 e sem texto incorporado. A geração por tela é explícita; não há repetição paga automática.

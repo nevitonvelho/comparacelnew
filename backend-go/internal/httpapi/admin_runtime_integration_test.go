@@ -218,12 +218,10 @@ func TestExistingTypeScriptServiceWithGoBackend(t *testing.T) {
 		if e = sessions.Save(ctx, employeeLogin, httptest.NewRequest("GET", backend.URL, nil), &identity.Session{User: &employee, Data: map[string]any{"_token": "employee-csrf"}}, true); e != nil {
 			t.Fatal(e)
 		}
-		for _, browserScript := range []string{filepath.Join(filepath.Dir(script), "editorial.mjs"), script} {
-			browser := exec.CommandContext(browserCtx, "node", browserScript)
-			browser.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "TEST_ADMIN_URL=" + backend.URL, "TEST_ADMIN_COOKIE=" + cookie.Value, "TEST_EMPLOYEE_COOKIE=" + employeeLogin.Result().Cookies()[0].Value}
-			if output, e := browser.CombinedOutput(); e != nil {
-				t.Fatalf("browser flow %s failed: %v\n%s", filepath.Base(browserScript), e, output)
-			}
+		browser := exec.CommandContext(browserCtx, "node", script)
+		browser.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "TEST_ADMIN_URL=" + backend.URL, "TEST_ADMIN_COOKIE=" + cookie.Value, "TEST_EMPLOYEE_COOKIE=" + employeeLogin.Result().Cookies()[0].Value}
+		if output, e := browser.CombinedOutput(); e != nil {
+			t.Fatalf("browser flow failed: %v\n%s", e, output)
 		}
 		persisted, e := store.Get(ctx, []string{"products/phone"}, nil)
 		if e != nil || persisted[0].Data["description"] != "Descrição salva pelo navegador" {
@@ -243,15 +241,6 @@ func TestExistingTypeScriptServiceWithGoBackend(t *testing.T) {
 		var reviewStatus string
 		if e = pool.QueryRow(ctx, "SELECT status FROM catalog_match_reviews WHERE listing_hash=$1", strings.Repeat("b", 64)).Scan(&reviewStatus); e != nil || reviewStatus != "approved" {
 			t.Fatal("browser review was not approved", reviewStatus, e)
-		}
-		editorial, e := store.Get(ctx, []string{"blogPosts/guia-de-fixture", "webStories/story-de-fixture"}, nil)
-		if e != nil {
-			t.Fatal(e)
-		}
-		for _, doc := range editorial {
-			if doc.Data["status"] != "published" || doc.Data["reviewed"] != true || doc.Data["publishAt"] == "" {
-				t.Fatal("browser publication did not persist", doc.Path)
-			}
 		}
 	}
 }

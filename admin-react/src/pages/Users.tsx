@@ -7,7 +7,7 @@ type User = { uid: string; name: string; email: string; owner: boolean; role: st
 const roles: Record<string, [string, string]> = { administrator: ['Administrador', 'blue'], employee: ['Funcionário', 'green'], user: ['Usuário', 'default'] };
 const permissions = [
   ['Catálogo', { 'products.view': 'Ver produtos', 'products.create': 'Cadastrar produtos', 'products.edit': 'Editar produtos e ofertas', 'products.delete': 'Excluir produtos', 'import.manage': 'Importar e usar extensão' }],
-  ['Conteúdo', { 'blog.manage': 'Blog e Web Stories', 'seo.manage': 'SEO' }],
+  ['Desempenho', { 'seo.manage': 'SEO' }],
   ['Organização', { 'categories.manage': 'Categorias', 'brands.manage': 'Marcas', 'stores.manage': 'Lojas', 'audit.view': 'Histórico de atividade' }],
 ] as const;
 export default function Users() {

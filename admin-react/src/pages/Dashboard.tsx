@@ -1,4 +1,4 @@
-import { AppstoreOutlined, BarChartOutlined, BranchesOutlined, CheckCircleOutlined, EyeOutlined, FileTextOutlined, ImportOutlined, RightOutlined, TagOutlined, TeamOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, BarChartOutlined, BranchesOutlined, CheckCircleOutlined, EyeOutlined, ImportOutlined, RightOutlined, TagOutlined, TeamOutlined } from '@ant-design/icons';
 import { Empty, Progress, Table } from 'antd';
 import { can, number, productUrl, type PageData } from '../core';
 import { A, GoButton, Live, PageHead, Panel, Stat, Thumb } from '../ui';
@@ -10,7 +10,6 @@ export default function Dashboard({ page }: { page: PageData }) {
     ['products.view', '/painel/precos', <TagOutlined />, 'Conferir preços', 'Veja as ofertas há mais tempo sem conferência.'],
     ['products.edit', '/painel/produtos?fichas=8', <AppstoreOutlined />, 'Completar fichas', 'Produtos com até 8 especificações.'],
     ['products.view', '/painel/integracoes', <BranchesOutlined />, 'Revisar duplicados', 'Una fichas do mesmo produto.'],
-    ['blog.manage', '/painel/blog/novo', <FileTextOutlined />, 'Escrever artigo', 'Comece pela pauta ou com ajuda da IA.'],
     ['seo.manage', '/painel/seo', <BarChartOutlined />, 'SEO e desempenho', 'Acompanhe a presença nas buscas.'],
     ['import.manage', '/painel/importar', <ImportOutlined />, 'Importar produtos', 'Cole links da Amazon e do Mercado Livre.'],
   ] as const;

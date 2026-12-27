@@ -57,7 +57,7 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 		}
 		return out
 	}
-	for _, path := range []string{"/painel", "/painel/produtos", "/painel/usuarios", "/painel/blog/novo"} {
+	for _, path := range []string{"/painel", "/painel/produtos", "/painel/usuarios", "/painel/seo"} {
 		out := request("GET", "management.example.test", path, "", "", nil)
 		if out.Code != 302 || out.Header().Get("Location") != "/painel/entrar" {
 			t.Fatalf("anonymous access to %s: %d", path, out.Code)
@@ -100,8 +100,7 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 	// isolated templates: database-backed pages must render with an empty catalog.
 	for _, path := range []string{
 		"/painel", "/painel/produtos", "/painel/produtos/novo",
-		"/painel/precos", "/painel/blog", "/painel/blog/novo",
-		"/painel/stories", "/painel/stories/novo", "/painel/seo",
+		"/painel/precos", "/painel/seo",
 		"/painel/extensao", "/painel/importar", "/painel/integracoes",
 		"/painel/categorias", "/painel/marcas",
 		"/painel/lojas", "/painel/atividade", "/painel/usuarios",
@@ -118,6 +117,12 @@ func TestManagementOAuthHandoffHTMLAndLogout(t *testing.T) {
 				t.Fatal("administrative HTML must remain private and unindexed")
 			}
 		})
+	}
+	// Articles and stories moved to WordPress.
+	for _, path := range []string{"/painel/blog", "/painel/blog/novo", "/painel/stories", "/painel/stories/novo", "/painel/assets/blog-editor/editorjs.js"} {
+		if page := request("GET", "management.example.test", path, "", "", nil); page.Code != 404 {
+			t.Fatalf("removed page %s still answers: %d", path, page.Code)
+		}
 	}
 	out = request("GET", "management.example.test", "/auth/session", "", "", nil)
 	var session struct {

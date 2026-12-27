@@ -113,7 +113,7 @@ try {
   // Every screen opens from the menu and by address, without script errors or sideways scrolling.
   for (const width of [1366, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ['', '/produtos', '/produtos/phone', '/precos', '/blog', '/blog/novo', '/stories', '/stories/novo', '/seo', '/extensao', '/importar', '/integracoes', '/categorias', '/marcas', '/lojas', '/atividade', '/usuarios']) {
+    for (const path of ['', '/produtos', '/produtos/phone', '/precos', '/seo', '/extensao', '/importar', '/integracoes', '/categorias', '/marcas', '/lojas', '/atividade', '/usuarios']) {
       assert.equal((await page.goto(`${origin.origin}/painel${path}`)).status(), 200);
       await page.locator('#conteudo h1').first().waitFor();
       await page.waitForLoadState('networkidle');
@@ -123,7 +123,7 @@ try {
   }
   await page.setViewportSize({ width: 1366, height: 800 });
   await page.goto(`${origin.origin}/painel`);
-  for (const name of ['Produtos', 'Marcas', 'Blog', 'Usuários e acessos']) {
+  for (const name of ['Produtos', 'Marcas', 'Usuários e acessos']) {
     await page.locator('aside').getByRole('link', { name, exact: true }).click();
     await page.getByRole('heading', { level: 1, name }).waitFor();
   }

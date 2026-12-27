@@ -29,9 +29,14 @@ func TestLaravelRuntimeRouteSurfaceExistsInGo(t *testing.T) {
 	routes := New(settings, documents.New(nil, "fixture"), nil, slog.New(slog.NewTextHandler(io.Discard, nil))).Router().Routes()
 	// Files of the previous panel and brand: the React panel loads /painel/assets/app/*.
 	retired := map[string]bool{"admin.js": true, "brand-icon.svg": true, "inter.woff2": true, "logo-2026.png": true, "logo.webp": true}
+	editorial := regexp.MustCompile(`^painel/(blog|stories|assets/blog-editor)/`)
 	cases := 0
 	for _, source := range inventory {
 		if name, asset := strings.CutPrefix(strings.TrimPrefix(source.URI, "/"), "painel/assets/"); asset && retired[name] {
+			continue
+		}
+		// Articles and stories are written in WordPress since 2026-12-27.
+		if editorial.MatchString(strings.TrimPrefix(source.URI, "/")) {
 			continue
 		}
 		examples := []string{source.URI}

@@ -1,6 +1,6 @@
 import {
-  AppstoreOutlined, BarChartOutlined, BranchesOutlined, DashboardOutlined, FileTextOutlined, HistoryOutlined, ImportOutlined, LogoutOutlined,
-  MenuOutlined, MobileOutlined, ProductOutlined, SearchOutlined, ShopOutlined, TagOutlined, TagsOutlined, TeamOutlined, UserOutlined, ExportOutlined, ApiOutlined,
+  AppstoreOutlined, BarChartOutlined, BranchesOutlined, DashboardOutlined, HistoryOutlined, ImportOutlined, LogoutOutlined,
+  MenuOutlined, ProductOutlined, SearchOutlined, ShopOutlined, TagOutlined, TagsOutlined, TeamOutlined, UserOutlined, ExportOutlined, ApiOutlined,
 } from '@ant-design/icons';
 import { Alert, App as AntApp, Button, ConfigProvider, Drawer, Dropdown, Menu, Skeleton } from 'antd';
 import ptBR from 'antd/locale/pt_BR';
@@ -15,10 +15,6 @@ const pages: Record<string, ReturnType<typeof lazy<Page>>> = {
   products: lazy(() => import('./pages/Products')),
   product: lazy(() => import('./pages/ProductEditor')),
   precos: lazy(() => import('./pages/Prices')),
-  blog: lazy(() => import('./pages/Blog')),
-  'blog-editor': lazy(() => import('./pages/BlogEditor')),
-  stories: lazy(() => import('./pages/Stories')),
-  'stories-editor': lazy(() => import('./pages/StoryEditor')),
   seo: lazy(() => import('./pages/Seo')),
   extensao: lazy(() => import('./pages/Extension')),
   importar: lazy(() => import('./pages/Import')),
@@ -32,7 +28,7 @@ const pages: Record<string, ReturnType<typeof lazy<Page>>> = {
 
 const groups: [string, [string, ReactNode][]][] = [
   ['Catálogo', [['products', <ProductOutlined />], ['precos', <TagOutlined />], ['integracoes', <BranchesOutlined />], ['importar', <ImportOutlined />], ['extensao', <ApiOutlined />]]],
-  ['Conteúdo', [['blog', <FileTextOutlined />], ['stories', <MobileOutlined />], ['seo', <BarChartOutlined />]]],
+  ['Desempenho', [['seo', <BarChartOutlined />]]],
   ['Organização', [['categorias', <AppstoreOutlined />], ['marcas', <TagsOutlined />], ['lojas', <ShopOutlined />]]],
   ['Administração', [['atividade', <HistoryOutlined />], ['usuarios', <TeamOutlined />]]],
 ];
