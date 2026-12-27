@@ -1,4 +1,4 @@
-import { removedProductDestination } from '../../../lib/removed-products';
+import { isRemovedProduct, removedProductDestination } from '../../../lib/removed-products';
 import { getProducts, getSettings, getBrands, getPosts, getArticle, getStories, getComparisons, getPopularProducts, getProductHistory } from './public-data';
 import { renderBlogContent } from '../../../lib/blog-render';
 import { resolveProduct } from './product';
@@ -22,6 +22,8 @@ function meta(title: string, description: string, path: string): Pick<Page, 'tit
   return { title: `${metadata.title} | Comparacel`, description, path };
 }
 const missing = (): Page => ({ view: 'error', title: 'Página não encontrada | Comparacel', description: 'Explore os produtos do Comparacel.', noindex: true, status: 404 });
+// 410 tells search engines to drop the address; 404 makes them keep trying it.
+const gone = (): Page => ({ ...missing(), title: 'Página removida | Comparacel', status: 410, data: { title: 'Este produto saiu do Comparacel', description: 'Veja outros modelos no catálogo e compare preços e fichas técnicas.' } });
 export function unavailable(): Page { return { view: 'error', title: 'Página temporariamente indisponível | Comparacel', description: 'Tente novamente em instantes.', status: 503, noindex: true, data: { title: 'Não foi possível carregar a página', description: 'Tente novamente em instantes.' } }; }
 const institutional: Record<string, [string, string]> = {
   sobre: ['Sobre o Comparacel', 'Conheça nossa proposta e como ajudamos você a comparar produtos antes de comprar.'],
@@ -89,7 +91,7 @@ export async function readPage(url: URL): Promise<Page> {
     if (!result) {
       const destination = removedProductDestination(slug);
       // Temporary: the page may come back when a store sells the product again.
-      return destination ? { ...missing(), redirect: destination + url.search, redirectStatus: 307 } : missing();
+      return destination ? { ...missing(), redirect: destination + url.search, redirectStatus: 307 } : isRemovedProduct(slug) ? gone() : missing();
     }
     const product = result.product;
     const path = `/produto/${publicProductSlug(product.id)}`;
@@ -109,7 +111,13 @@ export async function readPage(url: URL): Promise<Page> {
     if (ids.length !== 2 || ids[0] === ids[1] || slug.length > 810 || !/^[a-z0-9-]+$/.test(slug)) return missing();
     const pair = preview() ? await Promise.all(ids.map(id => resolveProduct(id).then(result => result?.product))) : await (await import('../../../lib/server-catalog')).getComparisonPair(slug).then(pair => pair ? [pair.a, pair.b] : []);
     const [a, b] = pair;
-    if (!a || !b || a.id === b.id || a.category !== b.category) return missing();
+    if (!a || !b || a.id === b.id || a.category !== b.category) {
+      const removed = preview() ? [] : ids.filter(isRemovedProduct);
+      if (!removed.length) return missing();
+      const { readServerProduct } = await import('../../../lib/server-product');
+      // A product recreated after the removal is still on the list: the catalog decides.
+      return (await Promise.all(removed.map(id => readServerProduct(id)))).some(product => !product) ? gone() : missing();
+    }
     const canonicalSlug = comparisonSlug([a.id, b.id]);
     if (slug !== canonicalSlug) return { ...missing(), redirect: `/comparar/${canonicalSlug}`, redirectStatus: 308 };
     let seo: SeoFields | null = null;
