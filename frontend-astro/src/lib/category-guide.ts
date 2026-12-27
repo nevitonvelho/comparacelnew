@@ -18,9 +18,14 @@ const phones: CategoryGuide = {
     { question: 'Vale a pena comprar um celular de geração anterior?', answer: 'Pode valer, se a diferença de preço for boa e o aparelho ainda receber atualizações. Compare os dois lado a lado para ver o que mudou e consulte no site do fabricante até quando o modelo terá suporte.' },
   ],
 };
+// Keep only what comes before the comma when it already names the model (it has a number).
+export function pairName(value: string) {
+  const name = displayName(value), start = name.split(',')[0].trim();
+  return start.split(' ').length > 2 && /\d/.test(start) ? start : name;
+}
 export function categoryGuide(category: string, name: string, comparisons: any[]): CategoryGuide {
   const guide = category === 'celulares' ? phones : { heading: `Como comparar ${name.toLocaleLowerCase('pt-BR')}`, paragraphs: ['Confira o modelo e a versão de cada oferta antes de comparar preços. As fichas mostram as informações cadastradas; capacidade, tamanho e voltagem podem variar entre versões da mesma linha.', buying] };
   // Stores list the details after a comma; two versions of one model share what comes before it and would read "X ou X".
-  const pairs = comparisons.filter(item => item.category === category && item.products?.length === 2).map(item => ({ href: `/comparar/${item.id}`, names: item.products.map((product: any) => displayName(product.name).split(',')[0].trim()) as string[] })).filter(item => item.names[0] !== item.names[1]).slice(0, 6).map(({ href, names }) => ({ href, label: names.join(' ou ') }));
+  const pairs = comparisons.filter(item => item.category === category && item.products?.length === 2).map(item => ({ href: `/comparar/${item.id}`, names: item.products.map((product: any) => pairName(product.name)) as string[] })).filter(item => item.names[0] !== item.names[1]).slice(0, 6).map(({ href, names }) => ({ href, label: names.join(' ou ') }));
   return { ...guide, pairs };
 }
