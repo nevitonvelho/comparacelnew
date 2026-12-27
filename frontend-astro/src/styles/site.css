@@ -131,3 +131,4 @@ html[data-page-loading]::before{content:'';position:fixed;z-index:100;inset:0 0 
 @media(max-width:559px){.g-strip .ant-btn,.g-promo .ant-btn{width:100%}.g-strip .g-badge{width:48px;height:48px}.g-strip .wa{width:30px;height:30px}.g-strip p{flex-basis:200px}}
 @media(min-width:800px){.g-strip{padding:18px 24px}.g-promo{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:48px;padding:44px 48px}}
 @media(min-width:1180px){.gaps{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);overflow:visible;margin:0;padding:0}.cats{grid-auto-flow:row;grid-template-columns:repeat(12,1fr);overflow:visible;gap:6px}}
+small.from{color:var(--mudo);font-size:13px;font-weight:400;letter-spacing:0}.buy-price .from,.g-price .from{display:block;font-family:var(--corpo,inherit)}

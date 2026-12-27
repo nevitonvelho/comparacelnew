@@ -75,7 +75,7 @@ func TestProductWritesMatchCurrentTypeScript(t *testing.T) {
 				docs := references()
 				if !creating {
 					p["revision"] = json.Number("7")
-					docs["products/fixture-phone"] = map[string]any{"name": "Old name", "isActive": true, "adminRevision": json.Number("7"), "preserved": map[string]any{"keep": true}, "offers": []any{map[string]any{"id": "offer-1", "storeId": "store", "url": "https://example.test/p?q=a%C3%A7%C3%A3o", "priceCents": json.Number("10000"), "is_available": true, "priceCondition": "pix", "privateField": "preserved", "unavailableSince": nil}}, "specs": []any{map[string]any{"keySlug": "ram", "group": "Ficha", "evidence": "keep"}}, "highlights": []any{map[string]any{"kind": "pro", "text": "Destaque", "extra": "keep"}}}
+					docs["products/fixture-phone"] = map[string]any{"name": "Old name", "isActive": true, "adminRevision": json.Number("7"), "preserved": map[string]any{"keep": true}, "offers": []any{map[string]any{"id": "offer-1", "storeId": "store", "url": "https://example.test/p?q=a%C3%A7%C3%A3o", "priceCents": json.Number("10000"), "is_available": true, "priceCondition": "pix", "priceFrom": true, "privateField": "preserved", "unavailableSince": nil}}, "specs": []any{map[string]any{"keySlug": "ram", "group": "Ficha", "evidence": "keep"}}, "highlights": []any{map[string]any{"kind": "pro", "text": "Destaque", "extra": "keep"}}}
 				}
 				cases = append(cases, map[string]any{"action": "save", "value": p, "documents": docs, "creating": creating, "actor": actor, "now": now.UnixMilli()})
 			}

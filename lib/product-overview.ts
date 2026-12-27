@@ -20,7 +20,7 @@ export function productOverview(product: Product, catalog: Product[], history: P
 
   const others = catalog.filter(item => item.id !== product.id && item.category === product.category && !item.identityReviewRequired).map(item => ({ item, price: price(item) })).filter((entry): entry is { item: Product; price: number } => entry.price != null);
   const prices = others.map(entry => entry.price).sort((a, b) => a - b);
-  let position = `O menor preço registrado é ${money(best.price)}, na loja ${best.store}${best.priceUpdatedAt ? `, coletado em ${day(best.priceUpdatedAt)}` : ""}.`;
+  let position = `O menor preço registrado ${best.priceFrom ? "começa em" : "é"} ${money(best.price)}, na loja ${best.store}${best.priceUpdatedAt ? `, coletado em ${day(best.priceUpdatedAt)}` : ""}.`;
   if (prices.length >= 8) {
     const cheaper = prices.filter(value => value < best.price!).length;
     position += ` Dos outros ${prices.length} produtos da categoria ${category} com preço no Comparacel, ${cheaper ? cheaper : "nenhum"} ${cheaper > 1 ? "custam" : "custa"} menos.`;

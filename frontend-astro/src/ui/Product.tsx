@@ -28,7 +28,7 @@ export function OfferRows({ product, offers, position = 'product_offers', compac
   if (!offers.length) return <p className="notice">Sem ofertas disponíveis no momento.</p>;
   return <ul className={'offers' + (compact ? ' is-compact' : '')}>{offers.map((offer, i) => <li key={offer.id} className={i === 0 && offers.length > 1 ? 'is-best' : undefined}>
     <span className="o-store"><StoreMark store={offer.store} height={compact ? 20 : 26} /><span><strong>{offer.store}</strong>{offer.variantName && offer.variantName !== product.name && <small>{offer.variantName}</small>}{offer.priceUpdatedAt && <small>Preço de {day(offer.priceUpdatedAt, { day: '2-digit', month: '2-digit' })}</small>}</span></span>
-    <span className="o-price"><strong>{offer.price == null ? 'Consultar' : money(offer.price)}</strong>{offer.priceCondition === 'pix' && <small>no Pix</small>}</span>
+    <span className="o-price">{offer.priceFrom && <small className="from">a partir de </small>}<strong>{offer.price == null ? 'Consultar' : money(offer.price)}</strong>{offer.priceCondition === 'pix' && <small>no Pix</small>}</span>
     <OfferButton product={product} offer={offer} position={position} type={i === 0 || !compact ? 'primary' : 'default'} />
   </li>)}</ul>;
 }
@@ -48,7 +48,7 @@ export function ProductPage({ product, alternatives, overview, gallery, actions,
   if (product.identityReviewRequired) return <Ui><main id="conteudo" className="wrap page"><div className="empty"><h1>Identificação do produto em revisão</h1><p>As especificações e ofertas estão suspensas até a identificação do modelo ser conferida.</p><Button type="primary" href={'/' + product.category}>Ver produtos da categoria</Button></div></main></Ui>;
   const offers = purchaseOffers(product), best = offers[0];
   const perStore = offers.filter((offer, i) => i === offers.findIndex(other => other.store === offer.store));
-  const saving = perStore.length > 1 && !product.familyGrouped ? Math.round((perStore[1].price! - best.price!) * 100) / 100 : 0;
+  const saving = perStore.length > 1 && !product.familyGrouped && !best.priceFrom ? Math.round((perStore[1].price! - best.price!) * 100) / 100 : 0;
   const title = shortProductName(product.name, 70).replace(/…$/, ''), tail = product.name.slice(title.length), rest = tail.replace(/^[\s,.;:|–-]*/, '');
   // Same checked fields as the cards; sheets without enough of them fall back to the raw specs.
   const facts = productFacts(product, 6);
@@ -65,11 +65,11 @@ export function ProductPage({ product, alternatives, overview, gallery, actions,
         {key.length > 0 && <dl className="pd-key">{key.map(spec => <div key={spec.key}><Icon name={specIcon(spec.name)} size={20} /><dt>{spec.name}</dt><dd>{spec.display}</dd></div>)}</dl>}
         <a className="pd-jump" href="#ficha-produto">Ver as {product.specCount ?? product.specs.length} especificações</a></div></div>
       <aside className="buy" aria-label="Resumo de ofertas">{best ? <>
-        <p className="buy-label">{perStore.length > 1 ? `Menor preço em ${perStore.length} lojas` : 'Preço encontrado'}</p><p className="buy-price">{money(best.price!)}</p>
+        <p className="buy-label">{perStore.length > 1 ? `Menor preço em ${perStore.length} lojas` : 'Preço encontrado'}</p><p className="buy-price">{best.priceFrom && <small className="from">a partir de </small>}{money(best.price!)}</p>
         <p className="buy-at"><StoreMark store={best.store} height={22} />{best.store}{best.priceCondition === 'pix' ? ', à vista no Pix' : ''}</p>
         {saving >= 1 && <Tag className="lime-tag">{money(saving)} a menos que {atStore(perStore[1].store)}</Tag>}
         <OfferButton product={product} offer={best} position="product_hero" size="large" block text={'Ver oferta ' + atStore(best.store)} />
-        {perStore.length > 1 && <ul className="buy-others">{perStore.slice(1, 4).map(offer => <li key={offer.id}><StoreMark store={offer.store} height={18} /><span>{offer.store}</span><b>{money(offer.price!)}</b><OfferButton product={product} offer={offer} position="product_quick_offers" size="small" type="default" text="Ver" /></li>)}</ul>}
+        {perStore.length > 1 && <ul className="buy-others">{perStore.slice(1, 4).map(offer => <li key={offer.id}><StoreMark store={offer.store} height={18} /><span>{offer.store}</span><b>{offer.priceFrom && <small className="from">a partir de </small>}{money(offer.price!)}</b><OfferButton product={product} offer={offer} position="product_quick_offers" size="small" type="default" text="Ver" /></li>)}</ul>}
         <p className="buy-note">Confirme preço, frete e versão no anúncio.{best.priceUpdatedAt && ` Preço de ${day(best.priceUpdatedAt)}.`}</p></> : <><p className="buy-price is-muted">Sem oferta agora</p><p>Consulte a ficha e veja outros produtos da categoria.</p><Button type="primary" block href={'/' + product.category}>Ver {label(product.category).toLocaleLowerCase('pt-BR')}</Button></>}</aside>
     </section>
     <nav className="jump" aria-label="Informações do produto"><a href="#ofertas-produto">Ofertas</a><a href="#historico-produto">Histórico de preços</a><a href="#ficha-produto">Ficha técnica</a>{alternatives.length > 0 && <a href="#alternativas-produto">Alternativas</a>}<a href="#duvidas-produto">Dúvidas</a><a href="#avaliacoes-produto">Opiniões</a></nav>

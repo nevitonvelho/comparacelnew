@@ -62,5 +62,8 @@ atualizar preço do painel usa a mesma consulta.
 
 - A API não informa o desconto no Pix. Um preço guardado que seja exatamente o da API com 8%, 5% ou os dois
   descontos é mantido como Pix; nos demais casos vale o preço normal da API.
-- Anúncio ausente, faixa de preço por variação ou salto acima do dobro/abaixo da metade: último preço mantido.
+- Anúncio com preços diferentes por opção: vale o menor, gravado com `priceFrom` e exibido como "a partir de".
+  Preço guardado igual ao da opção mais cara é mantido. Editar o preço no painel remove a marca.
+- Anúncio que reúne capacidades (128/256 GB): o menor preço pode ser de outra versão, então nunca substitui o guardado.
+- Anúncio ausente ou salto acima do dobro/abaixo da metade: último preço mantido.
 - Nenhuma oferta é ocultada ou trocada automaticamente.

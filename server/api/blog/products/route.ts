@@ -17,7 +17,7 @@ export async function GET(request: ServerRequest) {
       return [{
         id: ids[index], name: product.name, shortName: displayName(product.name), brand: product.brand, imageUrl: product.imageUrl, path: `/produto/${publicProductSlug(product.id)}`,
         facts: productFacts(product, 6),
-        offer: offer ? { id: offer.id, store: offer.store, cta: offerCta(offer.store), price: offer.price, pix: offer.priceCondition === "pix", updatedAt: offer.priceUpdatedAt ?? null, href: offerRedirectHref(product.id, offer.id, "blog_article") } : null,
+        offer: offer ? { id: offer.id, store: offer.store, cta: offerCta(offer.store), price: offer.price, pix: offer.priceCondition === "pix", from: offer.priceFrom === true, updatedAt: offer.priceUpdatedAt ?? null, href: offerRedirectHref(product.id, offer.id, "blog_article") } : null,
       }];
     });
     const [a, b] = found, pair = found.length === 2 && a && b && products.length === 2 && a.id !== b.id && a.category === b.category;

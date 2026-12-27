@@ -64,3 +64,4 @@ button,input,textarea{font:inherit}
 @media(min-width:640px){.b-article .guide-product{grid-template-columns:150px minmax(0,1fr)}.b-article .guide-product>a img{height:150px}}
 @media(min-width:1000px){.b-hero .wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:center;padding-block:32px 44px}
 .b-body{grid-template-columns:minmax(0,760px) 320px;justify-content:space-between;gap:56px;padding-block:44px 72px}.b-body>aside{grid-area:1/2}.b-body>.prose{grid-area:1/1}.b-toc{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}.b-toc summary{pointer-events:none;list-style:none;padding-bottom:6px}.b-toc summary::-webkit-details-marker{display:none}}
+small.from{color:var(--mudo);font-size:13px;font-weight:400;letter-spacing:0}.buy-price .from,.g-price .from{display:block;font-family:var(--corpo,inherit)}

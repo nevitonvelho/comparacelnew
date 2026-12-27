@@ -76,7 +76,7 @@ export function productSchema(product: Product) {
     ...(product.imageUrl ? { image: [product.imageUrl] } : {}),
     ...(gtin ? { [`gtin${gtin.length}`]: gtin } : {}),
     ...(!product.familyGrouped ? {additionalProperty:(product.specs ?? []).filter(spec=>spec.display?.trim() && spec.display!=='—' && !/^(ean|gtin|upc|mpn|sku|asin)$/i.test(spec.slug)).map(spec=>({'@type':'PropertyValue',name:spec.name,value:spec.display}))} : {}),
-    ...(!product.familyGrouped && offers.length ? { offers: { "@type": "AggregateOffer", priceCurrency: "BRL", lowPrice: Math.min(...offers.map(offer => offer.price!)), highPrice: Math.max(...offers.map(offer => offer.price!)), offerCount: offers.length, offers: offers.map(offer => ({ "@type": "Offer", url: offer.url, price: offer.price, priceCurrency: "BRL", seller: { "@type": "Organization", name: offer.store } })) } } : {}),
+    ...(!product.familyGrouped && offers.length ? { offers: { "@type": "AggregateOffer", priceCurrency: "BRL", lowPrice: Math.min(...offers.map(offer => offer.price!)), highPrice: Math.max(...offers.map(offer => offer.price!)), offerCount: offers.length, offers: offers.filter(offer => !offer.priceFrom).map(offer => ({ "@type": "Offer", url: offer.url, price: offer.price, priceCurrency: "BRL", seller: { "@type": "Organization", name: offer.store } })) } } : {}),
   };
 }
 export function breadcrumbs(items: { name: string; path: string }[]) {

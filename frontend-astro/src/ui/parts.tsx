@@ -70,7 +70,7 @@ export function ProductCard({ card, products, position = 'product_card', rank, v
       <span className="p-brand">{[card.brand, cardSize(card)].filter(Boolean).join(' · ')}</span>
       <h3 className="p-name"><a href={href} title={card.name}>{card.shortName}</a></h3>
       <div className="p-buy">
-        <p className="p-price">{card.price != null ? <><small>{card.storeCount > 1 ? `Menor preço em ${card.storeCount} lojas` : 'Preço encontrado'}</small><strong>{money(card.price)}</strong></> : <strong className="is-muted">Confira as ofertas</strong>}</p>
+        <p className="p-price">{card.price != null ? <><small>{card.storeCount > 1 ? `Menor preço em ${card.storeCount} lojas` : 'Preço encontrado'}{card.offer?.priceFrom && ', a partir de'}</small><strong>{money(card.price)}</strong></> : <strong className="is-muted">Confira as ofertas</strong>}</p>
         {card.offer && <p className="p-store"><StoreMark store={card.offer.store} height={18} /><span>{card.offer.store}{card.offer.priceCondition === 'pix' ? ' · no Pix' : ''}</span></p>}
         {card.offer ? <OfferButton product={card} offer={card.offer} position={position} block /> : <Button type="primary" block href={href}>Ver ficha e ofertas</Button>}
       </div>

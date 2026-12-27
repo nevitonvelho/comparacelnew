@@ -14,7 +14,7 @@ export type ListingQuery = {
 export type ListingCard = {
   id: string; slug: string; name: string; shortName: string; facts: ProductFact[]; brand: string; category: string; imageUrl: string | null; imageAlt?: string | null;
   price: number | null; storeCount: number; specCount: number;
-  offer: { id: string; store: string; url: string; price: number | null; priceCondition?: string } | null;
+  offer: { id: string; store: string; url: string; price: number | null; priceCondition?: string; priceFrom?: boolean } | null;
 };
 export type Facet = { value: string; count: number };
 export type Listing = {
@@ -49,7 +49,7 @@ export function listingCard(product: Product): ListingCard {
     id: product.id, slug: publicProductSlug(product.id), name: product.name, shortName: displayName(product.name), facts: productFacts(product), brand: product.brand, category: product.category,
     imageUrl: product.imageUrl, imageAlt: product.imageAlt, price: best?.price ?? product.price,
     storeCount: new Set(offers.map(offer => offer.store)).size, specCount: product.specCount ?? product.specs.length,
-    offer: best?.url ? { id: best.id, store: best.store, url: best.url, price: best.price, priceCondition: best.priceCondition } : null,
+    offer: best?.url ? { id: best.id, store: best.store, url: best.url, price: best.price, priceCondition: best.priceCondition, ...(best.priceFrom ? { priceFrom: true } : {}) } : null,
   };
 }
 

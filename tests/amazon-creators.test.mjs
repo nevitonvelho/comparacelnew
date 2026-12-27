@@ -83,9 +83,10 @@ test('Price route uses the API first and keeps the page as a guarded fallback', 
   Object.assign(process.env, { SHOPEE_AFFILIATE_APP_ID: '1', SHOPEE_AFFILIATE_SECRET: 's' });
   try {
     const shopee = { store: 'Shopee', url: 'https://s.shopee.com.br/x', externalId: 'SHP10-20', blocked: true };
-    const reply = (min, max) => { globalThis.fetch = async () => Response.json({ data: { o0: { nodes: [{ itemId: 20, shopId: 10, priceMin: min, priceMax: max }] } } }); };
+    const reply = (min, max, productName) => { globalThis.fetch = async () => Response.json({ data: { o0: { nodes: [{ itemId: 20, shopId: 10, productName, priceMin: min, priceMax: max }] } } }); };
     reply('1.2', '1.2'); assert.match((await run(shopee)).body.message, /API da Shopee/); assert.deepEqual([state.saved, state.pages, state.asins], [[1.2], 0, []]);
-    reply('1.2', '3'); assert.equal((await run(shopee)).body.skipped, true); assert.deepEqual(state.saved, []);
+    reply('1.2', '1.5'); assert.match((await run(shopee)).body.message, /a partir de/); assert.deepEqual(state.saved, [1.2]);
+    reply('1.2', '1.5', 'Celular 128GB/256GB'); assert.equal((await run(shopee)).body.skipped, true); assert.deepEqual(state.saved, []);
   } finally { globalThis.fetch = original; delete process.env.SHOPEE_AFFILIATE_APP_ID; delete process.env.SHOPEE_AFFILIATE_SECRET; }
   delete globalThis.amazonRoute;
 });

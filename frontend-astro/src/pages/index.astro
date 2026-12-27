@@ -82,7 +82,7 @@ const gaps = products.filter(p => !p.familyGrouped).flatMap(product => {
   const perStore = purchaseOffers(product).filter((offer, i, all) => offer.price != null && i === all.findIndex(other => other.store === offer.store)).slice(0, 3);
   if (perStore.length < 2) return [];
   const last = perStore[perStore.length - 1].price!, saving = Math.round((last - perStore[0].price!) * 100) / 100;
-  return saving >= 50 && saving / last <= .25 ? [{ card: listingCard(product), offers: perStore.map(o => ({ id: o.id, store: o.store, price: o.price! })), saving }] : [];
+  return !perStore[0].priceFrom && saving >= 50 && saving / last <= .25 ? [{ card: listingCard(product), offers: perStore.map(o => ({ id: o.id, store: o.store, price: o.price! })), saving }] : [];
 }).sort((a, b) => b.saving - a.saving).filter(gap => !gapGroups.has(gap.card.category) && gapGroups.add(gap.card.category)).slice(0, 6);
 const listData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: pool.slice(0,24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: p.href, name: p.name })) }).replaceAll('<', '\\u003c');
 ---

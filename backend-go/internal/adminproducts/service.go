@@ -248,6 +248,8 @@ func (s *Service) saveOnce(ctx context.Context, p Product, creating bool, actor 
 		}
 		if imported || o.Price != nil && (!sameNumber(previous["priceCents"], cents) || previous["url"] != o.URL) {
 			data["priceCheckedAt"] = stamp(now)
+			// "From" belongs to the price the Shopee sync found, not to one typed or imported.
+			delete(data, "priceFrom")
 		}
 		if available {
 			data["unavailableSince"] = nil

@@ -2,7 +2,7 @@ export type Spec = {
   key: string; slug: string; name: string; group: string; order: number;
   display: string; unit?: string; number: number | null; higherIsBetter: boolean | null;
 };
-export type Offer = { variantName?: string; id: string; storeId?: string; priceUpdatedAt?: string; priceCondition?: "pix" | "standard"; store: string; url: string | null; price: number | null; available: boolean };
+export type Offer = { variantName?: string; id: string; storeId?: string; priceUpdatedAt?: string; priceCondition?: "pix" | "standard"; priceFrom?: boolean; store: string; url: string | null; price: number | null; available: boolean };
 export type Product = {
   identityReviewRequired?: boolean;
   qualityWarnings?: string[];

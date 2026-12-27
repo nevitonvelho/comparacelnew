@@ -34,11 +34,12 @@ export async function POST(request:ServerRequest,{params}:{params:Promise<{id:st
     if(shopee && shopeeApiConfigured()) {
       const answer=(await fetchShopeePrices([shopee]))[0];
       if(answer.price===null)return ServerResponse.json({changed:false,skipped:true,message:`API da Shopee: ${answer.reason}. Último preço preservado.`},{headers:adminHeaders});
-      const current=resolveShopeePrice(answer.price,offer.priceCents ?? null);
-      const result=await saveRefreshedPrice(db,actor,id,input.offerId,offer.url,current.price,offer.priceCents ?? null,current.condition);
+      const current=resolveShopeePrice(answer,offer.priceCents ?? null);
+      if(!current)return ServerResponse.json({changed:false,skipped:true,message:"API da Shopee: o anúncio reúne várias capacidades e não informa o preço de cada uma. Último preço preservado."},{headers:adminHeaders});
+      const result=await saveRefreshedPrice(db,actor,id,input.offerId,offer.url,current.price,offer.priceCents ?? null,current.condition,"admin-refresh",current.from);
       if(result.changed)invalidateServerCatalog();
       revalidatePath(`/produto/${id}`);
-      return ServerResponse.json({...result,message:`${result.message} Fonte: API da Shopee.${current.condition==="pix"?" Preço no Pix.":" A API não informa o desconto no Pix."}`},{headers:adminHeaders});
+      return ServerResponse.json({...result,message:`${result.message} Fonte: API da Shopee.${current.condition==="pix"?" Preço no Pix.":" A API não informa o desconto no Pix."}${current.from?" O anúncio tem opções com preços diferentes: o site mostra \"a partir de\"." : ""}`},{headers:adminHeaders});
     }
     if(!source)return ServerResponse.json({changed:false,skipped:true,message:"Atualização automática disponível para Amazon, Mercado Livre e Shopee."},{headers:adminHeaders});
     let external=String(offer.external_id ?? "");

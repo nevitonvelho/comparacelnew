@@ -85,7 +85,7 @@ function comparacel_card(array $product): string {
 	$html .= '</a><div><p class="p-brand">' . esc_html($product['brand'] ?? '') . '</p><a class="g-name" href="' . $path . '">' . esc_html($product['name']) . '</a><div class="g-price">';
 	if ($offer) {
 		$date = comparacel_day($offer['updatedAt'] ?? null);
-		$html .= '<strong>' . esc_html(comparacel_money($offer['price'])) . '</strong><span>' . esc_html(comparacel_at_store($offer['store']) . (!empty($offer['pix']) ? ', à vista no Pix' : '') . ($date ? ". Preço de $date" : '')) . '</span>';
+		$html .= (!empty($offer['from']) ? '<small class="from">a partir de </small>' : '') . '<strong>' . esc_html(comparacel_money($offer['price'])) . '</strong><span>' . esc_html(comparacel_at_store($offer['store']) . (!empty($offer['pix']) ? ', à vista no Pix' : '') . ($date ? ". Preço de $date" : '')) . '</span>';
 	} else $html .= '<span>Sem oferta agora</span>';
 	$html .= '</div><div class="cc-actions">' . comparacel_offer_button($product);
 	if ($offer) $html .= '<a class="cc-button is-plain" href="' . $path . '">Comparar preços</a>';
@@ -115,7 +115,7 @@ function comparacel_table(array $products): string {
 		$offer = $product['offer'] ?? null;
 		$facts = array_column($product['facts'] ?? [], 'value', 'label');
 		$html .= '<tr><th scope="row"><a href="' . esc_url(comparacel_path($product['path'])) . '">' . esc_html($product['shortName']) . '</a></th><td>';
-		$html .= $offer ? '<strong>' . esc_html(comparacel_money($offer['price'])) . '</strong><small>' . esc_html($offer['store'] . (!empty($offer['pix']) ? ', no Pix' : '')) . '</small>' : 'Sem oferta agora';
+		$html .= $offer ? (!empty($offer['from']) ? '<small class="from">a partir de </small>' : '') . '<strong>' . esc_html(comparacel_money($offer['price'])) . '</strong><small>' . esc_html($offer['store'] . (!empty($offer['pix']) ? ', no Pix' : '')) . '</small>' : 'Sem oferta agora';
 		$html .= '</td>';
 		foreach ($labels as $label) $html .= '<td>' . esc_html($facts[$label] ?? '—') . '</td>';
 		$html .= '<td>' . esc_html(comparacel_day($offer['updatedAt'] ?? null) ?: '—') . '</td></tr>';
