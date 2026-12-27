@@ -10,10 +10,11 @@ import Icon from './Icon';
 import { Crumbs, ProductCard, StoreMark } from './parts';
 import { integer, label as categoryLabel, money } from './format';
 import type { Listing, ListingQuery } from '../../../lib/catalog-listing';
+import type { CategoryGuide } from '../lib/category-guide';
 
 const Drawer = lazy(() => import('antd/es/drawer'));
 type Filters = { q: string; category: string; brands: string[]; stores: string[]; min: string; max: string; multi: boolean; sort: NonNullable<ListingQuery['sort']> };
-type Props = { data: any; categories: { id: string; name: string }[]; pagination?: { href: string; label: string; current: boolean }[]; editorial?: { heading: string; paragraphs: string[] } | null };
+type Props = { data: any; categories: { id: string; name: string }[]; pagination?: { href: string; label: string; current: boolean }[]; editorial?: CategoryGuide | null };
 const sorts = [{ value: 'relevance', label: 'Mais relevantes' }, { value: 'price', label: 'Menor preço' }, { value: 'price-desc', label: 'Maior preço' }, { value: 'stores', label: 'Mais lojas' }, { value: 'name', label: 'Nome A–Z' }];
 const toggle = (list: string[], value: string) => list.includes(value) ? list.filter(item => item !== value) : [...list, value];
 
@@ -97,7 +98,7 @@ export default function Catalog({ data, categories, pagination = [], editorial =
         {pagination.length > 0 && !chips.length && f.sort === 'relevance' && <nav className="pages" aria-label="Páginas da categoria">{pagination.map(item => <a key={item.label} href={item.href} aria-current={item.current ? 'page' : undefined}>{item.label}</a>)}</nav>}
       </section>
     </div>
-    {editorial && <section className="prose block"><h2>{editorial.heading}</h2>{editorial.paragraphs.map((p, i) => <p key={i}>{p}</p>)}<p><a href="/comparar">Escolher dois produtos para comparar</a> ou <a href="/comunidade">ver comparações de produtos</a>.</p></section>}
+    {editorial && <section className="prose block"><h2>{editorial.heading}</h2>{editorial.paragraphs.map((p, i) => <p key={i}>{p}</p>)}{!!editorial.pairs?.length && <><h2>Comparações mais vistas</h2><ul>{editorial.pairs.map(pair => <li key={pair.href}><a href={pair.href}>{pair.label}</a></li>)}</ul></>}{!!editorial.faq?.length && <><h2>Perguntas frequentes</h2>{editorial.faq.map(item => <div key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</>}<p><a href="/comparar">Escolher dois produtos para comparar</a> ou <a href="/comunidade">ver comparações de produtos</a>.</p></section>}
     {used && <Suspense fallback={null}><Drawer open={sheet} onClose={() => setSheet(false)} placement="right" size={360} title="Filtros" className="filter-drawer" footer={<div className="sheet-foot"><Button onClick={clearAll}>Limpar</Button><Button type="primary" onClick={() => setSheet(false)}>Ver {integer(listing.total)} produtos</Button></div>}>{filters}</Drawer></Suspense>}
   </main></Ui>;
 }

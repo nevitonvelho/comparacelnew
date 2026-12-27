@@ -58,7 +58,7 @@ test('all existing public page families preserve SSR, SEO paths, redirects and A
     } finally { await browser.close(); }
     const popular=await html('/mais-acessados');assert.equal(popular('.p-card').length,4);assert.match(popular.text(),/40 visitas/);
     const category=await html('/celulares');assert.equal(category('main nav[aria-label="Páginas da categoria"]').length,1);assert.match(category('main').text(),/Como comparar celulares/);assert.equal(category('.p-card').length,24);assert.match(category('.summary').text(),/30\s*produtos/);
-    const second=await html('/celulares/pagina/2');assert.equal(second('.p-card').length,6);assert.equal(second('link[rel="canonical"]').attr('href'),'https://comparacel.com.br/celulares/pagina/2');
+    assert.match(category('main').text(),/Perguntas frequentes/);const second=await html('/celulares/pagina/2');assert.doesNotMatch(second('main').text(),/Perguntas frequentes/);assert.equal(second('.p-card').length,6);assert.equal(second('link[rel="canonical"]').attr('href'),'https://comparacel.com.br/celulares/pagina/2');
     const search=await html('/catalogo?q=modelo+29');assert.equal(search('.p-card').length,1);assert.match(search('.p-card').text(),/Modelo 29/);
     const redirects=[['/celulares/pagina/1','/celulares',308],['/catalogo?categoria=celulares','/celulares',308],['/comparar/phone-1-vs-phone-0','/comparar/phone-0-vs-phone-1',308],['/comunidade/antigo','/comunidade',307],['/perfil/usuario','/comunidade',307],['/admin','/',307],['/blog/','/blog',308]];
     for(const[path,target,status]of redirects){const response=await get(path,{redirect:'manual'});assert.equal(response.status,status,path);assert.equal(response.headers.get('location'),target,path);}
