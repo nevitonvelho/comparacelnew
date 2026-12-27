@@ -48,6 +48,28 @@ export function isAutomatedRequest(headers: Headers) {
   return !agent || /bot|crawl|spider|slurp|facebookexternalhit|meta-externalagent|preview|whatsapp|headless|curl|wget|python|go-http|java\/|okhttp|monitor/i.test(agent);
 }
 
+// Set by the confirmation page below; never present in a published link.
+export const CONFIRMED_PARAM = "ir";
+
+// Our click handler adds eid and the confirmation page adds ir. Crawlers that only
+// follow the href have neither, and must not reach the store with the affiliate tag.
+export function isConfirmedClick(params: URLSearchParams) {
+  return eventIdOrNull(params.get("eid")) !== null || params.get(CONFIRMED_PARAM) === "1";
+}
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+
+// For people who open the link without our click handler ("open in new tab", script
+// still loading, JavaScript off). Browsers continue by themselves; the button is a
+// form, not a link, so crawlers have nothing to follow.
+export function confirmationPage(params: URLSearchParams, store: string) {
+  const fields = ["p", "o", "pos", "pt", ...UTM_KEYS].flatMap(key => {
+    const value = params.get(key);
+    return value ? [`<input type="hidden" name="${key}" value="${escapeHtml(value)}">`] : [];
+  }).join("");
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Abrindo a oferta | ComparaCel</title><style>body{font:16px/1.5 system-ui,sans-serif;display:grid;place-content:center;min-height:90vh;margin:0;padding:16px;text-align:center}button{font:inherit;padding:12px 20px;cursor:pointer}</style></head><body><p>Abrindo a oferta na loja ${escapeHtml(store)}…</p><form method="get" action="${OFFER_REDIRECT_PATH}">${fields}<input type="hidden" name="${CONFIRMED_PARAM}" value="1"><button>Continuar para a loja</button></form><script>var u=new URL(location.href);u.searchParams.set("${CONFIRMED_PARAM}","1");location.replace(u.href)</script></body></html>`;
+}
+
 export type ClickRecord = {
   eventId: string; productId: string; productName: string; offerId: string; merchant: string;
   position: string | null; pageType: string | null; utm: Partial<Record<UtmKey, string>>;

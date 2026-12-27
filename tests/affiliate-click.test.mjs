@@ -6,7 +6,7 @@ const load = async path => {
   const { outputText } = ts.transpileModule(await readFile(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 };
-const { offerRedirectHref, clickContext, isAutomatedRequest, metaServerEvent, pixelParameters, AFFILIATE_CLICK_EVENT } = await load('../lib/affiliate-click.ts');
+const { offerRedirectHref, clickContext, isAutomatedRequest, isConfirmedClick, confirmationPage, metaServerEvent, pixelParameters, AFFILIATE_CLICK_EVENT } = await load('../lib/affiliate-click.ts');
 const { siteIntegrations } = await load('../frontend-astro/src/lib/site-integrations.ts');
 
 test('offer buttons point at our redirect with ids only, never the store URL', () => {
@@ -30,6 +30,23 @@ test('crawlers, link previews and prefetches are not counted as clicks', () => {
   assert.equal(isAutomatedRequest(new Headers({ 'user-agent': browser, 'sec-purpose': 'prefetch;prerender' })), true);
   for (const agent of ['', 'facebookexternalhit/1.1', 'Googlebot/2.1', 'curl/8.0', 'WhatsApp/2.23.20.0 A'])
     assert.equal(isAutomatedRequest(new Headers(agent ? { 'user-agent': agent } : {})), true, agent);
+});
+
+test('only confirmed clicks may reach the store', () => {
+  const ok = query => isConfirmedClick(new URLSearchParams(query));
+  assert.equal(ok('p=a&o=1&eid=3b241101-e2bb-4255-8caf-4136c566a962'), true);
+  assert.equal(ok('p=a&o=1&ir=1'), true);
+  for (const query of ['p=a&o=1&pos=product_card', 'p=a&o=1&eid=x', 'p=a&o=1&ir=2']) assert.equal(ok(query), false, query);
+});
+
+test('the confirmation page has no link to follow and escapes every value', () => {
+  const html = confirmationPage(new URLSearchParams({ p: 'a"><script>x', o: '1', utm_source: 'chatgpt.com', other: 'nope' }), 'Loja <b>');
+  assert.equal(/<a |href=|amazon\.com/i.test(html), false);
+  assert.equal(html.includes('"><script>x'), false);
+  assert.equal(html.includes('Loja <b>'), false);
+  assert.equal(html.includes('nope'), false);
+  assert.match(html, /name="utm_source" value="chatgpt\.com"/);
+  assert.match(html, /name="ir" value="1"/);
 });
 
 test('browser and server events share name and id so Meta deduplicates them', () => {

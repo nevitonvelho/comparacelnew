@@ -6,7 +6,7 @@ import { getServerProduct } from "@/lib/server-catalog";
 import { readServerProduct } from "@/lib/server-product";
 import { purchaseOffers } from "@/lib/product-offers";
 import { publicProductSlug } from "@/lib/product-model";
-import { clickContext, isAutomatedRequest, metaServerEvent, type ClickRecord } from "@/lib/affiliate-click";
+import { clickContext, confirmationPage, isAutomatedRequest, isConfirmedClick, metaServerEvent, type ClickRecord } from "@/lib/affiliate-click";
 
 const META_API_VERSION = "v21.0";
 
@@ -58,6 +58,17 @@ export async function GET(request: ServerRequest) {
   const offer = purchaseOffers(product).find(item => item.id === offerId);
   // Offer sold out or removed since the page was rendered: show current offers.
   if (!offer?.url) return redirect(`/produto/${publicProductSlug(product.id)}#ofertas`, 302);
+  // An unconfirmed request never receives the store URL: crawlers following it
+  // were counted by Amazon as affiliate clicks.
+  if (!isConfirmedClick(params)) {
+    if (isAutomatedRequest(request.headers)) return redirect(`/produto/${publicProductSlug(product.id)}`, 302);
+    return new Response(confirmationPage(params, offer.store), { headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+      "Referrer-Policy": "no-referrer",
+    } });
+  }
   if (request.method === "GET" && !isAutomatedRequest(request.headers)) {
     const context = clickContext(params);
     recordInBackground({

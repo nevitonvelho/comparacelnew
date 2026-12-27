@@ -187,7 +187,12 @@ Validação e auditoria da migração em `docs/react-interface.md`.
 
 Todo botão "Ver oferta" aponta para `/api/oferta?p={produto}&o={oferta}&pos={posição}`.
 O endpoint busca a URL da loja no catálogo (nunca aceita URL na query, então não é
-um open redirect) e responde `302` imediatamente; o registro acontece depois:
+um open redirect) e responde `302` imediatamente; o registro acontece depois.
+
+Só um clique confirmado recebe a URL da loja: com `eid` (posto pelo navegador no clique)
+ou `ir=1` (posto pela página de confirmação). Sem eles, robôs declarados voltam à página
+do produto e os demais recebem uma página curta que o navegador atravessa sozinho. Isso
+evita que rastreadores que seguem o `href` virem cliques de afiliado na Amazon.
 
 1. **Navegador** (`lib/analytics.ts`): no clique, gera um `eventID` (UUID), envia
    `fbq('trackCustom', 'AffiliateClick', …, {eventID})` e o `affiliate_click` do

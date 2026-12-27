@@ -1,3 +1,4 @@
+import { removedProductDestination } from '../../../lib/removed-products';
 import { getProducts, getSettings, getBrands, getPosts, getArticle, getStories, getComparisons, getPopularProducts, getProductHistory } from './public-data';
 import { renderBlogContent } from '../../../lib/blog-render';
 import { resolveProduct } from './product';
@@ -85,7 +86,11 @@ export async function readPage(url: URL): Promise<Page> {
       if (!product) { const id = await readMergedProductDestination(slug); if (id) product = await readServerProduct(id); }
       return product ? { product, redirected: publicProductSlug(product.id) !== slug } : null;
     })();
-    if (!result) return missing();
+    if (!result) {
+      const destination = removedProductDestination(slug);
+      // Temporary: the page may come back when a store sells the product again.
+      return destination ? { ...missing(), redirect: destination + url.search, redirectStatus: 307 } : missing();
+    }
     const product = result.product;
     const path = `/produto/${publicProductSlug(product.id)}`;
     if (result.redirected) return { ...missing(), redirect: path, redirectStatus: 308 };
