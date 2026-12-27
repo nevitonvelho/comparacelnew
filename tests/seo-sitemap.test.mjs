@@ -29,11 +29,11 @@ test('saved SEO comparisons enter sitemap even without comparison activity and i
  assert(entries.some(entry=>entry.url==='https://comparacel.com.br/comparar/a-vs-b'));
  assert(!entries.some(entry=>entry.url.includes('missing')));
 });
-test('blog routes and published guides always enter the main sitemap',async()=>{
+test('the main sitemap keeps the blog entrance and leaves the articles to WordPress',async()=>{
  const entries=await sitemap();
  assert(entries.some(entry=>entry.url==='https://comparacel.com.br/blog'));
  assert(entries.some(entry=>entry.url==='https://comparacel.com.br/blog/sobre'));
- assert(entries.some(entry=>entry.url==='https://comparacel.com.br/blog/guia-de-compra'));
+ assert(!entries.some(entry=>entry.url==='https://comparacel.com.br/blog/guia-de-compra'));
 });
 
 test('category sitemap uses listing page size, includes the remainder and avoids empty or duplicate pages',async()=>{

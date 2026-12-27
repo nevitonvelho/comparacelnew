@@ -1,0 +1,50 @@
+# Local copy of the blog: http://127.0.0.1:8099/blog. SITE is where the Comparacel site answers.
+name: comparacel-blog-local
+services:
+  db:
+    image: mysql:8.4
+    network_mode: host
+    command: --port=33306 --bind-address=127.0.0.1 --mysqlx=OFF --innodb-buffer-pool-size=64M --performance-schema=OFF
+    environment: { MYSQL_DATABASE: blog, MYSQL_USER: blog, MYSQL_PASSWORD: local-development-only, MYSQL_RANDOM_ROOT_PASSWORD: "1" }
+    volumes: [db:/var/lib/mysql]
+  php:
+    image: wordpress:php8.5-fpm-alpine
+    network_mode: host
+    working_dir: /var/www/html/blog
+    environment: &wp
+      WORDPRESS_DB_HOST: 127.0.0.1:33306
+      WORDPRESS_DB_NAME: blog
+      WORDPRESS_DB_USER: blog
+      WORDPRESS_DB_PASSWORD: local-development-only
+      WORDPRESS_CONFIG_EXTRA: |
+        define('COMPARACEL_API', '${SITE:-http://127.0.0.1:4602}');
+        define('WP_HOME', 'http://127.0.0.1:8099/blog');
+        define('WP_SITEURL', 'http://127.0.0.1:8099/blog');
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_ENVIRONMENT_TYPE', 'production');
+    volumes: &files
+      - web:/var/www/html/blog
+      - ./php-local.conf:/usr/local/etc/php-fpm.d/zzz-port.conf:ro
+      - ./themes/comparacel:/var/www/html/blog/wp-content/themes/comparacel:ro
+      - ./plugins/comparacel-produtos:/var/www/html/blog/wp-content/plugins/comparacel-produtos:ro
+    depends_on: [db]
+  web:
+    image: nginx:alpine
+    network_mode: host
+    environment: { SITE: "${SITE:-http://127.0.0.1:4602}" }
+    volumes:
+      - web:/var/www/html/blog:ro
+      - ./themes/comparacel:/var/www/html/blog/wp-content/themes/comparacel:ro
+      - ./plugins/comparacel-produtos:/var/www/html/blog/wp-content/plugins/comparacel-produtos:ro
+      - ./nginx-blog.conf:/etc/nginx/blog.conf:ro
+      - ./nginx-local.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on: [php]
+  cli:
+    image: wordpress:cli-php8.5
+    network_mode: host
+    user: "82:82"
+    working_dir: /var/www/html/blog
+    environment: *wp
+    volumes: *files
+    profiles: [cli]
+volumes: { db: {}, web: {} }

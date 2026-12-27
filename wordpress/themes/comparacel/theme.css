@@ -1,0 +1,19 @@
+/* What the site draws with React components, in plain CSS. Everything else comes from assets/site.css. */
+button,input,textarea{font:inherit}
+.cc-button,.wp-element-button,.wp-block-button__link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 18px;border:1px solid var(--acao);border-radius:12px;background:var(--acao);color:#fff!important;font-weight:600;font-size:15px;line-height:1.35;text-decoration:none!important;cursor:pointer}
+.cc-button:hover,.wp-element-button:hover{background:#1a5cc4;border-color:#1a5cc4}
+.cc-button.is-plain{background:#fff;color:var(--acao)!important;border-color:var(--borda)}
+.h-search .cc-button{min-height:40px;border-radius:13px}
+.cc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cc-share{margin-top:14px}
+.cc-menu{grid-area:menu;position:relative}.cc-menu summary{list-style:none;cursor:pointer}.cc-menu summary::-webkit-details-marker{display:none}
+.cc-menu nav{position:absolute;z-index:30;top:52px;left:0;width:min(320px,calc(100vw - 32px));max-height:75vh;overflow:auto;padding:16px;background:#fff;border:1px solid var(--borda);border-radius:16px;box-shadow:0 18px 48px rgba(15,27,45,.18)}
+.cc-menu h2{font-size:15px;margin:10px 0 4px}.cc-menu nav a{display:block;padding:10px 0}
+.cc-search{display:flex;gap:10px;margin-bottom:14px}.cc-search input,.comment-form input:not([type=submit]):not([type=checkbox]),.comment-form textarea{flex:1;min-width:0;width:100%;min-height:44px;padding:8px 14px;border:1px solid #c9d4e4;border-radius:12px;background:#fff;color:inherit;font-size:16px}
+.chips a,.nav-links a,.nav-links .current{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--borda);border-radius:999px;background:#fff;font-size:14.5px}
+.chips a[aria-current],.nav-links .current{background:var(--profundo);border-color:var(--profundo);color:#fff}
+.chips{margin-bottom:24px}.nav-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:32px}
+.cc-produtos{max-width:none}.prose .wp-block-table{margin:18px 0;overflow-x:auto}.prose .wp-block-table table{min-width:100%}
+.prose img{max-width:100%;height:auto;border-radius:16px}.prose .cc-produtos img{border-radius:0}.prose figure{margin:20px 0}.prose figcaption{color:var(--mudo);font-size:13.5px;margin-top:6px}
+.prose .alignwide,.prose .alignfull{max-width:none}.prose iframe{max-width:100%}
+.comments{max-width:76ch}.comment-list{display:grid;gap:14px;margin:18px 0}.comment-body{background:#fff;border-radius:var(--r);padding:16px}.comment-list .children{margin:14px 0 0 20px;display:grid;gap:14px}.comment-form{display:grid;gap:12px}.comment-form .submit{min-height:44px;padding:9px 18px;border:0;border-radius:12px;background:var(--acao);color:#fff;font-weight:600;cursor:pointer}.comment-form-cookies-consent{display:flex;gap:8px}
+.screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

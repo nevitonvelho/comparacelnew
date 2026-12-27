@@ -113,6 +113,13 @@ export const siteOpenApi = {
         responses: { 200: json({ oneOf: [obj({ posts: arr({ type: "object" }) }), obj({ post: { type: "object" }, products: arr({ type: "object" }) })] }), ...errors(400, 404, 503) },
       },
     },
+    "/api/blog/products": {
+      get: {
+        tags: ["Blog"], summary: "Produtos citados nos artigos", description: "Ficha resumida e melhor oferta atual, usadas pelos blocos do WordPress.",
+        parameters: [q("ids", "De 1 a 12 produtos, separados por vírgula")],
+        responses: { 200: json(obj({ products: arr({ type: "object" }), comparePath: { type: "string", nullable: true, description: "Comparação, quando são dois produtos da mesma categoria" } })), ...errors(400, 503) },
+      },
+    },
     "/api/engagement": {
       post: {
         tags: ["Engajamento"], summary: "Registra visita e devolve contadores", description: "Exige `Origin` do site. Define o cookie assinado `comparacel_visitor`. Corpo até 4 KB.",

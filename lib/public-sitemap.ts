@@ -5,7 +5,6 @@ import { CATEGORY_PAGE_SIZE, categoryPagePath } from "@/lib/category-landing";
 import { publicProductSlug } from "@/lib/product-model";
 import { institutionalPages } from "@/lib/institutional";
 import { listStories } from "@/lib/story-store";
-import { listBlogPosts } from "@/lib/blog-store";
 import { getServerCategorySettings } from "@/lib/server-public-data";
 import { unstable_cache } from "@/lib/server-cache";
 import { publicCacheOptions } from "@/lib/public-cache";
@@ -36,7 +35,7 @@ export default async function sitemap(): Promise<SitemapEntry[]> {
   entries.push({ url: absoluteUrl("/blog/sobre"), changeFrequency: "monthly", priority: 0.4 });
   entries.push({url:absoluteUrl("/stories"),changeFrequency:"weekly",priority:0.7});
   for(const story of await listStories()) entries.push({url:absoluteUrl(`/stories/${story.slug}`),lastModified:story.updatedAt,changeFrequency:"monthly",priority:0.7});
-  for (const post of await listBlogPosts()) entries.push({ url: absoluteUrl(`/blog/${post.slug}`), lastModified: post.updatedAt, changeFrequency: "monthly", priority: 0.7 });
+  // The articles are in the sitemap of the WordPress blog, listed in robots.txt.
   const categoryCounts = new Map<string, number>();
   for (const product of products) categoryCounts.set(product.category, (categoryCounts.get(product.category) ?? 0) + 1);
   for (const category of new Set((await getServerCategorySettings()).categories.map(item => item.id))) {
