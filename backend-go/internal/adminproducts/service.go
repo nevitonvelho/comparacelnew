@@ -269,7 +269,8 @@ func (s *Service) saveOnce(ctx context.Context, p Product, creating bool, actor 
 		}
 		offers = append(offers, data)
 	}
-	active := p.Active && !math.IsInf(best, 1)
+	// A page needs an offer to be published, not to stay online.
+	active := p.Active && (!math.IsInf(best, 1) || old["isActive"] == true)
 	specs := []any{}
 	for _, spec := range p.Specs {
 		data := copyMap(find(old["specs"], func(v map[string]any) bool { return v["group"] == spec.Group && v["keySlug"] == spec.Slug }))

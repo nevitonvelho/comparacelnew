@@ -55,7 +55,7 @@ func TestCleanupAtomicAuditedPagedAndIdempotent(t *testing.T) {
 	if rows[0].Data["adminRevision"] != json.Number("8") || rows[0].Data["unknown"] == nil || rows[0].Data["isActive"] != true || len(rows[0].Data["offers"].([]any)) != 2 {
 		t.Fatal("product patch lost fields or changed active state")
 	}
-	if rows[1].Data["isActive"] != false || rows[2].Data["isActive"] != false || rows[3].Data["isActive"] != true {
+	if rows[1].Data["isActive"] != true || rows[2].Data["isActive"] != false || rows[3].Data["isActive"] != true {
 		t.Fatal("draft/merged/empty rule differs")
 	}
 	count, e := store.Count(ctx, documents.Query{Collection: "adminAudit"})
@@ -75,7 +75,7 @@ func TestCleanupAtomicAuditedPagedAndIdempotent(t *testing.T) {
 		t.Fatal("duplicate audit on replay")
 	}
 	var projected bool
-	if e = pool.QueryRow(ctx, "SELECT is_active FROM products WHERE firebase_id='b'").Scan(&projected); e != nil || projected {
+	if e = pool.QueryRow(ctx, "SELECT is_active FROM products WHERE firebase_id='b'").Scan(&projected); e != nil || !projected {
 		t.Fatal("projection stale", e)
 	}
 }

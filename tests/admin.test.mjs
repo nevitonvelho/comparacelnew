@@ -199,16 +199,16 @@ test('importing a second same-store offer scopes identity, payment condition and
  assert.equal(data.isActive,true);assert.equal(data.is_active,true);
 });
 
-test('a missing price disables the last offer and product until manual review',async()=>{
+test('a missing price disables the last offer and keeps the product online',async()=>{
  let data={isActive:true,is_active:true,name:'Produto',offers:[{id:'a',storeId:'amazon',url:'affiliate',priceCents:10000,price:100,is_available:true}],adminRevision:0};
  const histories=[];
  const db={doc:id=>({id}),collection:kind=>({doc:()=>({kind})}),runTransaction:async run=>run({get:async ref=>ref.id.startsWith('priceHistory/')?{exists:false}:{exists:true,data:()=>data},update:(_ref,patch)=>{data={...data,...patch};},create:(ref,value)=>{if(ref.kind==='priceHistory')histories.push(value);}})};
  const result=await saveRefreshedPrice(db,account,'p','a','affiliate',null,10000);
  assert.equal(result.changed,true);
- assert.equal(data.isActive,false);assert.equal(data.is_active,false);
+ assert.equal(data.isActive,true);assert.equal(data.is_active,true);
  assert.equal(data.offers[0].is_available,false);assert.ok(data.offers[0].unavailableSince);
  assert.equal(data.bestPriceCents,null);assert.deepEqual(histories,[]);
  await saveRefreshedPrice(db,account,'p','a','affiliate',90,10000);
  assert.equal(data.offers[0].is_available,true);assert.equal(data.offers[0].unavailableSince,null);
- assert.equal(data.bestPriceCents,9000);assert.equal(data.isActive,false);
+ assert.equal(data.bestPriceCents,9000);assert.equal(data.isActive,true);
 });

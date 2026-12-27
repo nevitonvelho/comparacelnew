@@ -135,7 +135,8 @@ func Reconcile(data map[string]any, now time.Time) (Result, error) {
 		}
 		result.Offers = append(result.Offers, retained)
 	}
-	result.Active = data["isActive"] == true && hasPrice
+	// Without offers the page stays online with its spec sheet.
+	result.Active = data["isActive"] == true
 	result.Alias = result.Active
 	if hasPrice {
 		result.Best = json.Number(strconv.FormatFloat(best, 'f', -1, 64))

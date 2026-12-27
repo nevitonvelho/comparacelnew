@@ -34,7 +34,8 @@ export function reconcileUnavailableOffers(data: Record<string, unknown>, now: n
     return [offer];
   });
   const prices = retained.filter(offer => offer.is_available === true).map(offer => Number(offer.priceCents));
-  const active = data.isActive === true && prices.length > 0;
+  // Without offers the page stays online with its spec sheet, and the price updates keep checking it.
+  const active = data.isActive === true;
   const bestPriceCents = prices.length ? Math.min(...prices) : null;
   changed ||= data.isActive !== active || data.is_active !== active || data.bestPriceCents !== bestPriceCents;
   return {changed, removed, offers: retained, isActive: active, is_active: active, bestPriceCents};

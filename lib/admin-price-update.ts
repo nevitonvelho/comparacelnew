@@ -15,10 +15,10 @@ export async function saveRefreshedPrice(db:Firestore,actor:{uid:string;email?:s
       offer.unavailableSince ??= Timestamp.fromMillis(now);
       offer.priceCheckedAt=Timestamp.fromMillis(now);
       const prices=offers.filter((item:Record<string,unknown>)=>item.is_available===true && typeof item.url==='string' && item.url.trim() && typeof item.priceCents==='number' && Number.isFinite(item.priceCents) && Number(item.priceCents)>0).map((item:Record<string,unknown>)=>Number(item.priceCents));
-      tx.update(ref,{offers,bestPriceCents:prices.length?Math.min(...prices):null,...(!prices.length && source==="admin-refresh"?{isActive:false,is_active:false}:{}),adminRevision:(Number(data.adminRevision)||0)+1,updatedAt:Timestamp.fromMillis(now),updated_at:new Date(now).toISOString()});
-      // The scheduled update keeps the page online, without offers, until Amazon has one again.
+      tx.update(ref,{offers,bestPriceCents:prices.length?Math.min(...prices):null,adminRevision:(Number(data.adminRevision)||0)+1,updatedAt:Timestamp.fromMillis(now),updated_at:new Date(now).toISOString()});
+      // The page stays online, without offers, until a store has one again.
       if(source==="admin-refresh")tx.create(db.collection("adminAudit").doc(),{action:"offer.unavailable",productId:id,offerId,actorUid:actor.uid,actorEmail:actor.email ?? "",createdAt:Timestamp.fromMillis(now)});
-      return {changed:true,message:prices.length?"Oferta sem preço desativada; demais ofertas preservadas.":source==="admin-refresh"?"Oferta sem preço desativada. Produto desativado para revisão.":"Oferta sem preço desativada."};
+      return {changed:true,message:prices.length?"Oferta sem preço desativada; demais ofertas preservadas.":"Oferta sem preço desativada. A ficha continua no ar, sem oferta."};
     }
     const baselineRef=db.doc(`priceHistory/baseline-${id}-${offerId}-${new Date().toISOString().slice(0,10)}`);
     const baseline=await tx.get(baselineRef);

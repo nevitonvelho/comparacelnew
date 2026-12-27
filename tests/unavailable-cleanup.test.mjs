@@ -17,22 +17,23 @@ test('one unpriced offer among five is disabled while four monetizable links sta
   assert.equal(result.offers.filter(offer=>offer.is_available).length,4);
   assert.equal(reconcileUnavailableOffers({...result},now+86400000).changed,false);
 });
-test('a single unpriced link disables the product for review, including empty products',()=>{
+test('a product without offers stays online, and a draft stays a draft',()=>{
   for(const offers of [[bad],[],[{...good,url:''}],[{...good,priceCents:0}]]) {
     const result=reconcileUnavailableOffers(product(offers),now);
-    assert.equal(result.isActive,false);
-    assert.equal(result.is_active,false);
+    assert.equal(result.isActive,true);
+    assert.equal(result.is_active,true);
     assert.equal(result.bestPriceCents,null);
+    assert.equal(reconcileUnavailableOffers({...product(offers),isActive:false,is_active:false},now).isActive,false);
   }
 });
-test('after 60 days only expired links are removed; the product remains for review',()=>{
+test('after 60 days only expired links are removed; the product stays online',()=>{
   const expired={...bad,is_available:false,unavailableSince:now-60*86400000};
   const result=reconcileUnavailableOffers(product([expired,good]),now);
   assert.equal(result.removed,1);
   assert.deepEqual(result.offers,[good]);
   assert.equal(result.isActive,true);
   const empty=reconcileUnavailableOffers(product([expired]),now);
-  assert.equal(empty.isActive,false);
+  assert.equal(empty.isActive,true);
   assert.deepEqual(empty.offers,[]);
   const recovered=reconcileUnavailableOffers(product([{...good,unavailableSince:expired.unavailableSince}]),now);
   assert.equal(recovered.removed,0);
