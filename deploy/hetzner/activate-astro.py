@@ -155,6 +155,10 @@ def check(path, public=False):
             assert 'Disallow: /\n' not in body and 'Sitemap:' in body
         elif path == '/sitemap.xml':
             assert '<urlset' in body and '/produto/' in body
+        elif public and path == '/blog':
+            # Nginx sends the public /blog to WordPress, not to this release.
+            assert '/wp-content/themes/comparacel/' in body, path
+            assert re.search(r'name=.robots. content=.index, follow', body), path
         elif not path.startswith('/api/'):
             assert 'astro' in body and '/_next/static/' not in body, path
             if path not in ['/minha-conta']:
