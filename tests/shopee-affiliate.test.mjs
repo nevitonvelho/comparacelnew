@@ -80,17 +80,27 @@ test('returns only the affiliate link of the same listing', async () => {
 });
 
 test('saves confirmed prices marks ranges and keeps missing listings and implausible jumps', async () => {
-  const now = Date.now(), prices = { 1: [100], 2: [100], 3: [10, 20], 10: [10, 20], 4: null, 5: [30], 6: [100], 7: [110] };
+  const now = Date.now(), prices = { 1: [100], 2: [100], 3: [10, 20], 10: [10, 20], 13: [50], 4: null, 5: [30], 6: [100], 7: [110] };
   const offer = (n, cents, age = 1e9) => ({ id: `o${n}`, url: 'https://s.shopee.com.br/x', external_id: `SHP10-${n}`, priceCents: cents, is_available: true, priceCheckedAt: { toMillis: () => now - age } });
-  const docs = [['pix', offer(1, 9200)], ['recent', offer(2, 10000, 1000)], ['range', offer(3, 1500)], ['marked', { ...offer(10, 1000, 1000), priceFrom: true }], ['missing', offer(4, 1500)], ['jump', offer(5, 10000)], ['conflict', offer(6, 9000)], ['changed', offer(7, 10000)], ['draft', offer(8, 1), false], ['amazon', { ...offer(9, 1), external_id: 'B012345678' }]]
+  const docs = [['pix', offer(1, 9200)], ['recent', offer(2, 10000, 1000)], ['range', offer(3, 1500)], ['marked', { ...offer(10, 1000, 1000), priceFrom: true }], ['missing', offer(4, 1500, 6 * 864e5)], ['jump', offer(5, 10000)], ['conflict', offer(6, 9000)], ['changed', offer(7, 10000)], ['gone', offer(11, 1500, 8 * 864e5)], ['off', { ...offer(12, 1500), is_available: false }], ['back', { ...offer(13, 5000, 1000), is_available: false, unavailableBy: 'shopee-sync' }], ['draft', offer(8, 1), false], ['amazon', { ...offer(9, 1), external_id: 'B012345678' }]]
     .map(([id, entry, isActive = true]) => ({ id, data: () => ({ isActive, offers: [entry] }) }));
   const db = { collection: () => ({ select: () => ({ get: async () => ({ docs }) }) }) };
   const original = globalThis.fetch;
   globalThis.fetch = async (_, init) => Response.json({ data: Object.fromEntries([...JSON.parse(init.body).query.matchAll(/o(\d+):productOfferV2\(itemId:(\d+)/g)].map(([, index, id]) => [`o${index}`, { nodes: prices[id] ? [node(...prices[id], ...(prices[id].length === 1 ? [prices[id][0]] : []), { shopId: '10', itemId: id })] : [] }])) });
   try {
     const dry = await syncShopeePrices(db, { dryRun: true, now, pauseMs: 0 });
-    assert.equal(saves.length, 0); assert.equal(dry.offers, 8);
-    assert.deepEqual(await syncShopeePrices(db, { now, pauseMs: 0 }), { offers: 8, confirmed: 6, changed: 3, saved: 3, skipped: 1, unconfirmed: 1, suspicious: 1 });
+    assert.equal(saves.length, 0); assert.equal(dry.offers, 10); assert.equal(dry.hidden, 1);
+    assert.deepEqual(await syncShopeePrices(db, { now, pauseMs: 0 }), { offers: 10, confirmed: 7, changed: 3, saved: 4, skipped: 1, unconfirmed: 2, suspicious: 1, hidden: 1 });
   } finally { globalThis.fetch = original; }
-  assert.deepEqual(saves.map(args => [args[2], args[5], args[7], args[8], args[9]]).sort(), [['changed', 110, 'standard', 'shopee-sync', false], ['pix', 92, 'pix', 'shopee-sync', false], ['range', 10, 'standard', 'shopee-sync', true]]);
+  assert.deepEqual(saves.map(args => [args[2], args[5], args[7], args[8], args[9]]).sort(), [['back', 50, 'standard', 'shopee-sync', false], ['changed', 110, 'standard', 'shopee-sync', false], ['gone', null, 'standard', 'shopee-sync', undefined], ['pix', 92, 'pix', 'shopee-sync', false], ['range', 10, 'standard', 'shopee-sync', true]]);
+});
+
+test('hides nothing when many listings disappear at once', async () => {
+  const now = Date.now(), before = saves.length, hidden = [];
+  const docs = Array.from({ length: 8 }, (_, n) => ({ id: `p${n}`, data: () => ({ isActive: true, offers: [{ id: 'o', url: 'https://s.shopee.com.br/x', external_id: `SHP10-${n + 1}`, priceCents: 100, is_available: true, priceCheckedAt: { toMillis: () => now - 9 * 864e5 } }] }) }));
+  const run = async count => syncShopeePrices({ collection: () => ({ select: () => ({ get: async () => ({ docs: docs.slice(0, count) }) }) }) }, { now, pauseMs: 0, dryRun: true, onHide: target => hidden.push(target.productId) });
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ data: {} });
+  try { assert.equal((await run(8)).hidden, 0); assert.deepEqual(hidden, []); assert.equal((await run(3)).hidden, 3); } finally { globalThis.fetch = original; }
+  assert.equal(saves.length, before);
 });

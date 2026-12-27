@@ -10,7 +10,7 @@ const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 const PIX_RATES = [0.92, 0.95, 0.874];
 export type ShopeeItem = { shopId: string; itemId: string };
 /** `max` is present only when the variations have different prices; `price` is then the lowest one. */
-export type ShopeePrice = { price: number | null; reason: string; max?: number; mixed?: boolean };
+export type ShopeePrice = { price: number | null; reason: string; max?: number; mixed?: boolean; missing?: boolean };
 export type ResolvedShopeePrice = { price: number; condition: "pix" | "standard"; from: boolean };
 
 export function shopeeApiConfigured() {
@@ -27,7 +27,7 @@ export function readShopeePrice(value: unknown, item: ShopeeItem): ShopeePrice {
   const nodes = object(value).nodes;
   // Never attach another listing's price.
   const node = (Array.isArray(nodes) ? nodes.map(object) : []).find(entry => String(entry.itemId) === item.itemId && String(entry.shopId) === item.shopId);
-  if (!node) return { price: null, reason: "anúncio não disponível na API" };
+  if (!node) return { price: null, reason: "anúncio não disponível na API", missing: true };
   const min = Number(node.priceMin), max = Number(node.priceMax);
   if (!Number.isFinite(min) || !Number.isFinite(max) || min <= 0) return { price: null, reason: "preço não informado" };
   if (max < min) return { price: null, reason: "preço não informado" };

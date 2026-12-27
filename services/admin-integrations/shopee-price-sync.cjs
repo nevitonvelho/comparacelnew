@@ -16,6 +16,7 @@ async function refreshPublicCache(){
  let saved=false;
  const onChange=(target,price,condition,from)=>{saved=true;if(dryRun)console.log(`${target.productId.slice(0,60)} ${target.cents===null?'-':target.cents/100} -> ${price} (${condition}${from?", a partir de":""})`);};
  const onSkip=(target,reason)=>console.log(`MANTIDO ${target.productId.slice(0,60)}: ${reason}`);
- try{const result=await syncShopeePrices(getLaravelDatabase(),{dryRun,limit,onChange,onSkip});saved||=result.saved>0;console.log(JSON.stringify({dryRun,...result}));}
+ const onHide=target=>console.log(`OCULTADO ${target.productId.slice(0,60)}: 7 dias fora da API`);
+ try{const result=await syncShopeePrices(getLaravelDatabase(),{dryRun,limit,onChange,onSkip,onHide});saved||=result.saved+result.hidden>0;console.log(JSON.stringify({dryRun,...result}));}
  finally{if(saved&&!dryRun)await refreshPublicCache();}
 })().catch(error=>{console.error(error instanceof Error?error.message:'Falha na atualização da Shopee');process.exitCode=1;});

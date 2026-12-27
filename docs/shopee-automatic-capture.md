@@ -66,4 +66,6 @@ atualizar preço do painel usa a mesma consulta.
   Preço guardado igual ao da opção mais cara é mantido. Editar o preço no painel remove a marca.
 - Anúncio que reúne capacidades (128/256 GB): o menor preço pode ser de outra versão, então nunca substitui o guardado.
 - Anúncio ausente ou salto acima do dobro/abaixo da metade: último preço mantido.
-- Nenhuma oferta é ocultada ou trocada automaticamente.
+- Anúncio fora da API há 7 dias (desde a última confirmação): a oferta é ocultada com `unavailableBy: shopee-sync` e volta
+  sozinha se reaparecer. Se mais de 5 ofertas e 20% delas sumirem na mesma rodada, nada é ocultado.
+- Oferta desativada por uma pessoa não é religada; reativar uma ocultada dá mais 7 dias. Nenhum anúncio é trocado.

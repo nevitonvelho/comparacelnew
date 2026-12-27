@@ -12,6 +12,7 @@ export async function saveRefreshedPrice(db:Firestore,actor:{uid:string;email?:s
     if(price===null) {
       const now=Date.now();
       offer.is_available=false;
+      if(source==="shopee-sync")offer.unavailableBy=source;else delete offer.unavailableBy;
       offer.unavailableSince ??= Timestamp.fromMillis(now);
       offer.priceCheckedAt=Timestamp.fromMillis(now);
       const prices=offers.filter((item:Record<string,unknown>)=>item.is_available===true && typeof item.url==='string' && item.url.trim() && typeof item.priceCents==='number' && Number.isFinite(item.priceCents) && Number(item.priceCents)>0).map((item:Record<string,unknown>)=>Number(item.priceCents));
@@ -23,7 +24,7 @@ export async function saveRefreshedPrice(db:Firestore,actor:{uid:string;email?:s
     const baselineRef=db.doc(`priceHistory/baseline-${id}-${offerId}-${new Date().toISOString().slice(0,10)}`);
     const baseline=await tx.get(baselineRef);
     const cents=Math.round(price*100);const previous=offer.priceCents;const now=Date.now();const date=new Date(now).toISOString();
-    offer.is_available=true;offer.unavailableSince=null;offer.priceCondition=condition;if(from)offer.priceFrom=true;else delete offer.priceFrom;offer.priceCents=cents;offer.price=price;offer.priceCheckedAt=Timestamp.fromMillis(now);
+    offer.is_available=true;offer.unavailableSince=null;delete offer.unavailableBy;offer.priceCondition=condition;if(from)offer.priceFrom=true;else delete offer.priceFrom;offer.priceCents=cents;offer.price=price;offer.priceCheckedAt=Timestamp.fromMillis(now);
     const prices=offers.filter((item:Record<string,unknown>)=>item.is_available===true && typeof item.priceCents==='number').map((item:Record<string,unknown>)=>Number(item.priceCents));
     tx.update(ref,{offers,bestPriceCents:prices.length?Math.min(...prices):null,adminRevision:(Number(data.adminRevision)||0)+1,updatedAt:Timestamp.fromMillis(now),updated_at:date});
     if(previous!==cents) {

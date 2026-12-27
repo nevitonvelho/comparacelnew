@@ -253,6 +253,11 @@ func (s *Service) saveOnce(ctx context.Context, p Product, creating bool, actor 
 		}
 		if available {
 			data["unavailableSince"] = nil
+			// Hidden by the Shopee sync and turned back on by a person, who has just checked it.
+			if _, hidden := data["unavailableBy"]; hidden {
+				delete(data, "unavailableBy")
+				data["priceCheckedAt"] = stamp(now)
+			}
 		} else {
 			data["unavailableSince"] = coalesce(previous["unavailableSince"], stamp(now))
 		}
